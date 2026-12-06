@@ -1,0 +1,16 @@
+[project]
+name = "virtio-spec-cn-translation"
+version = "1.4.0"
+description = "Simplified Chinese translation of OASIS Virtual I/O Device (VIRTIO) Version 1.4 Specification"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "sphinx>=8.1,<9",
+    "myst-parser>=4.0",
+    "pydata-sphinx-theme>=0.16",
+    "sphinx-copybutton>=0.5.2",
+    "jieba>=0.42.1",
+]
+
+[tool.uv]
+package = false

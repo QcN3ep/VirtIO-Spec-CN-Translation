@@ -1,0 +1,4639 @@
+# Revision History
+
+The following changes have been made since version 1.2
+of this specification:
+
+::::{list-table}
+:header-rows: 1
+
+* - **Revision**
+  - **Date**
+  - **Editor**
+  - **Changes Made**
+* - 44eb958fbd78
+  - 19 Apr 2022
+  - Cornelia Huck
+  - Revert "iommu: offered -> negotiated"
+
+    This reverts commit 071d283887352e5353e3d212fbd672861b1e550b.
+
+    This change needs more discussion, and proper voting.
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 02105f0bf900
+  - 19 Apr 2022
+  - Michael S. Tsirkin
+  - packed-ring: fix some typos
+
+    The VIRTQ_DESC_F_INDIRECT flag is misnamed in a couple of places.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - a987975583fd
+  - 20 Apr 2022
+  - Michael S. Tsirkin
+  - packed-ring.tex: link conformance statements
+
+    Link conformance statements into conformance chapter.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 81a54ad91fdb
+  - 20 Apr 2022
+  - Michael S. Tsirkin
+  - content.tex: drop space after \\ field
+
+    Always use \\ field{foo} not \\ field {foo}, the latter confuses
+    latexdiff.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 7c5cbf957b1b
+  - 20 Apr 2022
+  - Michael S. Tsirkin
+  - fixupdiff: escape caret
+
+    Since commit:
+
+    commit 1e30753d53d222fbe955f0643583d756105d557e
+    Author: Jan Kiszka \<jan.kiszka@siemens.com\>
+
+    Date:   Fri Oct 11 13:43:41 2019 +0200
+
+        Trying to escaping escape caret here only leaves the backslash in the output.
+
+        Signed-off-by: Jan Kiszka \<jan.kiszka@siemens.com\>
+        Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    we have plain escape caret inside listing. Escape it with textbackslash  but only
+    if not already escaped (as output of diff with old source will be).
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 5da7c1414e7e
+  - 13 Jun 2022
+  - Stefan Hajnoczi
+  - virtio-blk: document that the capacity field can change
+
+    Block devices can change size during operation. A configuration change
+    notification is sent by the device and the driver detects that the field
+    has changed. Document this behavior that has already been implemented in
+    Linux and QEMU since 2011.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/136>
+
+    Signed-off-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - ad2e1674bb69
+  - 13 Jun 2022
+  - Laura Loghin
+  - vsock: add documentation about len header field
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/137>
+
+    Reviewed-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Signed-off-by: Laura Loghin \<lauralg@amazon.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - fca015771bc9
+  - 13 Jun 2022
+  - Xuan Zhuo
+  - virtio-net: support reset queue
+
+    A separate reset queue function introduced by Virtqueue Reset.
+
+    However, it is currently not defined what to do if the destination queue is
+    being reset when virtio-net is steering in multi-queue mode.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/138>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Signed-off-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 6328f51e21b5
+  - 24 Jun 2022
+  - Yuri Benditovich
+  - virtio-net: define guest USO features
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/120>
+
+    Add definition for large UDP packets device-to-driver.
+
+    Signed-off-by: Yuri Benditovich \<yuri.benditovich@daynix.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 49ff7805924c
+  - 24 Jun 2022
+  - Anton Yakovlev
+  - virtio-snd: add support for audio controls
+
+    This patch extends the virtio sound device specification by adding
+    support for audio controls. Audio controls can be used to set the volume
+    level, mute/unmute the audio signal, switch different modes/states of
+    the virtual sound device, etc.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/107>
+
+    Signed-off-by: Anton Yakovlev \<anton.yakovlev@opensynergy.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 4d9068effa81
+  - 11 Jul 2022
+  - Alvaro Karsz
+  - Introduction of Virtio Network device notifications coalescing feature.
+
+    Control a network device notifications coalescing parameters using the control virtqueue.
+    A new control class was added: VIRTIO_NET_CTRL_NOTF_COAL.
+
+    This class provides 2 commands:
+
+    - VIRTIO_NET_CTRL_NOTF_COAL_TX_SET:
+      Ask the network device to change the tx_usecs and tx_max_packets parameters.
+      - tx_usecs: Maximum number of usecs to delay a TX notification.
+      - tx_max_packets: Maximum number of packets to send before a TX notification.
+
+    - VIRTIO_NET_CTRL_NOTF_COAL_RX_SET:
+      Ask the network device to change the rx_usecs and rx_max_packets parameters.
+      - rx_usecs: Maximum number of usecs to delay a RX notification.
+      - rx_max_packets: Maximum number of packets to receive before a RX notification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/141>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Signed-off-by: Alvaro Karsz \<alvaro.karsz@solid-run.com\>
+
+    [CH: fixed commit message]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 685a46bd33dd
+  - 20 Jul 2022
+  - Cornelia Huck
+  - Merge branch 'virtio-1.3'
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - abbe8afda8db
+  - 03 Aug 2022
+  - Lei He
+  - virtio-crypto: introduce akcipher service
+
+    Introduce akcipher (asymmetric key cipher) service type, several
+    asymmetric algorithms and relevent information:
+      - RSA(padding algorithm, ASN.1 schema definition)
+      - ECDSA(ECC algorithm)
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/129>
+
+    Signed-off-by: zhenwei pi \<pizhenwei@bytedance.com\>
+
+    Signed-off-by: Lei He \<helei.sig11@bytedance.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 26ed30ccb049
+  - 03 Aug 2022
+  - Stefano Garzarella
+  - virtio-vsock: add VIRTIO_VSOCK_F_NO_IMPLIED_STREAM feature bit
+
+    Initially virtio-vsock only supported the stream type, which is why
+    there was no feature. Later we added the seqpacket type and in the future
+    we may have other types (e.g. datagram).
+
+    seqpacket is an extension of stream, so it might be implied that if
+    seqpacket is supported, stream is too, but this might not be true for
+    other types.
+
+    As we discussed here [1] should be better to add a new
+    VIRTIO_VSOCK_F_NO_IMPLIED_STREAM feature bit to avoid this implication.
+
+    Let's also add normative sections to better define the behavior when
+    VIRTIO_VSOCK_F_NO_IMPLIED_STREAM is negotiated or not.
+
+    [1] <http://markmail.org/message/2s3qd74drgjxkvte>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/142>
+
+    Suggested-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - a7251b0cb4d9
+  - 14 Nov 2022
+  - Hrishivarya Bhageeradhan
+  - content: reserve device ID 43 for Camera device
+
+    The virtio-camera device allows to stream a camera video with
+    ability to change controls, formats and get camera captures.
+    This patch is to reserve the next available device ID for
+    virtio-camera.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/148>
+
+    Signed-off-by: Hrishivarya Bhageeradhan \<hrishivarya.bhageeradhan@opensynergy.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - b4e8efa0fa6c
+  - 05 Dec 2022
+  - Dmitry Fomichev
+  - virtio-blk: add zoned block device specification
+
+    Introduce support for Zoned Block Devices to virtio.
+
+    Zoned Block Devices (ZBDs) aim to achieve a better capacity, latency
+    and/or cost characteristics compared to commonly available block
+    devices by getting the entire LBA space of the device divided to block
+    regions that are much larger than the LBA size. These regions are
+    called zones and they can only be written sequentially. More details
+    about ZBDs can be found at
+
+    <https://zonedstorage.io/docs/introduction/zoned-storage> .
+
+    In its current form, the virtio protocol for block devices (virtio-blk)
+    is not aware of ZBDs but it allows the driver to successfully scan a
+    host-managed drive provided by the virtio block device. As the result,
+    the host-managed drive is recognized by virtio driver as a regular,
+    non-zoned drive that will operate erroneously under the most common
+    write workloads. Host-aware ZBDs are currently usable, but their
+    performance may not be optimal because the driver can only see them as
+    non-zoned block devices.
+
+    To fix this, the virtio-blk protocol needs to be extended to add the
+    capabilities to convey the zone characteristics of ZBDs at the device
+    side to the driver and to provide support for ZBD-specific commands -
+    Report Zones, four zone operations (Open, Close, Finish and Reset) and
+    (optionally) Zone Append. The proposed standard extension aims to
+    define this new functionality.
+
+    This patch extends the virtio-blk section of virtio specification with
+    the minimum set of requirements that are necessary to support ZBDs.
+    The resulting device model is a subset of the models defined in ZAC/ZBC
+    and ZNS standards documents. The included functionality mirrors
+    the existing Linux kernel block layer ZBD support and should be
+    sufficient to handle the host-managed and host-aware HDDs that are on
+    the market today as well as ZNS SSDs that are entering the market at
+    the time of submission of this patch.
+
+    I would like to thank the following people for their useful feedback
+    and suggestions while working on the initial iterations of this patch.
+
+    Damien Le Moal \<damien.lemoal@opensource.wdc.com\>
+    Matias Bjørling \<Matias.Bjorling@wdc.com\>
+    Niklas Cassel \<Niklas.Cassel@wdc.com\>
+    Hans Holmberg \<Hans.Holmberg@wdc.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/143>
+
+    Signed-off-by: Dmitry Fomichev \<dmitry.fomichev@wdc.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Reviewed-by: Damien Le Moal \<damien.lemoal@opensource.wdc.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 985bbf397db4
+  - 07 Dec 2022
+  - Xuan Zhuo
+  - content: reserve device ID 44 for ISM device
+
+    The virtio-ism device provides the ability to share memory between
+    different guests on a host. A guest's memory got from ism device can be
+    shared with multiple peers at the same time. This shared relationship
+    can be dynamically created and released.
+
+    The shared memory obtained from the device is divided into multiple ism
+    regions for share. ISM device provides a mechanism to notify other ism
+    region referrers of content update events.
+
+    This patch is to reserve the next available device ID for virtio-ism.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/150>
+
+    Signed-off-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Jiang Liu \<gerry@linux.alibaba.com\>
+
+    Signed-off-by: Dust Li \<dust.li@linux.alibaba.com\>
+
+    Signed-off-by: Tony Lu \<tonylu@linux.alibaba.com\>
+
+    Signed-off-by: Helin Guo \<helinguo@linux.alibaba.com\>
+
+    Signed-off-by: Hans Zhang \<hans@linux.alibaba.com\>
+
+    Signed-off-by: He Rongguang \<herongguang@linux.alibaba.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - f2b28698a28a
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-net: Maintain network device spec in separate directory
+
+    Move virtio network device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 81694cddc4c1
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-net: Fix spelling errors
+
+    Fix two spelling errors in the virtio network device specification.
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 335342f5cd88
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-blk: Maintain block device spec in separate directory
+
+    Move virtio block device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - d3d06187eabb
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-console: Maintain console device spec in separate directory
+
+    Move virtio console device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c71e88e86d35
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-entropy: Maintain entropy device spec in separate directory
+
+    Move virtio entropy device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c06f3b670dd6
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-balloon: Maintain mem balloon device spec in separate directory
+
+    Move virtio memory balloon device specification to its own file
+    similar to recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - d404f1c4e886
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-scsi: Maintain scsi host device spec in separate directory
+
+    Move virtio SCSI host device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 442bb643a9ad
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-gpu: Maintain gpu device spec in separate directory
+
+    Move virtio gpu device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c9686f241819
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-input: Maintain input device spec in separate directory
+
+    Move virtio input device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 8463bba27c79
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-crypto: Maintain crypto device spec in separate directory
+
+    Move virtio crypto device specification to its own file similar to
+    recent virtio devices.
+    While at it, place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 828754b98e3b
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-vsock: Maintain socket device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 8632f80e251f
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-fs: Maintain file system device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - b067de47a506
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-rpmb: Maintain rpmb device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - b1cf73e96173
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-iommu: Maintain iommu device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 6813e3cc271e
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-sound: Maintain sound device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 5042a5031502
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-mem: Maintain memory device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 00b9935238bf
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-i2c: Maintain i2c device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 674489b191ab
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-scmi: Maintain scmi device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 6c9c04d2bf5e
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-gpio: Maintain gpio device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - d04d253b1055
+  - 30 Jan 2023
+  - Parav Pandit
+  - virtio-pmem: Maintain pmem device spec in separate directory
+
+    Place device specification, its driver and device
+    conformance into its own directory to have self contained device
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - b1fb6b62495f
+  - 02 Feb 2023
+  - Parav Pandit
+  - virtio-net: Clarify VLAN filter table configuration
+
+    The filtering behavior of the VLAN filter commands is not very clear as
+    discussed in thread [1].
+
+    Hence, add the command description and device requirements for it.
+
+    [1] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00210.html>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/147>
+
+    Suggested-by: Si-Wei Liu \<si-wei.liu@oracle.com\>
+
+    Reviewed-by: Si-Wei Liu \<si-wei.liu@oracle.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 53b0cb13169c
+  - 02 Feb 2023
+  - Parav Pandit
+  - virtio-net: Avoid confusing device configuration text
+
+    The added text in commit of Fixes tag was redundant and
+    confusing in context of VLAN filtering description.
+
+    Hence remove it as discussed in [1] and [2].
+
+    [1] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00282.html>
+    [2] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00286.html>
+
+    Fixes: 296303444f6b ("virtio-net: Clarify VLAN filter table configuration")
+
+    Suggested-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    [CH: applied as editorial change]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 3b9b6acb0936
+  - 09 Feb 2023
+  - Michael S. Tsirkin
+  - audio->sound
+
+    Spec calls the device "sound device". Make the name in the
+    ID section match.
+
+    MST: applied as editorial change.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 0ce03bc6995a
+  - 14 Feb 2023
+  - Parav Pandit
+  - virtio-net: Avoid confusion between a card and a device
+
+    Historically virtio network device is documented as an Ethernet card.
+    A modern card in the industry has one to multiple ports, one to multiple
+    PCI functions. However the virtio network device is usually just a
+    single link/port network interface controller.
+
+    Hence, avoid this confusing term 'card' and align the specification
+    to adhere to widely used specification term as 'device' used for all
+    virtio device types.
+
+    Replaced 'card' with 'network interface controller'.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/154>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - be2ce1ee17e0
+  - 15 Feb 2023
+  - Parav Pandit
+  - content.tex Fix Driver notifications label
+
+    Driver notifications section is under "Basic Facilities of a Virtio
+    Device". However, the label is placed under "Virtqueues" section.
+
+    Fix the label references.
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    [CH: pushed as an editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 2ea4627093fb
+  - 20 Feb 2023
+  - Alvaro Karsz
+  - virtio-net: Mention VIRTIO_NET_F_HASH_REPORT dependency on VIRTIO_NET_F_CTRL_VQ
+
+    If the VIRTIO_NET_F_HASH_REPORT feature is negotiated, the driver may
+    send VIRTIO_NET_CTRL_MQ_HASH_CONFIG commands, thus, the control VQ
+    feature should be negotiated.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/158>
+
+    Signed-off-by: Alvaro Karsz \<alvaro.karsz@solid-run.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 73ce5bb02003
+  - 01 Mar 2023
+  - Alvaro Karsz
+  - virtio-net: Fix and update VIRTIO_NET_F_NOTF_COAL feature
+
+    This patch makes several improvements to the notification coalescing
+    feature, including:
+
+    - Consolidating virtio_net_ctrl_coal_tx and virtio_net_ctrl_coal_rx
+      into a single struct, virtio_net_ctrl_coal, as they are identical.
+
+    - Emphasizing that the coalescing commands are best-effort.
+
+    - Defining the behavior of coalescing with regards to delivering
+      notifications when a change occur.
+
+    - Stating that the commands should apply to all the receive/transmit
+      virtqueues.
+
+    - Stating that every receive/transmit virtqueue should count it's own
+      packets.
+
+    - A new intro explaining the entire coalescing operation.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/159>
+
+    Signed-off-by: Alvaro Karsz \<alvaro.karsz@solid-run.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 3508347769af
+  - 01 Mar 2023
+  - Parav Pandit
+  - virtio-net: Improve introductory description
+
+    The control VQ of the virtio network device is used beyond advance
+    steering control. The control VQ dynamically changes multiple features
+    of the initialized device.
+
+    Hence, update this area of control VQ introductory description at few
+    places and also place the link to its description.
+
+    Also update the introduction section to better describe receive and
+    transmit virtqueues.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/156>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 91a469991433
+  - 10 Mar 2023
+  - Parav Pandit
+  - transport-pci: Split PCI transport to its own file
+
+    Place PCI transport specification in its own file to better maintain it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 9e88ba9c47d0
+  - 10 Mar 2023
+  - Parav Pandit
+  - transport-mmio: Split MMIO transport to its own file
+
+    Place MMIO transport specification in its own file to better maintain it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 0af264f9d4ea
+  - 10 Mar 2023
+  - Parav Pandit
+  - transport-ccw: Split Channel IO transport to its own file
+
+    Place Channel IO transport specification in its own file to
+    better maintain it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - deb0aa0c7faa
+  - 10 Mar 2023
+  - Parav Pandit
+  - transport-pci: Fix spellings and white spaces
+
+    Now that we have individual files, fix reported spelling errors.
+
+    While at it, remove trailing white spaces.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - ca97719ea35e
+  - 10 Mar 2023
+  - Parav Pandit
+  - transport-mmio: Fix spellings and white spaces
+
+    Now that we have individual files, fix reported spelling errors.
+
+    While at it, remove trailing white spaces.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 8797f4d4e410
+  - 10 Mar 2023
+  - Parav Pandit
+  - transport-ccw: Fix spellings and white spaces
+
+    Now that we have individual files, fix reported spelling errors.
+
+    While at it, remove extra white spaces.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - d3f832b6605d
+  - 15 Mar 2023
+  - Parav Pandit
+  - virtio-net: Describe dev cfg fields read only
+
+    Device configuration fields are read only. Avoid duplicating this
+    description for multiple fields.
+
+    Instead describe it one time and do it in the driver requirements
+    section.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/161>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 115ceb97f813
+  - 15 Mar 2023
+  - Parav Pandit
+  - virtio-net: Define cfg fields before description
+
+    Currently some fields of the virtio_net_config structure are defined
+    before introducing the structure and some are defined after.
+    Better to define the configuration layout first followed by
+    description of all the fields.
+
+    Device configuration fields are described in the section. Change wording
+    from 'listed' to 'described' as suggested in patch [1].
+
+    [1] <https://lists.oasis-open.org/archives/virtio-dev/202302/msg00004.html>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/161>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 2d1d8dfa3474
+  - 15 Mar 2023
+  - Parav Pandit
+  - virtio-net: Fix virtqueues spelling error
+
+    Correct spelling from virtqueus to virtqueues.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Jiri Pirko \<jiri@nvidia.com\>
+
+    [CH: pushed as editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 2d5495083c12
+  - 15 Mar 2023
+  - Parav Pandit
+  - transport-pci: Remove duplicate word structure
+
+    Remove duplicate word structure.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Reviewed-by: Jiri Pirko \<jiri@nvidia.com\>
+
+    [CH: pushed as editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - f6fe1647aab6
+  - 15 Mar 2023
+  - Michael S. Tsirkin
+  - makediff: make it work for fresh checkout
+
+    1st time one checks out our repo, latexdiff submodule
+    is not initialized. Pass --init to update command
+    to initialize it. It seems to be harmless if already
+    initialized.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Tested-by: Parav Pandit \<parav@nvidia.com\>
+* - b0414098602f
+  - 15 Mar 2023
+  - Parav Pandit
+  - virtio-blk: Define dev cfg layout before its fields
+
+    Define device configuration layout structure before describing its
+    individual fields.
+
+    This is an editorial change.
+
+    Suggested-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Reviewed-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+* - 380ed02bdb88
+  - 04 Apr 2023
+  - Parav Pandit
+  - transport-pci: Remove empty line at end of file
+
+    Remove empty line at end of file.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+* - 1ed0754c6134
+  - 11 Apr 2023
+  - Heng Qi
+  - virtio-net: support the virtqueue coalescing moderation
+
+    Currently, coalescing parameters are grouped for all transmit and receive
+    virtqueues. This patch supports setting or getting the parameters for a
+    specified virtqueue, and a typical application of this function is netdim[1].
+
+    When the traffic between virtqueues is unbalanced, for example, one virtqueue
+    is busy and another virtqueue is idle, then it will be very useful to
+    control coalescing parameters at the virtqueue granularity.
+
+    [1] <https://docs.kernel.org/networking/net_dim.html>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/166>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 362ebd007271
+  - 11 Apr 2023
+  - Alvaro Karsz
+  - virtio-net: define the VIRTIO_NET_F_CTRL_RX_EXTRA feature bit
+
+    The VIRTIO_NET_F_CTRL_RX_EXTRA feature bit is mentioned in the spec
+    since version 1.0, but it's not properly defined.
+
+    This patch defines the feature bit and defines the dependency on VIRTIO_NET_F_CTRL_VQ.
+
+    Since this dependency is missing in previous versions, we add it now as
+    a "SHOULD".
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/162>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Alvaro Karsz \<alvaro.karsz@solid-run.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - d3b2a19bc369
+  - 21 Apr 2023
+  - Parav Pandit
+  - device-types/multiple: replace queues with enqueues
+
+    Queue is a verb and noun both. Replacing it with enqueue avoids
+    ambiguity around plural queues noun vs verb; similar to virtio fs device
+    description.
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    [CH: pushed as editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - aadefe688680
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - virtio: document forward compatibility guarantees
+
+    Feature negotiation forms the basis of forward compatibility
+    guarantees of virtio but has never been properly documented.
+    Do it now.
+
+    Suggested-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Zhu Lingshan \<lingshan.zhu@intel.com\>
+* - f3ce853c8a91
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - admin: introduce device group and related concepts
+
+    Each device group has a type. For now, define one initial group type:
+
+    SR-IOV type - PCI SR-IOV virtual functions (VFs) of a given
+    PCI SR-IOV physical function (PF). This group may contain zero or more
+    virtio devices according to NumVFs configured.
+
+    Each device within a group has a unique identifier. This identifier
+    is the group member identifier.
+
+    Note: one can argue both ways whether the new device group handling
+
+    functionality (this and following patches) is closer
+    to a new device type or a new transport type.
+
+    However, it's expected that we will add more features in the near
+    future. To facilitate this as much as possible of the text is located in
+    the new admin chapter.
+
+    Effort was made to minimize transport-specific text.
+
+    There's a bit of duplication with 0x1 repeated twice and
+    no special section for group type identifiers.
+    It seems ok to defer adding these until we have more group
+    types.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+* - 2cbaaa19b15a
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - admin: introduce group administration commands
+
+    This introduces a general structure for group administration commands,
+    used to control device groups through their owner.
+
+    Following patches will introduce specific commands and an interface for
+    submitting these commands to the owner.
+
+    Note that the commands are focused on controlling device groups:
+    this is why group related fields are in the generic part of
+    the structure.
+    Without this the admin vq would become a "whatever" vq which does not do
+    anything specific at all, just a general transport like thing.
+    I feel going this way opens the design space to the point where
+    we no longer know what belongs in e.g. config space
+    what in the control q and what in the admin q.
+    As it is, whatever deals with groups is in the admin q; other
+    things not in the admin q.
+
+    There are specific exceptions such as query but that's an exception that
+    proves the rule ;)
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Reviewed-by: Zhu Lingshan \<lingshan.zhu@intel.com\>
+* - 5f1a8ac61c15
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - admin: introduce virtio admin virtqueues
+
+    The admin virtqueues will be the first interface used to issue admin commands.
+
+    Currently the virtio specification defines control virtqueue to manipulate
+    features and configuration of the device it operates on:
+    virtio-net, virtio-scsi, etc all have existing control virtqueues. However,
+    control virtqueue commands are device type specific, which makes it very
+    difficult to extend for device agnostic commands.
+
+    Keeping the device-specific virtqueue separate from the admin virtqueue
+    is simpler and has fewer potential problems. I don't think creating
+    common infrastructure for device-specific control virtqueues across
+    device types worthwhile or within the scope of this patch series.
+
+    To support this requirement in a more generic way, this patch introduces
+    a new admin virtqueue interface.
+    The admin virtqueue can be seen as the virtqueue analog to a transport.
+    The admin queue thus does nothing device type-specific (net, scsi, etc)
+    and instead focuses on transporting the admin commands.
+
+    We also support more than one admin virtqueue, for QoS and
+    scalability requirements.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+* - 677aeaebf6a7
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - pci: add admin vq registers to virtio over pci
+
+    Add new registers to the PCI common configuration structure.
+
+    These registers will be used for querying the indices of the admin
+    virtqueues of the owner device. To configure, reset or enable the admin
+    virtqueues, the driver should follow existing queue configuration/setup
+    sequence.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Zhu Lingshan \<lingshan.zhu@intel.com\>
+* - a9a59f70be46
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - mmio: document ADMIN_VQ as reserved
+
+    Adding relevant registers needs more work and it's not
+    clear what the use-case will be as currently only
+    the PCI transport is supported. But let's keep the
+    door open on this.
+    We already say it's reserved in a central place, but it
+    does not hurt to remind implementers to mask it.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+* - 325046c1460e
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - ccw: document ADMIN_VQ as reserved
+
+    Adding relevant registers needs more work and it's not
+    clear what the use-case will be as currently only
+    the PCI transport is supported. But let's keep the
+    door open on this.
+    We already say it's reserved in a central place, but it
+    does not hurt to remind implementers to mask it.
+
+    Note: there are more features to add to this list.
+
+    Will be done later with a patch on top.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Zhu Lingshan \<lingshan.zhu@intel.com\>
+* - 3dc7196cba2d
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - admin: command list discovery
+
+    Add commands to find out which commands does each group support,
+    as well as enable their use by driver.
+    This will be especially useful once we have multiple group types.
+
+    An alternative is per-type VQs. This is possible but will
+    require more per-transport work. Discovery through the vq
+    helps keep things contained.
+
+    e.g. lack of support for some command can switch to a legacy mode
+
+    note that commands are expected to be avolved by adding new
+    fields to command specific data at the tail, so
+    we generally do not need feature bits for compatibility.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Reviewed-by: Zhu Lingshan \<lingshan.zhu@intel.com\>
+* - bf1d6b0d24ae
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - admin: conformance clauses
+
+    Add conformance clauses for admin commands and admin virtqueues.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/171>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+* - b04be31f0bf0
+  - 19 May 2023
+  - Michael S. Tsirkin
+  - ccw: document more reserved features
+
+    vq reset and shared memory are unsupported, too.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/160>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Reviewed-by: Zhu Lingshan \<lingshan.zhu@intel.com\>
+* - 619f60ae4ccf
+  - 19 May 2023
+  - Parav Pandit
+  - admin: Fix reference and table formation
+
+    This patch brings three fixes.
+
+    1. Opcode table has 3 columns, only two were enumerated. Due to this
+    pdf generation script stops. Fix it and also have resizeable description
+    column as it needs wrap.
+
+    2. Status description column content needs to wrap. Without it pdf
+       does not read good. Fix it by having resizeable description column.
+
+    3. Fix the broken link to the Device groups.
+
+    Fixes: 2cbaaa1 ("admin: introduce group administration commands")
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c1cd68b97611
+  - 19 May 2023
+  - Parav Pandit
+  - transport-pci: Improve config msix vector description
+
+    config_msix_vector is the register that holds the MSI-X vector number
+    for receiving configuration change related interrupts.
+
+    It is not "for MSI-X".
+
+    Hence, replace the confusing text with appropriate one.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/169>
+
+    Reviewed-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 0f433d62e81d
+  - 19 May 2023
+  - Parav Pandit
+  - transport-pci: Improve queue msix vector register desc
+
+    queue_msix_vector register is for receiving virtqueue notification
+    interrupts from the device for the virtqueue.
+
+    "for MSI-X" is confusing term.
+
+    Also it is the register that driver "writes" to, similar to
+    many other registers such as queue_desc, queue_driver etc.
+
+    Hence, replace the verb from use to write.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/169>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - b0fbccd4062f
+  - 19 May 2023
+  - Parav Pandit
+  - content: Add vq index text
+
+    Introduce vq index and its range so that subsequent patches can refer
+    to it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Reviewed-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 362f1cac2516
+  - 19 May 2023
+  - Parav Pandit
+  - content.tex Replace virtqueue number with index
+
+    Replace virtqueue number with index to align to rest of the
+    specification.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Reviewed-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - cc4a5604b259
+  - 19 May 2023
+  - Parav Pandit
+  - content: Rename confusing queue_notify_data and vqn names
+
+    Currently queue_notify_data register indicates the device
+    internal queue notification content. This register is
+    meaningful only when feature bit VIRTIO_F_NOTIF_CONFIG_DATA is
+    negotiated.
+
+    However, above register name often get confusing association with
+    very similar feature bit VIRTIO_F_NOTIFICATION_DATA.
+
+    When VIRTIO_F_NOTIFICATION_DATA feature bit is negotiated,
+    notification really involves sending additional queue progress
+    related information (not queue identifier or index).
+
+    Hence
+    1. to avoid any misunderstanding and association of
+    queue_notify_data with similar name VIRTIO_F_NOTIFICATION_DATA,
+
+    and
+    2. to reflect that queue_notify_data is the actual device
+    internal virtqueue identifier/index/data/cookie,
+
+    a. rename queue_notify_data to queue_notif_config_data.
+
+    b. rename ambiguous vqn to a union of vq_index and vq_config_data
+
+    c. The driver notification section assumes that queue notification contains
+    vq index always. CONFIG_DATA feature bit introduction missed to
+    update the driver notification section. Hence, correct it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Acked-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+* - fbb119dad56d
+  - 19 May 2023
+  - Parav Pandit
+  - transport-pci: Avoid first vq index reference
+
+    Drop reference to first virtqueue as it is already
+    covered now by the generic section in first patch.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Acked-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - a7a21e451987
+  - 19 May 2023
+  - Parav Pandit
+  - transport-mmio: Rename QueueNum register
+
+    These are further named differently between pci and mmio transport.
+    PCI transport indicates queue size as queue_size.
+
+    To bring consistency between pci and mmio transport,
+    rename the QueueNumMax and QueueNum
+    registers to QueueSizeMax and QueueSize respectively.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Reviewed-by: Jiri Pirko \<jiri@nvidia.com\>
+
+    Reviewed-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 9ddc59553984
+  - 19 May 2023
+  - Parav Pandit
+  - transport-mmio: Avoid referring to zero based index
+
+    VQ range is already described in the first patch in basic virtqueue
+    section. Hence remove the duplicate reference to it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Acked-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - e7a764f66598
+  - 19 May 2023
+  - Parav Pandit
+  - transport-ccw: Rename queue depth/size to other transports
+
+    max_num field reflects the maximum queue size/depth. Hence align name of
+    this field with similar field in PCI and MMIO transport to
+    max_queue_size.
+    Similarly rename 'num' to 'size'.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - c3092410ac51
+  - 19 May 2023
+  - Parav Pandit
+  - transport-ccw: Refer to the vq by its index
+
+    Currently specification uses virtqueue index and
+    number interchangeably to refer to the virtqueue.
+
+    Instead refer to it by its index.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: Halil Pasic \<pasic@linux.ibm.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - d6f310dbb3bf
+  - 19 May 2023
+  - Parav Pandit
+  - virtio-net: Avoid duplicate receive queue example
+
+    Receive queue number/index example is duplicate which is already defined
+    in the Setting RSS parameters section.
+
+    Hence, avoid such duplicate example and prepare it for the subsequent
+    patch to describe using receive queue handle.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - da0e16928d0b
+  - 19 May 2023
+  - Parav Pandit
+  - virtio-net: Describe RSS using rss rq id
+
+    The content of the indirection table and unclassified_queue were
+    originally described based on mathematical operations. In order to
+    make it easier to understand and to avoid intermixing the array
+    index with the vq index, introduce a structure
+    rss_rq_id (RSS receive queue
+    ID) and use it to describe the unclassified_queue and
+    indirection_table fields.
+
+    As part of it, have the example that uses non-zero virtqueue
+    index which helps to have better mapping between receiveX
+    object with virtqueue index and the actual value in the
+    indirection table.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - f9ff777fba59
+  - 19 May 2023
+  - Parav Pandit
+  - virtio-net: Update vqn to vq_index for cvq cmds
+
+    Replace field name vqn to vq_index for recent virtqueue level commands.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
+
+    Reviewed-by: David Edmondson \<david.edmondson@oracle.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 74460ef69d5f
+  - 19 May 2023
+  - Parav Pandit
+  - transport-mmio: Replace virtual queue with virtqueue
+
+    Basic facilities define the virtqueue construct for device <-> driver
+    communication.
+
+    PCI transport and individual devices description also refers to it as
+    virtqueue.
+
+    MMIO refers to it as 'virtual queue'.
+
+    Align MMIO transport description to call such object a virtqueue.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/168>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 92295f3cb947
+  - 24 May 2023
+  - Michael S. Tsirkin
+  - fix: content: Rename confusing queue_notify_data and vqn names
+
+    when applying the patch, I omitted adding notifications-data-le.c
+    As a result, build fails.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/172>
+
+    Message-ID: <20230505014614.571520-4-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    cc4a5604b259b3d6e18d50748423177b8eda3288
+* - 6724756eaf0a
+  - 07 Jul 2023
+  - Parav Pandit
+  - admin: Split opcode table rows with a line
+
+    Currently all opcode appears to be in a single row.
+    Separate them with a line similar to other tables.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    [CH: pushed as editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 1518c9ce2cde
+  - 07 Jul 2023
+  - Parav Pandit
+  - admin: Fix section numbering
+
+    Requirements are put one additional level down. Fix it.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    [CH: pushed as editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 9c3ba1ec6acb
+  - 14 Jul 2023
+  - Heng Qi
+  - virtio-net: support inner header hash
+
+    1. Currently, a received encapsulated packet has an outer and an inner header, but
+    the virtio device is unable to calculate the hash for the inner header. The same
+    flow can traverse through different tunnels, resulting in the encapsulated
+    packets being spread across multiple receive queues (refer to the figure below).
+    However, in certain scenarios, we may need to direct these encapsulated packets of
+    the same flow to a single receive queue. This facilitates the processing
+    of the flow by the same CPU to improve performance (warm caches, less locking, etc.).
+
+                   client1                    client2
+                      |        +-------+         |
+                      +------->|tunnels|<--------+
+                               +-------+
+                                  |  |
+                                  v  v
+                          +-----------------+
+                          | monitoring host |
+                          +-----------------+
+
+    To achieve this, the device can calculate a symmetric hash based on the inner headers
+    of the same flow.
+
+    2. For legacy systems, they may lack entropy fields which modern protocols have in
+    the outer header, resulting in multiple flows with the same outer header but
+    different inner headers being directed to the same receive queue. This results in
+    poor receive performance.
+
+    To address this limitation, inner header hash can be used to enable the device to advertise
+    the capability to calculate the hash for the inner packet, regaining better receive performance.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/173>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    [CH: added missing lstlisting and hyperref escapes, fixed references]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 73c2fd96af96
+  - 17 Jul 2023
+  - Haixu Cui
+  - virtio-spi: define the DEVICE ID for virtio SPI master
+
+    Define the DEVICE ID of virtio SPI master device as 45.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/174>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 03c2d32e5093
+  - 21 Jul 2023
+  - Parav Pandit
+  - admin: Add group member legacy register access commands
+
+    Introduce group member legacy common configuration and legacy device
+    configuration access read/write commands.
+
+    Group member legacy registers access commands enable group owner driver
+    software to access legacy registers on behalf of the guest virtual
+    machine.
+
+    Usecase:
+
+    ========
+    1. A hypervisor/system needs to provide transitional
+       virtio devices to the guest VM at scale of thousands,
+       typically, one to eight devices per VM.
+
+    2. A hypervisor/system needs to provide such devices using a
+       vendor agnostic driver in the hypervisor system.
+
+    3. A hypervisor system prefers to have single stack regardless of
+       virtio device type (net/blk) and be future compatible with a
+       single vfio stack using SR-IOV or other scalable device
+       virtualization technology to map PCI devices to the guest VM.
+       (as transitional or otherwise)
+
+    Motivation/Background:
+    =====================
+    The existing virtio transitional PCI device is missing support for
+    PCI SR-IOV based devices. Currently it does not work beyond
+    PCI PF, or as software emulated device in reality. Currently it
+    has below cited system level limitations:
+
+    [a] PCIe spec citation:
+    VFs do not support I/O Space and thus VF BARs shall not indicate I/O Space.
+
+    [b] cpu arch citiation:
+    Intel 64 and IA-32 Architectures Software Developer’s Manual:
+    The processor’s I/O address space is separate and distinct from
+    the physical-memory address space. The I/O address space consists
+    of 64K individually addressable 8-bit I/O ports, numbered 0 through FFFFH.
+
+    [c] PCIe spec citation:
+    If a bridge implements an I/O address range,...I/O address range will be
+    aligned to a 4 KB boundary.
+
+    Overview:
+
+    =========
+    Above usecase requirements is solved by PCI PF group owner accessing
+    its group member PCI VFs legacy registers using the administration
+    commands of the group owner PCI PF.
+
+    Two types of administration commands are added which read/write PCI VF
+    registers.
+
+    Software usage example:
+    =======================
+
+    1. One way to use and map to the guest VM is by using vfio driver
+    framework in Linux kernel.
+
+                    +----------------------+
+                    |pci_dev_id = 0x100X   |
+    +---------------|pci_rev_id = 0x0      |-----+
+    |vfio device    |BAR0 = I/O region     |     |
+    |               |Other attributes      |     |
+    |               +----------------------+     |
+    |                                            |
+    +   +--------------+     +-----------------+ |
+    |   |I/O BAR to AQ |     | Other vfio      | |
+    |   |rd/wr mapper& |     | functionalities | |
+    |   | forwarder    |     |                 | |
+    |   +--------------+     +-----------------+ |
+    |                                            |
+    +------+-------------------------+-----------+
+           |                         |
+       Config region                 |
+         access                Driver notifications
+           |                         |
+      +----+------------+       +----+------------+
+      | +-----+         |       | PCI VF device A |
+      | | AQ  |-------------+---->+-------------+ |
+      | +-----+         |   |   | | legacy regs | |
+      | PCI PF device   |   |   | +-------------+ |
+      +-----------------+   |   +-----------------+
+                            |
+                            |   +----+------------+
+                            |   | PCI VF device N |
+                            +---->+-------------+ |
+                                | | legacy regs | |
+                                | +-------------+ |
+                                +-----------------+
+
+    2. Continue to use the virtio pci driver to bind to the
+       listed device id and use it as in the host.
+
+    3. Use it in a light weight hypervisor to run bare-metal OS.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/167>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 7fe9191b9666
+  - 04 Aug 2023
+  - Cornelia Huck
+  - edit: remove old changelog
+
+    Move it to cl-cs02-12.tex.
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - f023dfa76316
+  - 09 Aug 2023
+  - Cornelia Huck
+  - edit: add changelog for 1.3
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 2985fdc7676f
+  - 25 Aug 2023
+  - Michael S. Tsirkin
+  - changelog: tweak column width
+
+    make description column wide and the others narrow
+    likely won't work well if we change page size but oh well
+
+    [CH: tweaked the tweak]
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 6234e8719405
+  - 25 Aug 2023
+  - Michael S. Tsirkin
+  - changelog: formatting fixes
+
+    Used lstlisting for ascii art. Note: if we want to we can also
+    break up large ascii art in the last half.
+    Forced no index on patch subject (looked ugly to me).
+    Added vspace after subject and before signature tags.
+    Reformatted nested lists in one commit using itemize (did not bother with
+    all of them but be my guest).
+    Liberally added paragraph breaks where it seemed appropriate.
+
+    [CH: added a bunch more enumerate/itemize, except where I was not able
+    to figure it out]
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - f23778dea9ed
+  - 25 Aug 2023
+  - Michael S. Tsirkin
+  - work around extra row
+
+    latex seems to think we have an extra row in the table.
+    could not figure out why, but at least let's make it look
+    cleaner by adding cell boundaries.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c28a45d100bc
+  - 25 Aug 2023
+  - Cornelia Huck
+  - acknowledgements: update for 1.3
+
+    Move some names to the section for previous versions, add names of new
+    contributors, etc.
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 8e661c999085
+  - 25 Aug 2023
+  - Cornelia Huck
+  - editorial: update copyright date in PDF footer to 2023
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - d401d40faf81
+  - 25 Aug 2023
+  - Cornelia Huck
+  - change revisions: diff from v1.2, current v1.3
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 0f8579cec4c5
+  - 25 Aug 2023
+  - Cornelia Huck
+  - title: note that 1.3 supercedes 1.2
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 1547af778060
+  - 25 Aug 2023
+  - Cornelia Huck
+  - revision: update date
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+::::
+
+The following changes have been made since version 1.3wd01
+of this specification:
+
+::::{list-table}
+:header-rows: 1
+
+* - **Revision**
+  - **Date**
+  - **Editor**
+  - **Changes Made**
+* - db68dc046b32
+  - 28 Sep 2023
+  - Cornelia Huck
+  - Revert "remove enumerate usage that makes the tool unhappy"
+
+    This reverts commit 3abace87db23ddceaf9688a405dd3fd540023977.
+
+    We can fix it properly instead.
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c7bef01491d0
+  - 28 Sep 2023
+  - Michael S. Tsirkin
+  - html: add missing enumitem package
+
+    makediffhtml.sh currently fails with:
+
+    ! Missing number, treated as zero.
+    \<to be read again\>
+                       \\ c@*
+    l.25850 \\ begin{enumerate}[label=\\ alph*
+                                          .]
+    ?
+    ! Emergency stop.
+    \<to be read again\>
+                       \\ c@*
+    l.25850 \\ begin{enumerate}[label=\\ alph*
+                                          .]
+
+    Some web searches turned up suggestions to use enumitem and in fact,
+    virtio.tex already does this - but virtio-html.tex doesn't.
+
+    Adding \\ usepackage{enumitem} in virtio-html.tex too fixes the issue.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 3fdaa170307f
+  - 30 Oct 2023
+  - jeshwank
+  - virtio-tee: Reserve device ID 46 for TEE device
+
+    In a virtual environment, an application running in guest VM may want
+    to delegate security sensitive tasks to a Trusted Application (TA)
+    running within a Trusted Execution Environment (TEE). A TEE is a trusted
+    OS running in some secure environment, for example, TrustZone on ARM
+    CPUs, or a separate secure co-processor etc.
+
+    A virtual TEE device emulates a TEE within a guest VM. Such a virtual
+    TEE device supports multiple operations such as:
+
+    VIRTIO_TEE_CMD_OPEN_DEVICE – Open a communication channel with virtio
+                                 TEE device.
+    VIRTIO_TEE_CMD_CLOSE_DEVICE – Close communication channel with virtio
+                                  TEE device.
+    VIRTIO_TEE_CMD_GET_VERSION – Get version of virtio TEE.
+    VIRTIO_TEE_CMD_OPEN_SESSION – Open a session to communicate with
+                                  trusted application running in TEE.
+    VIRTIO_TEE_CMD_CLOSE_SESSION – Close a session to end communication
+                                   with trusted application running in TEE.
+    VIRTIO_TEE_CMD_INVOKE_FUNC – Invoke a command or function in trusted
+                                 application running in TEE.
+    VIRTIO_TEE_CMD_CANCEL_REQ – Cancel an ongoing command within TEE.
+    VIRTIO_TEE_CMD_REGISTER_MEM - Register shared memory with TEE.
+    VIRTIO_TEE_CMD_UNREGISTER_MEM - Unregister shared memory from TEE.
+
+    We would like to reserve device ID 46 for Virtio-TEE device.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/175>
+
+    Signed-off-by: Jeshwanth Kumar \<jeshwanthkumar.nk@amd.com\>
+
+    Reviewed-by: Rijo Thomas \<Rijo-john.Thomas@amd.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Sumit Garg \<sumit.garg@linaro.org\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 42f389989823
+  - 30 Oct 2023
+  - Xuan Zhuo
+  - virtio-net: support device stats
+
+    This patch allows the driver to obtain some statistics from the device.
+
+    In the device implementation, we can count a lot of such information,
+    which can be used for debugging and judging the running status of the
+    device. We hope to directly display it to the user through ethtool.
+
+    To get stats atomically, try to get stats for all/multiple queue pairs
+    in one command.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/180>
+
+    Signed-off-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Suggested-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 925b42e3f72f
+  - 30 Oct 2023
+  - Parav Pandit
+  - conformance: Add missing virtqueue reset conformance references
+
+    Add the missing references to the virtqueue reset related conformance
+    requirements.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    [CH: pushed as an editorial change]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 68d5cc4fe408
+  - 30 Oct 2023
+  - Parav Pandit
+  - packed-ring: Change host,guest to device,driver
+
+    Rest of the packed ring description already uses the device
+    and driver terminology. Change the introductory line as well from
+    host and guest to device and driver respectively.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    [CH: pushed as an editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - c8249d73d2fd
+  - 30 Oct 2023
+  - Cornelia Huck
+  - editorial: allow for longer device id table
+
+    Move to "longtable" to allow the table to span multiple pages (it
+    became too long to fit on one page with the latest addition.)
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - eb16e3397177
+  - 03 Nov 2023
+  - Cornelia Huck
+  - editorial: various fixes for 1.3-csd01
+
+    - Set approval date to 06 October 2023. (applies to front page subtitle,
+    citation format, PDF page footers)
+
+    - Set filenames and URIs to show csd01 instead of wd01 (also PDF footers)
+
+    - Set "Previous stage" to "N/A" (don't list a different numbered Version)
+
+    - In "Related work", change (3x) text - "Latest version" to "Latest stage"
+
+    - In "Notices", set the copyright year to 2023.
+
+    - In the first line of Appendix D. Revision History, replace "the previous
+    version" with "Version 1.2"
+
+    - In Section 1.3, apply the current IETF-recommended text:
+    "The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+    "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+    "OPTIONAL" in this document are to be interpreted as described in BCP 14
+    [[RFC2119]\(\#link)] and [[RFC8174]\(\#link)] when, and only when, they appear
+    in all capitals, as shown here."
+
+    - Also, add the RFC 8174 reference:
+    [RFC8174]
+    Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words", BCP
+    14, RFC 8174, DOI 10.17487/RFC8174, May 2017,
+    <https://www.rfc-editor.org/info/rfc8174.>
+
+    Reported-by: Paul Knight \<paul.knight@oasis-open.org\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 43a948ec6a92
+  - 03 Nov 2023
+  - Cornelia Huck
+  - editorial: update "Computer Language Definitions" URL
+
+    Split out from the other fixes for 1.3-csd01 so that we can fixup the
+    diff.
+
+    - In "Status", (fourth paragraph) change the hyperlink under (Computer
+    Language Definitions) to be "
+    <https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/\#wpComponentsCompLang>
+    "
+
+    Reported-by: Paul Knight \<paul.knight@oasis-open.org\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 5fc35a7efb90
+  - 03 Nov 2023
+  - Cornelia Huck
+  - makediff: update list of cherry-picks
+
+    We don't need to apply the old commits anymore, but we have to apply
+    the URL update to work around a not-yet-debugged latexdiff problem.
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 4cb03b12dc95
+  - 17 Nov 2023
+  - Parav Pandit
+  - description: Avoid splitting the word virtqueue
+
+    Don't split the word virtqueue.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    [CH: applied as editorial]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 878a5e7287d7
+  - 13 Feb 2024
+  - Shujun Xue
+  - Define the DEVICE ID of Virtio Cpu balloon device as 47.
+
+    The Virtio CPU balloon device is a primitive device for managing guest
+    CPU capacity: the device asks for certain CPU cores to be online,
+    offline or throttled, and the driver performs the requested operation.
+    This allows the guest to adapt to changes in allowance of underlying
+    CPU capacity.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/187>
+
+    Signed-off-by: Shujun Xue \<shujunxue@google.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 07bb9f7f642d
+  - 13 Feb 2024
+  - Harald Mommer
+  - virtio-can: Device specification.
+
+    virtio-can is a virtual CAN device. It provides a way to give access to
+    a CAN controller from a driver guest. The device is aimed to be used by
+    driver guests running a HLOS as well as by driver guests running a
+    typical RTOS as used in controller environments.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/186>
+
+    Signed-off-by: Harald Mommer \<Harald.Mommer@opensynergy.com\>
+
+    Signed-off-by: Mikhail Golubev-Ciuchea \<Mikhail.Golubev-Ciuchea@opensynergy.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 193daee1d7a3
+  - 13 Feb 2024
+  - Heng Qi
+  - virtio-net: support the RSS context
+
+    Commit 84a1d9c48200 ("net: ethtool: extend RXNFC API to support RSS spreading of
+    filter matches") adds support for RSS context as a destination for receive flow filters
+    (see WIP work: <https://lists.oasis-open.org/archives/virtio-comment/202308/msg00194.html).>
+
+    An RSS context consists of configurable parameters specified by receive-side scaling.
+
+    Some use cases:
+    1. When users want some data flows to be steered to specific multiple rxqs, they can set
+       receive flow filter rules for these data flows to an RSS context with desired rxqs.
+    2. Traffic isolation. Used when users want the traffic of certain applications to occupy
+       several queues without being distubed.
+
+    How to set/configure an RSS context:
+    Assuming no RSS context has been created before.
+    1. ethtool -X eth0 context new start 5 equal 8
+
+    This command creates an RSS context with an id=1 for eth0, and fills in the indirection
+    table with rxq indexes 5-8 circularly. The hash key and hash types reuse the default
+    RSS configuration.
+
+    Then, we can use 'ethtool -x eth0 context 1' to query the above configuration.
+
+    2. ethtool -X eth0 context new start 6 equal 7 \\
+       hkey 8f:bf:dd:11:23:58:d2:8a:00:31:d0:32:a3:b5:1f:\\
+       1f:e4:d1:fe:47:7f:64:42:fd:d0:61:16:b8:b0:f9:71:e8:2d:36:7f:18:dd:4d:c8:f3
+
+    This command creates an RSS context with an id=2 for eth0, and fills in the indirection
+    table with rxq indexes 6-7 circularly. The hash key is 8f:bf:dd:11:23:58:d2:8a:00:31:d0\\
+    \:32:a3:b5:1f:1f:e4:d1:fe:47:7f:64:42:fd:d0:61:16:b8:b0:f9:71:e8:2d:36:7f:18:dd:4d:c8:f3.
+    Hash types reuse the default RSS configuration.
+
+    3. ethtool -N eth0 rx-flow-hash tcp4 sdfn context 1
+
+    This command specifies the hash types for the RSS context whose id=1 on eth0.
+    Now this RSS context only has the hash key to reuse the default RSS configuration.
+
+    4. ethtool -N eth0 flow-type udp4 src-ip 1.1.1.1 context 1
+
+    This command configures a receive flow filter rule for eth0, and the data flow matching
+    this rule will continue to select the final rxq according to the RSS context configuration
+    with id=1.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/178>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Acked-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - bb11bf9b25cc
+  - 13 Feb 2024
+  - Haixu Cui
+  - content: Rename SPI master to SPI controller
+
+    SPI master is an outdated term and should use SPI controller.
+
+    Signed-off-by: Haixu Cui \<quic_haixcui@quicinc.com\>
+
+    Reviewed-by: Viresh Kumar \<viresh.kumar@linaro.org\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - a402acce814f
+  - 13 Feb 2024
+  - Haixu Cui
+  - virtio-spi: add the device specification
+
+    The Virtio SPI (Serial Peripheral Interface) device is a virtual
+    SPI controller that allows the driver to operate and use the SPI
+    controller under the control of the host.
+
+    This patch adds the specification for virtio-spi.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/189>
+
+    Signed-off-by: Haixu Cui \<quic_haixcui@quicinc.com\>
+
+    Reviewed-by: Viresh Kumar \<viresh.kumar@linaro.org\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 37c6a406678a
+  - 16 Feb 2024
+  - Pape, Andreas (ADITG/ESS3)
+  - sound: add sampling rates 12000Hz and 24000Hz
+
+    24kHz is used for 'super wideband' voice transmission 12kHz is added 'for completeness'
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/184>
+
+    Signed-off-by: Andreas Pape \<apape@de.adit-jv.com\>
+
+    Reviewed-by: Anton Yakovlev \<anton.yakovlev@opensynergy.com\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+* - 71fe8e907c9d
+  - 21 May 2024
+  - Michael S. Tsirkin
+  - README.md: update mailing list info
+
+    As approved by the TC, we are moving to a less formal
+    way of discussing the specification, on the mailing lists
+    provided by the Linux Foundation:
+
+    <https://groups.oasis-open.org/higherlogic/ws/public/ballot?id=3820>
+
+    Update README.md, CONTRIBUTING.md and newdevice.tex accordingly.
+
+    Use this opportunity to explain when and how to use each
+    mailing list.
+
+    Oh yes, and device numbers are reserved through virtio-comment
+    not through virtio-dev. Correct that.
+
+    Message-Id: <8f5db33c96d685fcebca3579b05d09b64dd720d9.1715766697.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 6678bbf0ac15
+  - 11 Jul 2024
+  - Parav Pandit
+  - Add link for the feature bits section
+
+    Device common feature bits overview in the basic facilities and
+    their actual description are apart by 24 chapters.
+
+    Help reader to directly reach out to feature bits definitions from
+    the basic chapter.
+
+    MST: merged as a trivial editorial change
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240612073522.2571082-1-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 550b76062270
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - can: drop a broken conformance link
+
+    CAN device has a single device conformance section, drop
+    a link to a non-existent section, fixing a Latex error.
+
+    Fixes: 07bb9f7 ("virtio-can: Device specification.")
+
+    Message-ID: <87a6c3c4463e9f304cdd5dd5fac2194a95a8bcd2.1720724591.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - d7c486b49283
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - introduction: fix label
+
+    label to rfc8174 is incorrect, leading to undefined reference
+    and multiple defined reference latex errors.
+
+    Fix it up.
+
+    Message-Id: <52b6fc16793e3b24284aefafda94322c739b9f7f.1720725332.git.mst@redhat.com>
+
+    Fixes: eb16e33 ("editorial: various fixes for 1.3-csd01")
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 7e454b64747d
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - makediff: cherry pick label change
+
+    label changes tend to trip up makediff - this one
+    causes an undefined reference from deleted section.
+    To fix, cherry-pick it.
+
+    Message-Id: <216774e3fa811e0a6e994a3815f0804ddfc0bb03.1720731399.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - b495841a8e80
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - transport-mmio: fix up makediff from 1.2
+
+    we fixed a typo in label name: in the diff old links become
+    undefined. Add the old label back for now, we can drop it
+    down the road.
+
+    Message-Id: <fc98549666e0fe74e890a7a62ca71248e709712b.1720731329.git.mst@redhat.com>
+
+    Fixes: ca97719 ("transport-mmio: Fix spellings and white spaces")
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 75086cb72af6
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - Merge tag 'v1.3-wd02' into virtio-1.4
+
+    Merge fixes from master branch (1.3) up to tag v1.3-wd02
+    commit b495841 ("transport-mmio: fix up makediff from 1.2")
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 61b65cbade3e
+  - 11 Jul 2024
+  - Cornelia Huck
+  - editorial: allow for longer device id table: makediff 1.3
+
+    Move to "longtable" to allow the table to span multiple pages (it
+    became too long to fit on one page with the latest addition.)
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    (cherry picked from commit c8249d73d2fdbbfd38e8bf45c8492057bc2485e9)
+* - 6fa0087aa8d3
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - Merge tag 'v1.3-wd02-makediff' into virtio-1.4
+
+    this is just so makediff can cherry pick a workaround
+    for latexdiff.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 79b04be2e022
+  - 11 Jul 2024
+  - Michael S. Tsirkin
+  - makediff: update base version to 1.3
+
+    might cause minor conflicts if we merge 1.3 branch
+    again, but seems cleaner than seeing full diff here.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 18e47c01207b
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-blk: Fix data type of num_queues field
+
+    Correct the endianness of num_queues field to be little endian.
+
+    Suggested-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Reviewed-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Message-Id: <20240521122119.2004071-1-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 008068153853
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Fix receive buffer size calculation text
+
+    Receive buffer size calculation is based on the following
+    negotiated features.
+
+    The text has wrong calculation for IPv6 and also it has missed
+    VIRTIO_NET_F_HASH_REPORT.
+
+    The problem of igorance of VIRTIO_NET_F_HASH_REPORT is reported
+    in [1], however fix for ipv6 payload length must also be
+    considered.
+
+    Since for the both the fixes touching same requirements, a
+    new issue is created as [2].
+
+    This patch brings following fixes.
+
+    1. Fix annotating struct virtio_net_hdr as field
+    2. Fix receive buffer calculation for guest GSO cases to consider
+       ipv6 payload length
+    3. small grammar corrections for article
+    4. reword the requirement to consider the virtio_ndr_hdr which is
+       depends on the negotiated feature, hence first clarify the
+       struct virtio_net_hdr size
+
+    [1] <https://github.com/oasis-tcs/virtio-spec/issues/170>
+    [2] <https://github.com/oasis-tcs/virtio-spec/issues/183>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/170>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/183>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240606102014.2103986-2-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - bf0fdf8ba828
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Clarify the size of the struct virtio_net_hdr for tx
+
+    The feature VIRTIO_NET_F_HASH_REPORT only applies to the receive side.
+    However, when VIRTIO_NET_F_HASH_REPORT feature was introduced, it was
+    not clarified that the size of the struct virtio_net_hdr on the packet
+    transmission also uses higher size when VIRTIO_NET_F_HASH_REPORT is
+    negotiated.
+
+    Explicitly clarify this.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/183>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240606102014.2103986-3-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 6abd42fd2398
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Annotate virtio_net_hdr as field
+
+    At several places struct virtio_net_hdr missed out the field
+    annotation. Add it.
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240606102014.2103986-4-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - fdd39cfa7d76
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Introduce self group
+
+    Define self group to control the self device itself.
+
+    Subsequent patches introduces the concept of device capabilities
+    and device resources which utilizes the self group to access
+    capabilities and uses device resources to refer to the device itself.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-2-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - bfe175d9e018
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Use already defined names for the legacy commands
+
+    Instead of description, use the existing name for defining the legacy
+    commands. While at it, prefer the shorter label names which
+    are already unique and refer them as hyperreference in the table
+    for quick naviation.
+
+    This is editorial change to align to subsequent patches.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-3-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 88a24d28db5b
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Add theory of operation for capability admin commands
+
+    Device capability indicates the supported functionality and
+    resources of the device to the driver.
+
+    Driver capability indicates the supported functionality
+    and resources which driver will be using. Driver capability is
+    subset of the device capability.
+
+    Add theory of operation describing it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-4-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 72a91e6d6365
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Prepare table for multipage listing
+
+    If the table spans across two pages, it is not readable.
+    Make use of xltabular package that supports table spanning
+    across multiple pages.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-5-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - d60a39072890
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Add capability admin commands
+
+    Add three capabilities related administration commands.
+    First to get the device capability.
+    Second to set the driver capability.
+    Third for the driver to discover which capabilities can be accessed.
+
+    Even though the current series restricts device capability reading
+    to the self group type, same structure and command format etc will
+    be reusable in future to read the capability from the owner device
+    and also to set the device capability via owner device using
+    new DEV_CAP_SET command.
+
+    Resource objects are introduced in subsequent patch which utilizes
+    the capability, however some description around resource object
+    limit is covered in this patch to keep things simple.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-6-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 738f0a213307
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Add theory of operation for device resource objects
+
+    The driver controls the device by means of device resource objects.
+    These operations include create, query, modify, and destroy the device
+    resource objects.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-7-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 5040f36bd8c9
+  - 11 Jul 2024
+  - Parav Pandit
+  - admin: Add device resource objects admin commands
+
+    Add generic administration commands create, modify, query and destroy
+    device resource object.
+
+    Each resource object defines resource specific attributes for the commands.
+    Once the resource object is created by the driver, it can be query/modify or
+    destroyed by the driver.
+
+    Each resource object is identified using a unique resource id per
+    resource type.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-8-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 7b3bdd63d821
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Add theory of operation for flow filter
+
+    Currently packet allow/drop interface has following limitations.
+
+    1. Driver can either select which MAC and VLANs to consider
+    for allowing/dropping packets, here, the driver has a
+    limitation that driver needs to supply full mac
+    table or full vlan table for each type. Driver cannot add or
+    delete an individual entry.
+
+    2. Driver cannot select mac+vlan combination for which
+    to allow/drop packet.
+
+    3. Driver cannot not set other commonly used packet match fields
+    such as IP header fields, TCP, UDP, SCP header fields.
+
+    4. Driver cannot steer specific packets based on the match
+    fields to specific receiveq.
+
+    5. Driver do not have multiple or dedicated virtqueues to
+       perform flow filter requests in accelerated manner in
+       the device.
+
+    Flow filter as a generic framework overcome above limitations.
+
+    As starting point it is useful to support at least two use cases.
+    a. ARFS
+    b. ethtool ntuple steering
+
+    In future it can be further extended for usecases such as
+    switching device, connection tracking or may be more.
+
+    The flow filter has following properties.
+
+    1. It is an extendible object that driver can create, destroy.
+    2. It belongs to a flow filter group.
+    3. Each flow filter rule is identified using a unique id,
+       has priority, match key, destination(rq) and action(allow/drop).
+    4. Flow filter key also refers to the mask to learn which fields
+       of the packets to match.
+
+    This patch adds theory of operation for flow filter functionality.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-9-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 899bb0ca24d8
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Add flow filter capability
+
+    Add first flow filter capability that indicates device resource
+    limits such as number of flow filter rules, groups and selectors.
+
+    add second capability that indicates supported selectors defining
+    which packet headers and their fields supported.
+
+    [Parav Pandit: resolve conflict: editorial: in spec links]
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-10-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 224e98b0f53c
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Add flow filter group, classifier and rule resource objects
+
+    Flow filter rules depend on the flow filter group resource object.
+    The device can have one or more flow filter groups. Each flow filter
+    group has its own order. The group order defines the packet
+    processing order in the flow filter domain.
+
+    Define flow filter classifier object which consists of one
+    or multiple types of packet header fields to consider
+    for matching. A mask can match on partial field or whole
+    field if the device supports partial masking for a given
+    mask type.
+
+    Define flow filter rule resource which consists of
+    match key, reference to group and mask objects and
+    an action.
+
+    Currently it covers the most common filter types and value
+    of Ethernet header, IPV4 and IPV6 headers and TCP and UDP headers.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-11-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 3b7b7371dbed
+  - 11 Jul 2024
+  - Parav Pandit
+  - virtio-net: Add flow filter device and driver requirements
+
+    Add device and driver flow filter requirements.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Heng Qi \<hengqi@linux.alibaba.com\>
+
+    Acked-by: Satananda Burla \<sburla@marvell.com\>
+
+    Message-Id: <20240604132903.2093195-12-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 9b3129fe7236
+  - 12 Jul 2024
+  - Martin Kröning
+  - virtio_pci_cap64: specify offset_hi, length_hi endianness
+
+    While the capability introduction says "This virtio structure capability uses little-endian format,"
+    it might be preferrable to be explicit about the endianness of offset_hi and length_hi.
+
+    Signed-off-by: Martin Kröning \<martin.kroening@eonerc.rwth-aachen.de\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/196>
+
+    Message-Id: <DF89BB0F-6BA4-4DAB-AEC3-03AAF858EC8E@eonerc.rwth-aachen.de>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 67141d1cb0fe
+  - 12 Jul 2024
+  - Parav Pandit
+  - admin: Add theory of operation for device parts
+
+    A device can get and set the state of the device which is
+    organized as multiple device parts. This can be useful
+    in cases of VM snapshot, VM migration, debug or some other use
+    cases.
+
+    Add the theory of operations on how to get/set device parts
+    and how it affects when the device is stopped or resumed.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/176>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240601145042.2074739-2-parav@nvidia.com>
+* - a1281addd9b2
+  - 12 Jul 2024
+  - Parav Pandit
+  - admin: Extend resource objects for sr-iov group type
+
+    occasionally the group owner device accesses the device parts
+    of the member device. Extend the usage of resource objects
+    for member device parts access.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/176>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240601145042.2074739-3-parav@nvidia.com>
+* - aa4f6f069ab3
+  - 12 Jul 2024
+  - Parav Pandit
+  - admin: Add admin commands for device parts
+
+    Add administration commands to handle device parts such as
+    get/set device parts, get metadata of the device parts,
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/176>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240601145042.2074739-4-parav@nvidia.com>
+* - 617aa2d62a88
+  - 12 Jul 2024
+  - Parav Pandit
+  - admin: Define common device parts
+
+    Define common device parts that represents the state of the device.
+    The driver can get and set these device parts using administration
+    commands.
+
+    [Parav Pandit: resolve conflict: editorial: empty blank line at end of file newdevice.tex]
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/176>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240601145042.2074739-5-parav@nvidia.com>
+* - 52d320c8b3c5
+  - 12 Jul 2024
+  - Parav Pandit
+  - admin: Add requirements of device parts commands
+
+    Add device and driver side requirements for the device parts
+    related commands.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/176>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240601145042.2074739-6-parav@nvidia.com>
+* - 24e93e10fdd4
+  - 15 Jul 2024
+  - Parav Pandit
+  - editorial: replace hyperref with ref
+
+    Replace hyperreference with the name reference.
+    Fix the broken reference link for the DEVICE_STATUS part.
+
+    Fixes: aa4f6f069ab3 ("admin: Add admin commands for device parts")
+
+    Fixes: 617aa2d62a88 ("admin: Define common device parts")
+
+    Suggested-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240714144023.3291803-1-parav@vr-arch-host06.mtvr.labs.mlnx>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 737935487b9e
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - makediff: look in subjects only
+
+    We currently use rev-list with -F to find commits.
+    This helps if commit subject has any special characters
+    but means that pattern can apply anywhere in the line.
+    In particular, a common Fixes: (hash) "subject" pattern
+    we started using implies that fixups are picked up
+    instead of the commit.
+
+    For now, just switch to using regexp (dropping -F)
+    and add escape caret in front to only look for the string at
+    beginning of the line.
+
+    We'll worry about more elaborate logic later, if it's ever
+    needed.
+
+    Message-Id: <1130700f4ae71a93d9887af35cf105731219f057.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 98ad5fcc88ab
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - makediff: cherry pick table env change
+
+    latexdiff can not cope with environment name changes.
+    cherry pick to avoid confusing it.
+
+    Fixes: 72a91e6 ("admin: Prepare table for multipage listing")
+
+    Message-Id: <c210d1bf4c64145ad3aae7155ef6050433f23346.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 849b421941a4
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - admin: switch to tabularx
+
+    xltabular seems to confuse htlatex. Switch to an older
+    tabularx which seems to be sufficient for our purposes.
+
+    Message-Id: <29ebb999f6d3808edbf32cd6e95b69fefc1a6e34.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 8e81624195ba
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - admin-cmds-device-parts: switch to tabularx
+
+    xltabular seems to confuse htlatex. Switch to an older
+    tabularx which seems to be sufficient for our purposes.
+
+    Message-Id: <bd3cf4e620485271d777f9cfc51d1ae9ee1b8169.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 886fc333de8b
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - device-parts: switch to tabularx
+
+    xltabular seems to confuse htlatex. Switch to an older
+    tabularx which seems to be sufficient for our purposes.
+
+    Message-Id: <00f72154c624fbbe8c3da9dbdb4e4369c36b7f10.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - a5fb7b5edd8a
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - admin-cmds-resource-objects: switch to tabularx
+
+    xltabular seems to confuse htlatex. Switch to an older
+    tabularx which seems to be sufficient for our purposes.
+
+    Message-Id: <3f7be88a42af0a384621ef07b65c7a31755ef42e.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 459f1aa9ef74
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - virtio: replace xltabular with ltablex
+
+    now that we only use tabularx, switch to ltablex to
+    make tabularx tables paginate properly.
+
+    Message-Id: <15b11ce5ac9bbe1aaa7818403b999ff39c74a479.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - e48de848f976
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - makediff: cherry pick switch to tabularx
+
+    Message-Id: <88cdb7020f5b2771a6d201b1f65005da97e54f16.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 6c2340547951
+  - 15 Jul 2024
+  - Michael S. Tsirkin
+  - admin: get rid of _ in labels
+
+    it's not the 1st time we find out underscores in labels confuse
+    latexdiff machinery when generating html.
+    Errors look like this:
+
+    ! Missing \\ endcsname inserted.
+    \<to be read again\>
+                       \\ unhbox
+    ....
+
+    ?
+    ! Emergency stop.
+    \<to be read again\>
+                       \\ unhbox
+
+    To fix, convert underscores in labels to dashes.
+
+    Message-Id: <3e773fcfd4246e66e6f39d3be95d2c0335e34532.1721062136.git.mst@redhat.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 2a5a957a2571
+  - 23 Oct 2024
+  - Viresh Kumar
+  - virtio-transport: Add a section to define mandatory transport requirements
+
+    The current Virtio documentation lacks a set of generic requirements
+    applicable to all transports. Defining these generic requirements could
+    be beneficial when integrating support for a new transport.
+
+    This section outlines the essential requirements that any transport
+    method must adhere to.
+
+    Signed-off-by: Viresh Kumar \<viresh.kumar@linaro.org\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/201>
+
+    Reviewed-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/4c24ede14e2545b2e9c69e7d9b79dc15744fd965.1723647318.git.viresh.kumar@linaro.org>
+* - 1d388440700d
+  - 23 Oct 2024
+  - Parav Pandit
+  - device-parts: editorial: Add missing struct keyword
+
+    'struct' keyword was missing in the definition.
+    Add it.
+
+    Branch: virtio-1.4
+
+    Fixes: aa4f6f06 ("admin: Add admin commands for device parts")
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20240916030835.68178-2-parav@nvidia.com>
+* - 9081da1f1e58
+  - 23 Oct 2024
+  - Parav Pandit
+  - device-parts: editorial: Fix metadata type name
+
+    The description is for the type VIRTIO_ADMIN_CMD_DEV_PARTS_METADATA_TYPE_LIST;
+    however, it referred to a non-existent definition. Correct it.
+
+    Branch: virtio-1.4
+
+    Fixes: aa4f6f069ab3 ("admin: Add admin commands for device parts")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/205>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20240916030835.68178-3-parav@nvidia.com>
+* - b820c61e4840
+  - 23 Oct 2024
+  - Parav Pandit
+  - crypto: editorial: Fix spelling errors
+
+    Fix spelling errors.
+
+    Branch: virtio-1.4
+
+    Fixes: a385dd3366a2 ("virtio-crypto: Add virtio crypto device specification")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/205>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20240916030835.68178-4-parav@nvidia.com>
+* - ec1845bd5a02
+  - 23 Oct 2024
+  - Parav Pandit
+  - gpu: editorial: Fix spelling errors
+
+    Fix spelling errors.
+
+    Branch: virtio-1.4
+
+    Fixes: fed64230bf31 ("Add virtio gpu device specification.")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/205>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20240916030835.68178-5-parav@nvidia.com>
+* - 9d60d8457df0
+  - 23 Oct 2024
+  - Parav Pandit
+  - common: editorial: Fix spelling errors
+
+    Fix spelling errors.
+
+    Branch: virtio-1.4
+
+    Fixes: 5f1a8ac61c15 ("admin: introduce virtio admin virtqueues")
+
+    Fixes: 68f66ff7a3d9 ("content: define what an exported object is")
+
+    Fixes: ef16b644cc25 ("content.tex: spec text converted to latex")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/205>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20240916030835.68178-6-parav@nvidia.com>
+* - e98070a9573f
+  - 03 Nov 2024
+  - Albert Esteve
+  - content: Reserve ID for media device
+
+    Reserve device ID 49 for media device.
+    Compatible with video encoder, video decoder,
+    and capture devices.
+
+    Signed-off-by: Albert Esteve \<aesteve@redhat.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/202>
+
+    Link: <https://lore.kernel.org/r/20240906070833.1949727-1-aesteve@redhat.com>
+* - 417fb28849c6
+  - 03 Nov 2024
+  - Parav Pandit
+  - virtio-gpu: Fix spelling error
+
+    Fix spelling error.
+
+    Fixes: fed64230bf31 ("Add virtio gpu device specification.")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/192>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+* - d17c70ab971c
+  - 03 Nov 2024
+  - Parav Pandit
+  - Revert "virtio-gpu: Fix spelling error"
+
+    This reverts commit 417fb28849c6ecac3b18a35e8a154c03f8dba66f.
+    Reverted due to missing Link in commit log.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 4a5df407eca3
+  - 03 Nov 2024
+  - Parav Pandit
+  - virtio-gpu: Fix spelling error
+
+    Fix spelling error.
+
+    Fixes: fed64230bf31 ("Add virtio gpu device specification.")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/192>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20241027044457.495730-1-parav@nvidia.com>
+* - a1849e31ddeb
+  - 25 Nov 2024
+  - Juraj Marcin
+  - virtio-mem: introduce VIRTIO_MEM_F_PERSISTENT_SUSPEND
+
+    Before, the behavior while suspending to a deep sleep state and waking
+    up was not specified. For example, in x86 QEMU VM all devices receive a
+    reset request during wake-up. This would lead to unplugging of all the
+    plugged memory blocks. Due to this, suspending is disallowed in the
+    Linux Kernel, when plugged memory is present and
+    VIRTIO_MEM_F_PERSISTENT_SUSPEND feature flag is not advertised by the
+    virtio-mem device.
+
+    This new flag should signal to the guest driver, that the device can
+    correctly suspend to a deep sleep state and then wake up without
+    disrupting the plugged memory blocks. This feature flag is already
+    supported in the Linux Kernel [1] and also supported in QEMU [2].
+
+    [1]: <https://lore.kernel.org/all/20240318120645.105664-1-david@redhat.com/>
+    [2]: <https://lore.kernel.org/all/20240904103722.946194-1-jmarcin@redhat.com/>
+
+    Reviewed-by: David Hildenbrand \<david@redhat.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Juraj Marcin \<jmarcin@redhat.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/207>
+
+    Link: <https://lore.kernel.org/r/20241009090202.10544-2-jmarcin@redhat.com>
+* - c8c01f247ef7
+  - 25 Nov 2024
+  - Parav Pandit
+  - device-parts: editorial: Replace duplicated part type
+
+    Device part type VIRTIO_DEV_PART_VQ_CFG was duplicated in
+    the description; it is supposed to be VIRTIO_DEV_PART_VQ_NOTIFY_CFG.
+    Fix it.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/209>
+
+    Fixes: 617aa2d62a88 ("Signed-off-by: Parav Pandit \<parav@nvidia.com\>")
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20241020114141.451478-2-parav@nvidia.com>
+* - f21f83160cf1
+  - 25 Nov 2024
+  - Parav Pandit
+  - device-parts: Add device type specific raw selector
+
+    The subsequent patch defines the device-type-specific parts. For
+    these parts, the raw selector format is defined to ensure that
+    each device type can specify its format accurately.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/209>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20241020114141.451478-3-parav@nvidia.com>
+
+    Note: Merged with tab replaced with white spaces.
+* - b2990c8a6642
+  - 25 Nov 2024
+  - Parav Pandit
+  - virtio-net: Define cvq configuration related device parts
+
+    virtio net driver sends the control virtqueue commands for
+    device configuration. Such driver configuration is currently
+    not captured in the device parts.
+
+    This series adds several of such device parts which represents
+    the network device specific configuration.
+
+    It is done by utilizing the existing device parts structure.
+    A new generic selector format is added to enable device type
+    specific device parts.
+
+    This series also reuses the existing control virtqueue command
+    structures, fields, and values to define the network device parts.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/209>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20241020114141.451478-4-parav@nvidia.com>
+* - 8e443f483843
+  - 20 Jan 2025
+  - Paolo Abeni
+  - virtio-net: clarify NEEDS_CSUM semantic for GSO packats.
+
+    The current wording is a bit unclear hinting to possible additional
+    nested headers. For GSO packets virtio net (currently) supports
+    offload for the checksum of single transport header, explicitly state
+    that in both the driver and device sections.
+
+    Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/81034d9f4b12f7bd7aa6f7f5266cb6d551d0823c.1732699986.git.pabeni@redhat.com>
+* - 95c085b2f16d
+  - 20 Jan 2025
+  - Paolo Abeni
+  - virtio-net: clarify DATA_VALID semantic for encap protos.
+
+    DATA_VALID allows offloading a single checksum level, leaving
+    unspecified which header checksum is offloaded when one or more
+    encapsulated protocols are present.
+
+    In such a case, the only option usable from the guest OS is
+    offloading the outermost checksum. That also matches the existing
+    implementation.
+
+    Explicitly state such the constraint, to remove any ambiguity and
+    make later changes more straightforward.
+
+    Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/ec6fdbfba2c4fc1969d83799836ebb694a01fb30.1732699986.git.pabeni@redhat.com>
+* - 8cd457d8aa82
+  - 20 Jan 2025
+  - Paolo Abeni
+  - virtio-net: define UDP tunnel segmentation offload feature
+
+    The VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV{4,6} are two gso_type flags
+    allowing respectively GSO over UDPv4 tunnel and GSO over UDPv6 tunnel.
+    They can be negotiated on both the host and guest sides.
+
+    One constraint addressed here is that the virtio side (either device or
+    driver) receiving a UDP tunneled GSO packet must be able to reconstruct
+    completely the inner and outer headers offset - to allow for later GSO.
+
+    To accommodate such need, new fields are introduced in the virtio_net
+    header: outer_th_offset and inner_nh_offset.
+    They map directly to the corresponding header information. The inner
+    transport header is implied by the (inner) checksum offload.
+
+    Those fields are required because a virtio device H/W implementation
+    performing segmentation for UDP tunneled packet will need to touch
+    the outer transport protocol (for the UDP length filed), the
+    inner network protocol (for the total length field, in the IPv4
+    case).
+
+    Note that segmentation will additionally need to touch
+    the outer network protocol and the inner transport protocol. The first
+    is implied/easily found with trivial parsing, the latter is identified
+    by the existing csum_start field.
+
+    Note that there is no concept of UDP tunnel type negotiation (e.g.
+    vxlan, geneve, vxlan-gpe, etc.), as a virtio device H/W implementation
+    can perform segmentation for every possible UDP-tunnel given the
+    specified new fields.
+    In the reverse direction, if a virtio device H/W implementation receives
+    some traffic for an unknown or unsupported UDP tunnel, it will simply
+    not aggregate the wire packet in a GSO one.
+
+    Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/3e1c45071c8cf4efc7ca0ecc7b52a73c6bf983fe.1732699986.git.pabeni@redhat.com>
+* - 3fea589bd7c6
+  - 20 Jan 2025
+  - Paolo Abeni
+  - virtio-net: define UDP tunnel checksum offload feature
+
+    This complements the previous change, additionally
+    introducing the UDP tunnel checksum offload feature.
+
+    Differently from the plain checksum offload feature, this
+    depends on UDP tunnel segmentation being available, as outer checksum
+    computation for non GSO packets is cheap and H/W implementation of
+    such a feature is complex.
+
+    UDP tunnel checksum offload does not introduce additional fields,
+    instead it leverages the outer transport offset introduced by the
+    UDP tunnel segmentation feature to locate the outer checksum
+    inside the packet.
+
+    When UDP tunnel checksum offload is negotiated:
+
+    - the driver requests the outer UDP checksum offload setting the
+    VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in the flag field. Such bit
+    is not allocated inside the gso_type field to prevent space
+    exhaustion there.
+
+    - in the device -> driver direction, the VIRTIO_NET_HDR_F_DATA_VALID
+    bit semantic is extended, covering both the inner and the outer
+    checksum validation.
+
+    Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/e87cf0c61f5ea3783cea0bcc4ea74f6e73f453d7.1732699986.git.pabeni@redhat.com>
+* - 14d3f88cfd77
+  - 03 Feb 2025
+  - Parav Pandit
+  - virtio-net: Fix to avoid using reserved feature bits
+
+    Listed patches in the fixes tag, incorrectly used the reserved feature bits.
+    Fix them to use the well defined device specific range.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/212>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/213>
+
+    Fixes: 8cd457d8aa82 ("virtio-net: define UDP tunnel segmentation offload feature")
+
+    Fixes: 3fea589bd7c6 ("virtio-net: define UDP tunnel checksum offload feature")
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250126062058.13695-1-parav@nvidia.com>
+* - 124fcd0e97f2
+  - 24 Feb 2025
+  - Steffen Trumtrar
+  - virtio-net: Fix receive buffer size typo
+
+    The commit 00806815385340dd411cc67df3f6837935bb5e26 introduced a slight
+    typo in the struct virtio_net_hdr size calculation depending on
+    VIRTIO_NET_F_HASH_REPORT negotiation.
+
+    Without VIRTIO_NET_F_HASH_REPORT the struct is smaller than with the
+    feature. This mix up only occurs in one instance; sizes are correct in
+    all other occurences.
+
+    Fix this typo.
+
+    Fixes: 008068153853 ("virtio-net: Fix receive buffer size calculation text")
+
+    Signed-off-by: Steffen Trumtrar \<s.trumtrar@pengutronix.de\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/216>
+
+    Link: <https://lore.kernel.org/r/20250207-v1-4-topic-virtio-net-receive-buffer-fix-v1-1-efcef167d6bc@pengutronix.de>
+* - a9b942e043d2
+  - 10 Mar 2025
+  - Parav Pandit
+  - virtio-net: Rename selectors_limit to classifiers_limit
+
+    A classifier object consists of one or more selectors. The number of
+    selectors per classifier object is already annotated in the field
+    selectors_per_classifier_limit.
+
+    The field selectors_limit is intended to reflect the limit of
+    classifier objects. Hence, rename it to classifiers_limit.
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/215>
+
+    Fixes: 3b7b7371dbed ("virtio-net: Add flow filter device and driver requirements")
+
+    Fixes: 899bb0ca24d8 ("virtio-net: Add flow filter capability")
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250215061158.21053-1-parav@nvidia.com>
+* - 4c73a709a17a
+  - 10 Apr 2025
+  - Parav Pandit
+  - conformance: Add missing virtqueue reset conformance references
+
+    Add the missing references to the virtqueue reset related conformance
+    requirements.
+
+    (cherry picked from commit 925b42e3f72fdd113a5e4cc219b739c2c74dba23)
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    [CH: pushed as an editorial change]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-2-mvaralar@redhat.com>
+* - 82b431347a5d
+  - 10 Apr 2025
+  - Parav Pandit
+  - packed-ring: Change host,guest to device,driver
+
+    Rest of the packed ring description already uses the device
+    and driver terminology. Change the introductory line as well from
+    host and guest to device and driver respectively.
+
+    (cherry picked from commit 68d5cc4fe4081a49235885005647b095b7965c0b)
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    [CH: pushed as an editorial update]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-3-mvaralar@redhat.com>
+* - 32a7417c4e99
+  - 10 Apr 2025
+  - Parav Pandit
+  - description: Avoid splitting the word virtqueue
+
+    Don't split the word virtqueue.
+
+    (cherry picked from commit 4cb03b12dc951f0152cd2cd9c79b24492e174e43)
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    [CH: applied as editorial]
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-4-mvaralar@redhat.com>
+* - 36e90609bf5c
+  - 10 Apr 2025
+  - Haixu Cui
+  - content: Rename SPI master to SPI controller
+
+    SPI master is an outdated term and should use SPI controller.
+
+    (cherry picked from commit bb11bf9b25cc86c6ff02bf9f243da55b0d383a32)
+
+    Signed-off-by: Haixu Cui \<quic_haixcui@quicinc.com\>
+
+    Reviewed-by: Viresh Kumar \<viresh.kumar@linaro.org\>
+
+    Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-5-mvaralar@redhat.com>
+* - 8297084d5fcd
+  - 10 Apr 2025
+  - Parav Pandit
+  - virtio-blk: Fix data type of num_queues field
+
+    Correct the endianness of num_queues field to be little endian.
+
+    (cherry picked from commit 18e47c01207b2983a7dfd1e2c7de1bdc408d391a)
+
+    Suggested-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Reviewed-by: Max Gurtovoy \<mgurtovoy@nvidia.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
+
+    Message-Id: <20240521122119.2004071-1-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-6-mvaralar@redhat.com>
+* - a22cd3e8f6f4
+  - 10 Apr 2025
+  - Parav Pandit
+  - virtio-net: Fix receive buffer size calculation text
+
+    Receive buffer size calculation is based on the following
+    negotiated features.
+
+    The text has wrong calculation for IPv6 and also it has missed
+    VIRTIO_NET_F_HASH_REPORT.
+
+    The problem of igorance of VIRTIO_NET_F_HASH_REPORT is reported
+    in [1], however fix for ipv6 payload length must also be
+    considered.
+
+    Since for the both the fixes touching same requirements, a
+    new issue is created as [2].
+
+    This patch brings following fixes.
+
+    1. Fix annotating struct virtio_net_hdr as field
+    2. Fix receive buffer calculation for guest GSO cases to consider
+       ipv6 payload length
+    3. small grammar corrections for article
+    4. reword the requirement to consider the virtio_ndr_hdr which is
+       depends on the negotiated feature, hence first clarify the
+       struct virtio_net_hdr size
+
+    [1] <https://github.com/oasis-tcs/virtio-spec/issues/170>
+    [2] <https://github.com/oasis-tcs/virtio-spec/issues/183>
+
+    (cherry picked from commit 00806815385340dd411cc67df3f6837935bb5e26)
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/170>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/183>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240606102014.2103986-2-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-7-mvaralar@redhat.com>
+* - 25d81013b392
+  - 10 Apr 2025
+  - Parav Pandit
+  - virtio-net: Clarify the size of the struct virtio_net_hdr for tx
+
+    The feature VIRTIO_NET_F_HASH_REPORT only applies to the receive side.
+    However, when VIRTIO_NET_F_HASH_REPORT feature was introduced, it was
+    not clarified that the size of the struct virtio_net_hdr on the packet
+    transmission also uses higher size when VIRTIO_NET_F_HASH_REPORT is
+    negotiated.
+
+    Explicitly clarify this.
+
+    (cherry picked from commit bf0fdf8ba828b694a22c44d45cb3fd34cf813e99)
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/183>
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240606102014.2103986-3-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-8-mvaralar@redhat.com>
+* - fb926ab38216
+  - 10 Apr 2025
+  - Parav Pandit
+  - virtio-net: Annotate virtio_net_hdr as field
+
+    At several places struct virtio_net_hdr missed out the field
+    annotation. Add it.
+
+    (cherry picked from commit 6abd42fd2398718ff689dc51fa93d38ede97be8f)
+
+    Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20240606102014.2103986-4-parav@nvidia.com>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-9-mvaralar@redhat.com>
+* - b16f382569e1
+  - 10 Apr 2025
+  - Martin Kröning
+  - virtio_pci_cap64: specify offset_hi, length_hi endianness
+
+    While the capability introduction says "This virtio structure capability uses little-endian format,"
+    it might be preferrable to be explicit about the endianness of offset_hi and length_hi.
+
+    (cherry picked from commit 9b3129fe72360a78e76b6dd890d3abc5a45fa915)
+
+    Signed-off-by: Martin Kröning \<martin.kroening@eonerc.rwth-aachen.de\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/196>
+
+    Message-Id: <DF89BB0F-6BA4-4DAB-AEC3-03AAF858EC8E@eonerc.rwth-aachen.de>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-10-mvaralar@redhat.com>
+* - 376348fe4047
+  - 10 Apr 2025
+  - Parav Pandit
+  - gpu: editorial: Fix spelling errors
+
+    Fix spelling errors.
+
+    (cherry picked from commit ec1845bd5a0261a65e29137f949ba03bf2fb44e2)
+
+    Branch: virtio-1.4
+
+    Fixes: fed64230bf31 ("Add virtio gpu device specification.")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/205>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/20240916030835.68178-5-parav@nvidia.com>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-11-mvaralar@redhat.com>
+* - 12289b0cf007
+  - 10 Apr 2025
+  - Paolo Abeni
+  - virtio-net: clarify NEEDS_CSUM semantic for GSO packats.
+
+    The current wording is a bit unclear hinting to possible additional
+    nested headers. For GSO packets virtio net (currently) supports
+    offload for the checksum of single transport header, explicitly state
+    that in both the driver and device sections.
+
+    (cherry picked from commit 8e443f483843c3d42a4128778f1c7548a02c48bf)
+
+    Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/81034d9f4b12f7bd7aa6f7f5266cb6d551d0823c.1732699986.git.pabeni@redhat.com>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-12-mvaralar@redhat.com>
+* - d3c2f14d3406
+  - 10 Apr 2025
+  - Paolo Abeni
+  - virtio-net: clarify DATA_VALID semantic for encap protos.
+
+    DATA_VALID allows offloading a single checksum level, leaving
+    unspecified which header checksum is offloaded when one or more
+    encapsulated protocols are present.
+
+    In such a case, the only option usable from the guest OS is
+    offloading the outermost checksum. That also matches the existing
+    implementation.
+
+    Explicitly state such the constraint, to remove any ambiguity and
+    make later changes more straightforward.
+
+    (cherry picked from commit 95c085b2f16de4bcdcae9c42d7828d9b8efc7836)
+
+    Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Link: <https://lore.kernel.org/r/ec6fdbfba2c4fc1969d83799836ebb694a01fb30.1732699986.git.pabeni@redhat.com>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-13-mvaralar@redhat.com>
+* - 16718cb6912a
+  - 10 Apr 2025
+  - Steffen Trumtrar
+  - virtio-net: Fix receive buffer size typo
+
+    The commit 00806815385340dd411cc67df3f6837935bb5e26 introduced a slight
+    typo in the struct virtio_net_hdr size calculation depending on
+    VIRTIO_NET_F_HASH_REPORT negotiation.
+
+    Without VIRTIO_NET_F_HASH_REPORT the struct is smaller than with the
+    feature. This mix up only occurs in one instance; sizes are correct in
+    all other occurences.
+
+    Fix this typo.
+
+    (cherry picked from commit 124fcd0e97f209aab19639e7369116d99ede22a2)
+
+    Fixes: 008068153853 ("virtio-net: Fix receive buffer size calculation text")
+
+    Signed-off-by: Steffen Trumtrar \<s.trumtrar@pengutronix.de\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/216>
+
+    Link: <https://lore.kernel.org/r/20250207-v1-4-topic-virtio-net-receive-buffer-fix-v1-1-efcef167d6bc@pengutronix.de>
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250401133543.801184-14-mvaralar@redhat.com>
+* - 8d76f64d2198
+  - 20 May 2025
+  - Kommula Shiva Shankar
+  - virtio-net: Introduce a new field to indicate outer network header offset
+
+    This patch introduces a new field in the virtio_net_hdr called outer_nh_offset, along with a new net device feature, VIRTIO_NET_F_OUT_NET_HEADER.
+
+    Currently, drivers lack a dedicated field to signal the start of the network header to the device when performing checksum offload
+    and segmentation offload. This requires the device to read the packet in data path, which significantly affects performance.
+    Additionally, some hardware implementations require knowledge of the outer L3 offset (aka L2 length) for inline IPsec hardware acceleration.
+
+    To address this limitation, we propose to introduce a new field in the virtio_net_hdr called
+    outer_nh_offset.
+
+    The outer_nh_offset represents the start byte offset of the outer network header from the beginning of the packet.
+
+    This issue was briefly discussed on the mailing list in a different thread, which can be found here.
+    <https://lore.kernel.org/all/DM4PR18MB4269FAAC3CFC7E57E25DFBD2DF8B2@DM4PR18MB4269.namprd18.prod.outlook.com/>
+
+    v4->v5
+     - Added padding bytes to virtio_net_hdr to ensure 64b alignment
+     - Addressed pending review comments
+    v4:<https://lore.kernel.org/virtio-comment/20250304075955.208450-1-kshankar@marvell.com/>
+
+    v3 -> v4
+     - Removed the union of new flag with existing flags. Added as a separate field
+       in the virtio net header
+     - Renamed out_nh_offset to outer_nh_offset to maintain consistency with other fields
+     - Spellchecks in commit message description
+    v3:<https://lore.kernel.org/all/20250217172509.107212-1-kshankar@marvell.com>
+
+    v2 -> v3:
+     - Rebase to virtio-1.4
+     - Addressed pending review comments related to wording.
+    v2:<https://lore.kernel.org/all/20250128142152.3662988-1-kshankar@marvell.com/>
+
+    v1 -> v2:
+     - explicitly state that the out_nh_offset can be set only when a valid network header is present.
+     - updated out_nh_offset usage in the RX direction.
+     - minor word cleanup.
+    v1: <https://lore.kernel.org/virtio-comment/20250114171636.3175670-1-kshankar@marvell.com/>
+
+    Signed-off-by: Kommula Shiva Shankar \<kshankar@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/222>
+
+    Link: <https://lore.kernel.org/r/20250401195655.486230-1-kshankar@marvell.com>
+* - fa12149158bb
+  - 20 May 2025
+  - Aiswarya Cyriac
+  - Reserve device ID 49 for Virtio USB controller device
+
+    Virtio USB controller device is a dual role device, which
+    can function as a USB host controller or a USB device
+    controller or support both roles. Additionally, device provides
+    support for switching of roles between USB host and device.
+
+    Signed-off-by: Aiswarya Cyriac \<quic_acyriac@quicinc.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/211>
+
+    Link: <https://lore.kernel.org/r/20241129111325.952-1-quic_acyriac@quicinc.com>
+* - c7553a71b7eb
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-crypto: Add IPsec service operation and Capabilities
+
+    This commit introduces the IPsec service operation to the Crypto
+    device, enabling offloading of IPsec processing.
+
+    Capabilities:
+
+    1. IPsec Resource Capability (VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP):
+       Indicates the device's IPsec resource limits, such as the number of
+       outbound and inbound Security Associations (SAs).
+    2. IPsec SA Capability (VIRTIO_CRYPTO_IPSEC_SA_CAP): Specifies the
+       supported IPsec modes, along with the supported cryptographic
+       algorithms, authentication algorithms, IPsec options and
+       anti-replay window size.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/226>
+
+    Link: <https://lore.kernel.org/r/20250429131953.1949757-2-schalla@marvell.com>
+* - 9d2cf8dae5f7
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-crypto: Add resource objects for IPsec outbound and inbound SAs
+
+    This commit introduces resource objects to enable the driver/device to
+    create IPsec Security Associations (SAs) for both inbound and outbound
+    directions.
+
+    The IPsec SA objects include essential parameters required for packet
+    outbound and inbound processing, such as SPI, tunnel headers, IPsec mode,
+    IPsec options and cipher/authentication specific data.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/226>
+
+    Link: <https://lore.kernel.org/r/20250429131953.1949757-3-schalla@marvell.com>
+* - 4e0baa89787f
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-crypto: Add new IPsec opcodes to data request
+
+    Adds new IPsec opcodes, VIRTIO_CRYPTO_IPSEC_OUTBOUND and
+    VIRTIO_CRYPTO_IPSEC_INBOUND and defines opcode specific
+    data structures for IPsec data processing.
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/226>
+
+    Link: <https://lore.kernel.org/r/20250429131953.1949757-4-schalla@marvell.com>
+* - dac8e793bae1
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-crypto: Add device and driver requirements for IPsec operation
+
+    Add device and driver requirements for IPsec Operation.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/226>
+
+    Link: <https://lore.kernel.org/r/20250429131953.1949757-5-schalla@marvell.com>
+* - 45809a3045e5
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-net: Add IPsec operation, capabilities and resource objects
+
+    This commit introduces the IPsec Operation to the Net device
+    along with the capabilities and resource objects. This enables
+    the offloading of IPsec processing, both before transmission
+    and after reception, thereby providing inline offload
+    capabilities.
+
+    Capbilities:
+
+    1. IPsec Resource Capability (VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP):
+       Indicates the device's IPsec resource limits, such as the number of
+       encryption and decryption Security Associations (SAs).
+    2. IPsec SA Capability (VIRTIO_CRYPTO_IPSEC_SA_CAP): Specifies the
+       supported IPsec modes, along with the supported cryptographic
+       algorithms, authentication algorithms, IPsec options and
+       anti-replay window size.
+
+    Resource objects:
+    1. VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA
+    2. VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA
+
+    These IPsec SA resource objects encompass parameters necessary
+    for packet encryption and decryption. These include the SPI,
+    tunnel headers, IPsec mode, IPsec options, and metadata specific
+    to cipher and authentication.
+
+    This patch refers the Virtio-crypto IPsec service operation
+    capabilities and resource objects data structures and crypto algorithm
+    definitions to avoid duplication, however the admin command type vaule
+    differs between Virtio-crypto and Virtio-net.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/227>
+
+    Link: <https://lore.kernel.org/r/20250520121924.2169258-2-schalla@marvell.com>
+* - a9604face331
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-net: Add new flow filter selector and action for IPsec
+
+    This update introduces a new flow filter selector to match
+    the ESP header and adds a new flow filter action for IPsec
+    processing.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/227>
+
+    Link: <https://lore.kernel.org/r/20250520121924.2169258-3-schalla@marvell.com>
+* - fd15f89a870f
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-net: extend virtio_net_hdr for IPsec support
+
+    Add IPsec resource object identifiers to the virtio_net_hdr for
+    identifying encryption/decryption operations on tx and rx side
+    respectively, along with flags.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/227>
+
+    Link: <https://lore.kernel.org/r/20250520121924.2169258-4-schalla@marvell.com>
+* - a0b809a7ddbd
+  - 04 Jun 2025
+  - Srujana Challa
+  - virtio-net: Add IPsec operation device and driver requirements
+
+    Add device and driver requirements for IPsec Operation.
+
+    Signed-off-by: Srujana Challa \<schalla@marvell.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/227>
+
+    Link: <https://lore.kernel.org/r/20250520121924.2169258-5-schalla@marvell.com>
+* - c5e5810cb6cb
+  - 09 Jul 2025
+  - Albert Esteve
+  - virtio-media: Add virtio media device specification
+
+    Virtio-media is an encapsulation of the V4L2 UAPI into
+    virtio, able to virtualize any video device supported
+    by V4L2.
+
+    Note that virtio-media does not require the use of a
+    V4L2 device driver on the host or guest side -
+    V4L2 is only used as a host-guest protocol,
+    and both sides are free to convert it from/to any
+    model that they wish to use.
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Reviewed-by: Alexandre Courbot \<gnurou@gmail.com\>
+
+    Signed-off-by: Albert Esteve \<aesteve@redhat.com\>
+* - 340d076eee2a
+  - 15 Jul 2025
+  - Zhu Lingshan
+  - virtio: re-order device status bits
+
+    This commit re-arranges the device status bits,
+    to list them in ascending order.
+
+    Signed-off-by: Zhu Lingshan \<lingshan.zhu@amd.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/229>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250704101739.354522-2-lingshan.zhu@amd.com>
+* - b1d6ef63b9f0
+  - 15 Jul 2025
+  - Zhu Lingshan
+  - virtio: document feature bit 42
+
+    This commit documents feture bit 42
+    VIRTIO_NET_F_GUEST_RSC6
+
+    Signed-off-by: Zhu Lingshan \<lingshan.zhu@amd.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: 94384142 ("content: Declare virtio-net legacy feature bits 41-42")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/229>
+
+    Reviewed-by: Jason Wang \<jasowang@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250704101739.354522-3-lingshan.zhu@amd.com>
+* - f219feffa995
+  - 15 Jul 2025
+  - Zhu Lingshan
+  - virtio: introduce SUSPEND and RESUME feature
+
+    This commit allows the driver to suspend the
+    device through a new device status bit SUSPEND
+    and resume the device running by re-setting
+    DRIVER_OK bit in device status.
+
+    Signed-off-by: Zhu Lingshan \<lingshan.zhu@amd.com\>
+
+    Signed-off-by: Jason Wang \<jasowang@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/229>
+
+    Link: <https://lore.kernel.org/r/20250704101739.354522-4-lingshan.zhu@amd.com>
+* - 6275e115286b
+  - 15 Jul 2025
+  - Parav Pandit
+  - virtio-net: Fix ipsec broken conformance links
+
+    Fix the broken conformance links for ipsec device and driver
+    requirements.
+
+    Fixes: a0b809a7ddbd ("virtio-net: Add IPsec operation device and driver requirements")
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250709140049.507870-1-parav@nvidia.com>
+* - 65645f272406
+  - 22 Sep 2025
+  - Peter Hilber
+  - virtio-rtc: Add initial device specification
+
+    The virtio-rtc device provides information about current time through
+    one or more clocks. As such, it is a Real-Time Clock (RTC) device.
+
+    The normative statements for this device follow in the next patch.
+
+    For this device, there is a Linux kernel driver patch series which is
+    being upstreamed, and a proprietary device implementation.
+
+    Miscellaneous
+
+    -------------
+
+    The spec does not specify how a driver should interpret clock readings,
+    esp. also not how to perform clock synchronization.
+
+    The device uses the former "Timer/Clock" device id which is already part
+    of the specification. This device id was registered a long time ago and
+    should be unused according to the author's information. The name "RTC"
+    was determined to be the best for a device which focuses on current
+    time.
+
+    Signed-off-by: Peter Hilber \<quic_philber@quicinc.com\>
+
+    Link: <https://lore.kernel.org/r/20250710090648.1711-3-quic_philber@quicinc.com>
+* - f111987e3ff6
+  - 22 Sep 2025
+  - Peter Hilber
+  - virtio-rtc: Add initial normative statements
+
+    Add the normative statements for the initial device specification.
+
+    Signed-off-by: Peter Hilber \<quic_philber@quicinc.com\>
+
+    Link: <https://lore.kernel.org/r/20250710090648.1711-4-quic_philber@quicinc.com>
+* - 0a6a441c3658
+  - 22 Sep 2025
+  - Peter Hilber
+  - virtio-rtc: Add alarm feature
+
+    Add the VIRTIO_RTC_F_ALARM feature (without normative statements).
+
+    The intended use case is: A driver needs to react when an alarm time has
+    been reached, but at alarm time, the driver may be in a sleep state or
+    powered off. The alarm feature can resume and notify the driver in this
+    case. Alarms may be retained across device resets.
+
+    Peculiarities
+
+    -------------
+
+    Unlike usual alarm clocks, a virtio-rtc alarm-capable clock may step
+    autonomously at any time: An alarm may change back from "expired" to
+    "not expired" before the driver has started processing an alarm
+    notification.
+
+    To address the above, and the device resets, define "alarm expiration"
+    in such a way that the driver always has a chance to react to an alarm,
+    and make the device always responsible for notifying the driver about an
+    alarm expiration.
+
+    The VIRTIO_RTC_REQ_SET_ALARM_ENABLED request is there so that the Linux
+    ioctls RTC_AIE_ON and RTC_AIE_OFF only need to emit one request.
+
+    Signed-off-by: Peter Hilber \<quic_philber@quicinc.com\>
+
+    Link: <https://lore.kernel.org/r/20250710090648.1711-5-quic_philber@quicinc.com>
+* - f978e0727353
+  - 22 Sep 2025
+  - Peter Hilber
+  - virtio-rtc: Add normative statements for alarm feature
+
+    Add the normative statements for the alarm feature added previously.
+
+    Signed-off-by: Peter Hilber \<quic_philber@quicinc.com\>
+
+    Link: <https://lore.kernel.org/r/20250710090648.1711-6-quic_philber@quicinc.com>
+* - 928d969251bf
+  - 23 Sep 2025
+  - Matias Ezequiel Vara Larsen
+  - git-publish: add profile
+
+    Add git-publish profile and document how to use it.
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Reviewed-by: Stefano Garzarella \<sgarzare@redhat.com\>
+
+    Reviewed-by: Albert Esteve \<aesteve@redhat.com\>
+
+    Acked-by: Cornelia Huck \<cohuck@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250305164546.1484029-1-mvaralar@redhat.com>
+* - d9742cb7b26c
+  - 26 Sep 2025
+  - Matias Ezequiel Vara Larsen
+  - README.md: add example email for TC vote request
+
+    Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250320114326.2075821-1-mvaralar@redhat.com>
+* - 63aaa4bd96be
+  - 13 Oct 2025
+  - Parav Pandit
+  - Merge branch 'virtio-1.4'
+
+    Resolved conflict in net device description.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 58ae15e84c02
+  - 28 Oct 2025
+  - Parav Pandit
+  - edit: remove old changelog
+
+    Prepare the changelog file for 1.4, so remove old change log and
+    move it to cl-cs05.tex.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20251027174756.56284-2-parav@nvidia.com>
+* - 9f903b20b702
+  - 28 Oct 2025
+  - Parav Pandit
+  - edit: add changelog for 1.4
+
+    Add the changelog for 1.4.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20251027174756.56284-3-parav@nvidia.com>
+* - b4899d24cd09
+  - 28 Oct 2025
+  - Parav Pandit
+  - edit: Remove annotation of special character
+
+    PDF generation parsing complains when special character
+    annotation is listed in it. Remove such annotation in changelog.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Message-Id: <20251027174756.56284-4-parav@nvidia.com>
+* - 5e4a575fc2d1
+  - 28 Oct 2025
+  - Michael S. Tsirkin
+  - drop generated files
+
+    Generated files:
+        virtio-v1.3-csd01.aux
+        virtio-v1.3-csd01.log
+        virtio-v1.3-csd01.out
+        virtio-v1.3-csd01.pdf
+        virtio-v1.3-csd01.toc
+
+    have no business being in tree. Drop them.
+
+    Fixes: 63aaa4b ("Merge branch 'virtio-1.4'")
+
+    Cc: "Parav Pandit" \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 21e81faef360
+  - 06 Nov 2025
+  - Michael S. Tsirkin
+  - virtio-html: add missing makeatother
+
+    A workaround for F21 added \\ makeatletter but not \\ makeatother
+
+    I see no specific issues around this but theoretically can interfere
+    with some packages.
+
+    Fix this up.
+
+    Fixes: 86e51b4 ("html: work around bug in html generation")
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - 563b6c8abb59
+  - 07 Nov 2025
+  - Michael S. Tsirkin
+  - editorial: suppress noitem errors in diff
+
+    latexdiff tends to leave empty itemize/enumerate lists around
+    instead of deleting lists.
+
+    For example:
+
+    \\ begin{itemize}%DIFAUXCMD
+    %DIFDELCMD <   \\ item rx_usecs: Maximum number of usecs to delay a RX notification.
+    %DIFDELCMD <
+    %DIFDELCMD <   \\ item rx_max_packets: Maximum number of packets to receive before a RX notification.
+    \\ end{itemize}%DIFAUXCMD
+
+    this makes latex stop with an error:
+        Something's wrong--perhaps a missing \\ item
+    to fix, suppress the error.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+* - f9abfd55cb66
+  - 07 Nov 2025
+  - Sergio Lopez
+  - virtio-gpu: support blob alignment information
+
+    There's an increasing number of machines supporting multiple page sizes
+    and, on these machines, the host and a guest can be running with
+    different pages sizes. In addition to this, there might be physical
+    devices that require to operate their memory at a specific granularity.
+
+    In these cases, if they are to use Shared Memory Regions, the device
+    and the driver must operate with the same granularity, as otherwise
+    the former might not be able to fulfill the requests sent by the
+    latter.
+
+    For the GPU device, this has an impact on blob creation and mapping. To
+    address the problem, allow the device to require certain alignment
+    constrains for blob resources by extending the device configuration
+    with the field "blob_alignment" and introducing the
+    VIRTIO_GPU_F_BLOB_ALIGNMENT feature.
+
+    Signed-off-by: Sergio Lopez \<slp@redhat.com\>
+* - b2741ed3bfa9
+  - 07 Nov 2025
+  - Parav Pandit
+  - virtio-gpu: Fix missing driver conformance file
+
+    Cited patch in the fixes tag missed to include the driver-conformance
+    file. Add it.
+
+    Fixes: f52fb20cbe38 ("virtio-gpu: support blob alignment information")
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+
+    Reviewed-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
+
+    Link: <https://lore.kernel.org/r/20250614181302.277794-1-parav@nvidia.com>
+* - 8494bb93333f
+  - 07 Nov 2025
+  - Parav Pandit
+  - virtio-crypto: editorial: fix broken label link
+
+    Fix broken link to resource objects.
+
+    Fixes: c7553a71b7eb ("virtio-crypto: Add IPsec service operation and Capabilities")
+
+    Reported-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - e8557d8d3360
+  - 07 Nov 2025
+  - Parav Pandit
+  - changelog: Add changelog for 1.2 and 1.3
+
+    Add the changelog from version 1.2 to v1.3 for bookkeeping purpose.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 521d5cccc608
+  - 07 Nov 2025
+  - Parav Pandit
+  - gitlog: Add executable permision to script
+
+    gitlog.pl is the script to generate the changelog.
+    Make it executable.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 4e2a6b93be64
+  - 07 Nov 2025
+  - Parav Pandit
+  - acknowledgements: update for 1.4
+
+    Move some names to the section for previous versions, add names of new
+    contributors, etc.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 0bad6c8dc8b7
+  - 07 Nov 2025
+  - Parav Pandit
+  - changelog: Update changelog for additonal 1.4 patches
+
+    Update the change log further for missing ipsec, gpu blob
+    and other editorial patches.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 14b4403e30c5
+  - 10 Nov 2025
+  - Parav Pandit
+  - virtio-net: editorial: fix broken label link
+
+    Fix broken link to crypto outbound SA resource objects.
+
+    Fixes: fd15f89a870f ("virtio-net: extend virtio_net_hdr for IPsec support")
+
+    Reported-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 9e065a90dd47
+  - 11 Nov 2025
+  - Parav Pandit
+  - editorial: Add a new chair and a new editor
+
+    Add Matias as the chair an Parav as the enditor.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 0d71ab85e916
+  - 11 Nov 2025
+  - Parav Pandit
+  - editorial: Update the new oasis open link
+
+    OASIS updated the link to the virtio tc community lately.
+    Update the link to it.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 9191b1e7e27b
+  - 13 Nov 2025
+  - Parav Pandit
+  - changelog: Update changelog for additonal 1.4 patches
+
+    Update the change log further for acknowledgement and other
+    editorial patches.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 7672c71eeb65
+  - 13 Nov 2025
+  - Parav Pandit
+  - REVISION: update to 1.4
+
+    Update the revision to 1.4 working draft and date.
+    Since 1.3 was never released, keep the last version of 1.2 for diff generation.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - f6c548ff7182
+  - 16 Nov 2025
+  - Parav Pandit
+  - editorial: Remove hyperlink with hash tag
+
+    The new hyperlink contains the hash letter.
+    The new replaced link breaks the diff generation.
+
+    This is because diff operation generates DIFadd, DIFdel
+    commands inside the href.
+
+    This causes deep recursive macro expansion resulting into
+    below error.
+    Avoid this small change in the diff generation.
+
+    Remove the other patches which already exists now in the
+    master branch.
+
+    ! TeX capacity exceeded, sorry [input stack size=10000].
+
+    \\ @setfontsize \#1\#2\#3->\\ @nomath \#1 \\ ifx \\ protect
+
+    \\ @typeset@protect \\ let \\ @curr... l.577 ...delines/tc-process\#wpComponentsCompLang}.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 92a4614ac9f7
+  - 16 Nov 2025
+  - Parav Pandit
+  - editorial: Avoid logtable keyword as diff
+
+    Commit X started using longtable.
+    Diff generation is sneaking logtable between DIFaddbegin
+    and DIFaddend. This makes LaTeX unhappy breaking the
+    diff generation.
+
+    Using SAFEENV or PICTUREENV or appending texcmd or appending
+    text cmd is not helpful either to resolve to generate the
+    desired result. It deletes the whole table and adds as
+    new table showing big delta, which is undesired.
+
+    Until diff infrastructure improved, workaround to remove those
+    weird diffs with simpler perl script.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 267ced17df4a
+  - 16 Nov 2025
+  - Parav Pandit
+  - editorial: Update diff version to 1.2
+
+    Update the previous version to 1.2 so that 1.4 spec
+    diff can be with previously release version 1.2.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 5cc223827632
+  - 16 Nov 2025
+  - Parav Pandit
+  - changelog: Update changelog for additonal 1.4 patches
+
+    Update the change log further for editorial patches related
+    to diff generation with previously released version 1.2.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - fc3c135083f4
+  - 16 Nov 2025
+  - Parav Pandit
+  - editorial: Advance the date with fixes for diff generation
+
+    Advance the date for editorial fixes addition for
+    diff generation.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 7cdd4521c657
+  - 18 Nov 2025
+  - Parav Pandit
+  - editorial: Update revision to csd01
+
+    Update the revision to v1.4-csd01 and its new date.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 75e806852781
+  - 18 Nov 2025
+  - Parav Pandit
+  - editorial: Prepare public review draft
+
+    Prepare public review draft version 1.4-csprd01.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 26c96dd4b684
+  - 19 Nov 2025
+  - Parav Pandit
+  - editorial: Restore back the previous stage links
+
+    Restore back the link to the previous version 1.2.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - defdc1bf3679
+  - 19 Nov 2025
+  - Parav Pandit
+  - Revert "editorial: Prepare public review draft"
+
+    This reverts commit 75e806852781ae98035df6f97c7af748eff1e9c1.
+    Few issues were found in the draft.
+    Hence, revert to restart the process.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 5833db4fbcf1
+  - 19 Nov 2025
+  - Parav Pandit
+  - Revert "editorial: Update revision to csd01"
+
+    This reverts commit 7cdd4521c657e893489b7722fb693d936743cb36.
+    Few issues were found in the draft.
+    Hence, revert to restart the process.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 2132a93d51b7
+  - 03 Dec 2025
+  - Michael S. Tsirkin
+  - net: pad virtio_net_ff_cap_data
+
+    struct virtio_net_ff_cap_data has 4 byte fields but the size is not a
+    multiple of 4.  drivers can easily get it wrong since compilers tend to
+    add padding to align such structures.
+
+    Since we are always allowed to pad or truncate admin commands, let's do
+    just that here.
+
+    Fixes: 899bb0ca24d8 ("virtio-net: Add flow filter capability")
+
+    Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/236>
+
+    Cc: Parav Pandit \<parav@nvidia.com\>
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Reviewed-by: Parav Pandit \<parav@nvidia.com\>
+* - 53f06a6c432a
+  - 03 Dec 2025
+  - Parav Pandit
+  - changelog: Update changelog for additonal 1.4 patches
+
+    Update the change log capability structure padding and
+    other editorial changes.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - b7f4aed22b11
+  - 03 Dec 2025
+  - Parav Pandit
+  - editorial: Advance revision date
+
+    Advance the revision date to cover for the capability pad fix.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 760fc4b7f19a
+  - 03 Dec 2025
+  - Parav Pandit
+  - editorial: Update revision to csd01
+
+    Update the revision to v1.4-csd01.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 373609d6cbe2
+  - 03 Dec 2025
+  - Parav Pandit
+  - editorial: Prepare public review draft
+
+    Prepare public review draft version 1.4-csprd01.
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+* - 89d81932dc92
+  - 09 Dec 2025
+  - Michael S. Tsirkin
+  - edit: Add script to add newline to changelog
+
+    Add a helper script file which adds newline tag to the
+    changelog file to make them more readable in the revision
+    history.
+
+    Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+
+    Signed-off-by: Parav Pandit \<parav@nvidia.com\>
+::::

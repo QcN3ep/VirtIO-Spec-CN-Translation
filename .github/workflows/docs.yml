@@ -1,0 +1,89 @@
+name: Build & Deploy VIRTIO 1.4 Simplified Chinese Translation
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-html:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync Python dependencies
+        run: uv sync --locked
+
+      - name: Build HTML (strict check)
+        run: uv run sphinx-build -b html -W --keep-going docs _build/html
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _build/html
+
+  deploy-pages:
+    needs: build-html
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  build-pdf-and-archive:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install TeX Live (XeLaTeX) & Noto CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-xetex texlive-lang-chinese texlive-latex-extra \
+            texlive-fonts-recommended latexmk fonts-noto-cjk fonts-dejavu-core
+
+      - name: Sync Python dependencies
+        run: uv sync --locked
+
+      - name: Build HTML & archive
+        run: |
+          uv run sphinx-build -b html -W --keep-going docs _build/html
+          python3 -c 'import shutil; shutil.make_archive("_build/virtio-v1.4-cs01-zh-CN-html", "zip", "_build/html")'
+
+      - name: Build Chinese PDF via XeLaTeX
+        run: |
+          uv run sphinx-build -b latex -W --keep-going docs _build/latex
+          cd _build/latex && LATEXOPTS="" latexmk -pdf -dvi- -ps- -interaction=nonstopmode virtio-v1.4-cs01-zh-CN.tex
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtio-v1.4-cs01-zh-CN-release
+          path: |
+            _build/latex/virtio-v1.4-cs01-zh-CN.pdf
+            _build/virtio-v1.4-cs01-zh-CN-html.zip
