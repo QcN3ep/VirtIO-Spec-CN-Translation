@@ -102,62 +102,63 @@
 因此，驱动在移除已暴露的缓冲区之前，**必须**确保该 virtqueue 不再处于就绪可用状态（通过复位设备）。
 
 (sec:general-initialization-and-device-operation-device-suspend)=
-## Device Suspend
+## 设备挂起
 
-If VIRTIO_F_SUSPEND is negotiated, the driver is eligible to suspend the device by setting the SUSPEND bit in `device status` to 1, and the device sets the DRIVER_OK bit to 0 once it has been suspended.
+若已协商 VIRTIO_F_SUSPEND，驱动即有权将 `device status` 中的 SUSPEND 位置为 1 来挂起设备，
+设备在挂起完成后会将 DRIVER_OK 位置为 0。
 
-If the device has been suspended, the driver can resume the device running by setting the DRIVER_OK bit in `device status` to 1, and the device sets the SUSPEND bit to 0 once it resumes running.
+若设备已被挂起，驱动可以将 `device status` 中的 DRIVER_OK 位置为 1 来恢复设备运行，
+设备在恢复运行后会将 SUSPEND 位置为 0。
 
 (drivernormative:general-initialization-and-device-operation-device-suspend)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Suspend
+### 驱动要求：设备挂起
 
-The driver SHOULD NOT set SUSPEND bit if DRIVER_OK is not set or VIRTIO_F_SUSPEND is not negotiated.
+若 DRIVER_OK 未置位，或未协商 VIRTIO_F_SUSPEND，驱动**不应当**置位 SUSPEND 位。
 
-Once the driver sets SUSPEND bit in `device status` to 1:
+驱动一旦将 `device status` 中的 SUSPEND 位置为 1：
 
-- The driver MUST verify whether the device has been suspended by re-reading `device status`, examining whether the SUSPEND bit is set to 1 and the DRIVER_OK bit is set to 0.
+- 驱动**必须**通过重新读取 `device status` 来确认设备是否已挂起，即检查 SUSPEND 位是否已置为 1、
+  DRIVER_OK 位是否已置为 0。
 
-- The driver MUST NOT make any more buffers available to the device.
+- 驱动**不得**再向设备提供任何缓冲区。
 
-- The driver MUST NOT send notifications for any virtqueues.
+- 驱动**不得**为任何 virtqueue 发送通知。
 
-- The driver MUST NOT make any changes to Device Configuration Space except for `device status` if it is part of the Configuration Space.
+- 驱动**不得**对设备配置空间做任何更改，但 `device status` 本身属于配置空间时除外。
 
-When the device has been suspended, once the driver sets DRIVER_OK bit in `device status` to 1,
-the driver MUST wait for the SUSPEND bit in `device status` to turn 0 and the DRIVER_OK bit in `device_status` to turn 1
-before any normal operations."
+设备已挂起后，驱动一旦将 `device status` 中的 DRIVER_OK 位置为 1，
+在执行任何常规操作之前，驱动**必须**等待 `device status` 中的 SUSPEND 位变为 0、
+`device status` 中的 DRIVER_OK 位变为 1。
 
 (devicenormative:general-initialization-and-device-operation-device-suspend)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Suspend
+### 设备要求：设备挂起
 
-The device MUST ignore any operations on the SUSPEND bit from the driver if the device has not been completely initialized by the procedures in {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>`
+若设备尚未按 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>` 中的流程
+完成初始化，设备**必须**忽略驱动对 SUSPEND 位的任何操作。
 
-The device SHOULD ignore any write access to its Configuration Space while
-suspended, except for `device status` if it is part of the Configuration Space.
+设备处于挂起状态时，**应当**忽略对其配置空间的任何写访问，但 `device status` 本身属于配置空间时除外。
 
-A device MUST NOT send any notifications for any virtqueues,
-access any virtqueues, or modify any fields in
-its Configuration Space while suspended.
+设备处于挂起状态时，**不得**为任何 virtqueue 发送通知、访问任何 virtqueue，
+或修改其配置空间中的任何字段。
 
-If changes occur in the Configuration Space during suspended period,
-the device MUST NOT send any configuration change notifications.
-Instead, the device MUST send the notification when it resumes running.
+若在挂起期间配置空间发生变化，设备**不得**发送任何配置变更通知，
+而**必须**在恢复运行时发送该通知。
 
-If the driver sets the SUSPEND bit in `device status` to 1,
-the device MUST either suspend itself or set the DEVICE_NEEDS_RESET bit in `device status` to 1 when it fails to suspend.
+若驱动将 `device status` 中的 SUSPEND 位置为 1，设备**必须**将自己挂起，
+或在挂起失败时把 `device status` 中的 DEVICE_NEEDS_RESET 位置为 1。
 
-If the device has been suspended and the driver resumes the device running by setting the DRIVER_OK bit in `device status` to 1,
-the device MUST either resume normal operation or set the DEVICE_NEEDS_RESET bit in `device status` to 1 when it fails to resume.
+若设备已被挂起，且驱动通过将 `device status` 中的 DRIVER_OK 位置为 1 来恢复设备运行，
+设备**必须**恢复正常运行，或在恢复失败时把 `device status` 中的 DEVICE_NEEDS_RESET 位置为 1。
 
-When the driver sets the SUSPEND bit to 1,
-the device SHOULD perform the following actions before presenting the SUSPEND bit as 1 and DRIVER_OK bit as 0 in the `device status`:
+当驱动将 SUSPEND 位置为 1 时，设备**应当**在 `device status` 中呈现 SUSPEND 位为 1、
+DRIVER_OK 位为 0 之前，执行以下操作：
 
-- Stop consuming more buffers of any virtqueues.
+- 停止继续消费任何 virtqueue 的缓冲区。
 
-- Wait until all buffers that are being processed have been used.
+- 等待正在处理的所有缓冲区都已被使用。
 
-- Send used buffer notifications to the driver.
+- 向驱动发送已用缓冲区通知。
