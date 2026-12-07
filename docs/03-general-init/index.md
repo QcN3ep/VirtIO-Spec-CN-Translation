@@ -71,25 +71,19 @@
   使用该设备。
 
 (sec:general-initialization-and-device-operation-device-operation)=
-## Device Operation
+## 设备操作
 
-When operating the device, each field in the device configuration
-space can be changed by either the driver or the device.
+在操作设备时，设备配置空间中的每个字段都可以由驱动或设备修改。
 
-Whenever such a configuration change is triggered by the device,
-driver is notified. This makes it possible for drivers to
-cache device configuration, avoiding expensive configuration
-reads unless notified.
+无论何时，只要这类配置变更是由设备触发的，驱动都会收到通知。这使得驱动可以缓存设备配置，
+除非收到通知，否则不必进行昂贵的配置读取。
 
 (sec:general-initialization-and-device-operation-device-operation-notification-of-device-configuration-changes)=
-### Notification of Device Configuration Changes
+### 设备配置变更通知
 
-For devices where the device-specific configuration information can be
-changed, a configuration change notification is sent when a
-device-specific configuration change occurs.
+对于设备特定配置信息可能发生变化的设备，当设备特定配置发生变更时，会发送配置变更通知。
 
-In addition, this notification is triggered by the device setting
-DEVICE_NEEDS_RESET (see {ref}`DEVICENEEDSRESET <sec:basic-facilities-of-a-virtio-device-device-status-field-deviceneedsreset>`).
+此外，该通知也可由设备置位 DEVICE_NEEDS_RESET 来触发（参见 {ref}`DEVICENEEDSRESET <sec:basic-facilities-of-a-virtio-device-device-status-field-deviceneedsreset>`）。
 
 (sec:general-initialization-and-device-operation-device-cleanup)=
 ## Device Cleanup
