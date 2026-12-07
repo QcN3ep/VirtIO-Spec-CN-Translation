@@ -1,20 +1,17 @@
 (sec:basic-facilities-of-a-virtio-device)=
-# Basic Facilities of a Virtio Device
+# Virtio 设备的基本设施
 
-A virtio device is discovered and identified by a bus-specific method
-(see the bus specific sections: {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-pci-bus>`,
-{numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio>` and {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-channel-i-o>`).  Each
-device consists of the following parts:
+virtio 设备通过总线特定的方式发现和识别（参见各总线对应的章节：{numref}`{number} {name} <sec:virtio-transport-options-virtio-over-pci-bus>`、{numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio>` 和 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-channel-i-o>`）。每个设备由以下几部分组成：
 
-- Device status field
+- 设备状态字段
 
-- Feature bits
+- 特性位
 
-- Notifications
+- 通知
 
-- Device Configuration space
+- 设备配置空间
 
-- One or more virtqueues
+- 一个或多个 virtqueue（虚拟队列）
 
 ```{toctree}
 :maxdepth: 1

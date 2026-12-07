@@ -1,87 +1,56 @@
 (sec:basic-facilities-of-a-virtio-device-device-status-field)=
-# `Device Status` Field
+# `Device Status` 字段
 
-During device initialization by a driver,
-the driver follows the sequence of steps specified in
-{numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>`.
+驱动程序初始化设备时，遵循 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>` 中规定的步骤顺序。
 
-The `device status` field provides a simple low-level
-indication of the completed steps of this sequence.
-It's most useful to imagine it hooked up to traffic
-lights on the console indicating the status of each device.  The
-following bits are defined (listed below in the order in which
-they would be typically set):
+`device status` 字段以一种简单的底层方式，指示该序列中已完成的步骤。最直观的理解方式，是把它想象成接在控制台上、用来指示各设备状态的交通信号灯。定义了以下各个位（按通常的设置顺序列出）：
 
 ACKNOWLEDGE (1)
-: Indicates that the guest OS has found the
-    device and recognized it as a valid virtio device.
+: 表示客户机操作系统已发现该设备，并将其识别为有效的 virtio 设备。
 
 DRIVER (2)
-: Indicates that the guest OS knows how to drive the
-    device.
+: 表示客户机操作系统知道如何驱动该设备。
 
   ::::{note}
-  There could be a significant (or infinite) delay before setting
-      this bit.  For example, under Linux, drivers can be loadable modules.
+  在设置此位之前，可能会有相当长（甚至无限）的延迟。例如，在 Linux 下，驱动可以是可加载模块。
   ::::
 
 DRIVER_OK (4)
-: Indicates that the driver is set up and ready to
-    drive the device.
+: 表示驱动已完成设置，可以驱动该设备。
 
 FEATURES_OK (8)
-: Indicates that the driver has acknowledged all the
-    features it understands, and feature negotiation is complete.
+: 表示驱动已确认其所能理解的全部特性，特性协商已完成。
 
 SUSPEND (16)
-: When VIRTIO_F_SUSPEND is negotiated, indicates that the
-    device has been suspended by the driver.
+: 若已协商 VIRTIO_F_SUSPEND，则表示设备已被驱动挂起。
 
 DEVICE_NEEDS_RESET (64)
-: Indicates that the device has experienced
-    an error from which it can't recover.
+: 表示设备遇到了无法从中恢复的错误。
 
 FAILED (128)
-: Indicates that something went wrong in the guest,
-    and it has given up on the device. This could be an internal
-    error, or the driver didn't like the device for some reason, or
-    even a fatal error during device operation.
+: 表示客户机中出现了问题，并已放弃该设备。这可能是内部错误，或者驱动出于某种原因不认可该设备，甚至是设备运行期间的致命错误。
 
-The `device status` field starts out as 0, and is reinitialized to 0 by
-the device during reset.
+`device status` 字段的初始值为 0，设备复位时会将其重新初始化为 0。
 
 (drivernormative:basic-facilities-of-a-virtio-device-device-status-field)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Device Status Field
+## 驱动要求：Device Status 字段
 
-The driver MUST update `device status`,
-setting bits to indicate the completed steps of the driver
-initialization sequence specified in
-{numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>`.
-The driver MUST NOT clear a
-`device status` bit.  If the driver sets the FAILED bit,
-the driver MUST later reset the device before attempting to re-initialize.
+驱动**必须**更新 `device status`，为 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>` 中规定的驱动初始化序列里已完成的步骤设置相应的位。驱动**不得**清除 `device status` 位。如果驱动设置了 FAILED 位，则**必须**在尝试重新初始化之前先复位设备。
 
-The driver SHOULD NOT rely on completion of operations of a
-device if DEVICE_NEEDS_RESET is set.
+如果 DEVICE_NEEDS_RESET 已置位，驱动**不应当**依赖设备操作能够完成。
 
 ::::{note}
-For example, the driver can't assume requests in flight will be
-completed if DEVICE_NEEDS_RESET is set, nor can it assume that
-they have not been completed.  A good implementation will try to
-recover by issuing a reset.
+例如，如果 DEVICE_NEEDS_RESET 已置位，驱动不能假定在途请求一定会完成，也不能假定它们尚未完成。良好的实现会尝试发起复位以恢复。
 ::::
 
 (devicenormative:basic-facilities-of-a-virtio-device-device-status-field)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Device Status Field
+## 设备要求：Device Status 字段
 
-The device MUST NOT consume buffers or send any used buffer
-notifications to the driver before DRIVER_OK.
+在 DRIVER_OK 置位之前，设备**不得**消费缓冲区或向驱动发送任何已用缓冲区通知。
 
 (sec:basic-facilities-of-a-virtio-device-device-status-field-deviceneedsreset)=
-The device SHOULD set DEVICE_NEEDS_RESET when it enters an error state
-that a reset is needed.  If DRIVER_OK is set, after it sets DEVICE_NEEDS_RESET, the device
-MUST send a device configuration change notification to the driver.
+当设备进入需要复位的错误状态时，设备**应当**设置 DEVICE_NEEDS_RESET。如果 DRIVER_OK 已置位，设备在设置 DEVICE_NEEDS_RESET 之后，**必须**向驱动发送设备配置变更通知。
