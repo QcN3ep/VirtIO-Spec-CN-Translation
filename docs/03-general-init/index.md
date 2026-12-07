@@ -1,91 +1,74 @@
 (sec:general-initialization-and-device-operation)=
-# General Initialization And Device Operation
+# 通用初始化与设备操作
 
-We start with an overview of device initialization, then expand on the
-details of the device and how each step is performed.  This section
-is best read along with the bus-specific section which describes
-how to communicate with the specific device.
+本章先概览设备初始化，再展开设备本身以及每一步具体如何执行的细节。
+阅读本章时，最好同时参考描述如何与特定设备通信的总线相关章节。
 
 (sec:general-initialization-and-device-operation-device-initialization)=
-## Device Initialization
+## 设备初始化
 
 (drivernormative:general-initialization-and-device-operation-device-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Initialization
+### 驱动要求：设备初始化
 
-The driver MUST follow this sequence to initialize a device:
+驱动**必须**按以下顺序初始化设备：
 
-1. Reset the device.
+1. 复位设备。
 
-2. Set the ACKNOWLEDGE status bit: the guest OS has noticed the device.
+2. 置位 ACKNOWLEDGE 状态位：客户机操作系统已发现该设备。
 
-3. Set the DRIVER status bit: the guest OS knows how to drive the device.
+3. 置位 DRIVER 状态位：客户机操作系统知道如何驱动该设备。
 
 4. (itm:general-initialization-and-device-operation-device-initialization-read-feature-bits)=
-   Read device feature bits, and write the subset of feature bits
-      understood by the OS and driver to the device.  During this step the
-      driver MAY read (but MUST NOT write) the device-specific configuration fields to check that it can support the device before accepting it.
+   读取设备特性位，并将操作系统和驱动所能理解的特性位子集写入设备。在此步骤中，
+      驱动**可以**读取（但**不得**写入）设备特定配置字段，以便在接受该设备之前确认自己能够支持它。
 
 5. (itm:general-initialization-and-device-operation-device-initialization-set-features-ok)=
-   Set the FEATURES_OK status bit.  The driver MUST NOT accept
-      new feature bits after this step.
+   置位 FEATURES_OK 状态位。在此步骤之后，驱动**不得**再接受新的特性位。
 
 6. (itm:general-initialization-and-device-operation-device-initialization-re-read-features-ok)=
-   Re-read `device status` to ensure the FEATURES_OK bit is still
-      set: otherwise, the device does not support our subset of features
-      and the device is unusable.
+   重新读取 `device status`，确认 FEATURES_OK 位仍处于置位状态：否则说明设备不支持我们选择的
+      特性子集，该设备不可用。
 
 7. (itm:general-initialization-and-device-operation-device-initialization-device-specific-setup)=
-   Perform device-specific setup, including discovery of virtqueues for the
-      device, optional per-bus setup, reading and possibly writing the
-      device's virtio configuration space, and population of virtqueues.
+   执行设备特定的设置，包括发现该设备的 virtqueue、可选的按总线进行的设置、
+      读取并可能写入设备的 virtio 配置空间，以及填充 virtqueue。
 
 8. (itm:general-initialization-and-device-operation-device-initialization-set-driver-ok)=
-   Set the DRIVER_OK status bit.  At this point the device is
-      “live”.
+   置位 DRIVER_OK 状态位。此时设备即处于“就绪可用”（live）状态。
 
-If any of these steps go irrecoverably wrong, the driver SHOULD
-set the FAILED status bit to indicate that it has given up on the
-device (it can reset the device later to restart if desired).  The
-driver MUST NOT continue initialization in that case.
+若上述任一步骤出现无法恢复的错误，驱动**应当**置位 FAILED 状态位，表示已放弃该设备
+（如有需要，之后可以复位设备重新开始）。在这种情况下，驱动**不得**继续初始化。
 
-The driver MUST NOT send any buffer available notifications to
-the device before setting DRIVER_OK.
+在置位 DRIVER_OK 之前，驱动**不得**向设备发送任何缓冲区可用通知。
 
 (sec:general-initialization-and-device-operation-device-initialization-legacy-interface-device-initialization)=
-### Legacy Interface: Device Initialization
+### 传统接口：设备初始化
 
-Legacy devices did not support the FEATURES_OK status bit, and thus did
-not have a graceful way for the device to indicate unsupported feature
-combinations.  They also did not provide a clear mechanism to end
-feature negotiation, which meant that devices finalized features on
-first-use, and no features could be introduced which radically changed
-the initial operation of the device.
+传统设备不支持 FEATURES_OK 状态位，因此设备没有一种优雅的方式来表明自己不支持的特性组合。
+它们也没有提供明确的机制来结束特性协商，这意味着设备在首次使用时才最终确定特性，
+从而无法引入会彻底改变设备初始操作方式的特性。
 
-Legacy driver implementations often used the device before setting the
-DRIVER_OK bit, and sometimes even before writing the feature bits
-to the device.
+传统驱动的实现常常在置位 DRIVER_OK 之前就使用设备，有时甚至是在把特性位写入设备之前。
 
-The result was the steps {ref}`5 <itm:general-initialization-and-device-operation-device-initialization-set-features-ok>` and
-{ref}`6 <itm:general-initialization-and-device-operation-device-initialization-re-read-features-ok>` were omitted, and steps
-{ref}`4 <itm:general-initialization-and-device-operation-device-initialization-read-feature-bits>`,
-{ref}`7 <itm:general-initialization-and-device-operation-device-initialization-device-specific-setup>` and {ref}`8 <itm:general-initialization-and-device-operation-device-initialization-set-driver-ok>`
-were conflated.
+其结果就是省略了步骤 {ref}`5 <itm:general-initialization-and-device-operation-device-initialization-set-features-ok>` 和
+{ref}`6 <itm:general-initialization-and-device-operation-device-initialization-re-read-features-ok>`，并把步骤
+{ref}`4 <itm:general-initialization-and-device-operation-device-initialization-read-feature-bits>`、
+{ref}`7 <itm:general-initialization-and-device-operation-device-initialization-device-specific-setup>` 和 {ref}`8 <itm:general-initialization-and-device-operation-device-initialization-set-driver-ok>`
+混为一谈。
 
-Therefore, when using the legacy interface:
+因此，在使用传统接口时：
 
-- The transitional driver MUST execute the initialization
-  sequence as described in {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>`
-  but omitting the steps {ref}`5 <itm:general-initialization-and-device-operation-device-initialization-set-features-ok>` and
-  {ref}`6 <itm:general-initialization-and-device-operation-device-initialization-re-read-features-ok>`.
+- 过渡驱动**必须**按照 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>`
+  所述执行初始化序列，但省略步骤 {ref}`5 <itm:general-initialization-and-device-operation-device-initialization-set-features-ok>` 和
+  {ref}`6 <itm:general-initialization-and-device-operation-device-initialization-re-read-features-ok>`。
 
-- The transitional device MUST support the driver
-  writing device configuration fields
-  before the step {ref}`4 <itm:general-initialization-and-device-operation-device-initialization-read-feature-bits>`.
+- 过渡设备**必须**支持驱动在步骤 {ref}`4 <itm:general-initialization-and-device-operation-device-initialization-read-feature-bits>` 之前
+  写入设备配置字段。
 
-- The transitional device MUST support the driver
-  using the device before the step {ref}`8 <itm:general-initialization-and-device-operation-device-initialization-set-driver-ok>`.
+- 过渡设备**必须**支持驱动在步骤 {ref}`8 <itm:general-initialization-and-device-operation-device-initialization-set-driver-ok>` 之前
+  使用该设备。
 
 (sec:general-initialization-and-device-operation-device-operation)=
 ## Device Operation
