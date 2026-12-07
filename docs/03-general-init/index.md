@@ -86,23 +86,20 @@
 此外，该通知也可由设备置位 DEVICE_NEEDS_RESET 来触发（参见 {ref}`DEVICENEEDSRESET <sec:basic-facilities-of-a-virtio-device-device-status-field-deviceneedsreset>`）。
 
 (sec:general-initialization-and-device-operation-device-cleanup)=
-## Device Cleanup
+## 设备清理
 
-Once the driver has set the DRIVER_OK status bit, all the configured
-virtqueue of the device are considered live.  None of the virtqueues
-of a device are live once the device has been reset.
+一旦驱动置位 DRIVER_OK 状态位，该设备所有已配置的 virtqueue 都被视为就绪可用。
+设备被复位之后，它的任何 virtqueue 都不再处于就绪可用状态。
 
 (drivernormative:general-initialization-and-device-operation-device-cleanup)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Cleanup
+### 驱动要求：设备清理
 
-A driver MUST NOT alter virtqueue entries for exposed buffers,
-i.e., buffers which have been
-made available to the device (and not been used by the device)
-of a live virtqueue.
+对于处于就绪可用状态的 virtqueue，驱动**不得**修改已暴露缓冲区的 virtqueue 条目，
+即那些已经提供给设备（且尚未被设备使用）的缓冲区。
 
-Thus a driver MUST ensure a virtqueue isn't live (by device reset) before removing exposed buffers.
+因此，驱动在移除已暴露的缓冲区之前，**必须**确保该 virtqueue 不再处于就绪可用状态（通过复位设备）。
 
 (sec:general-initialization-and-device-operation-device-suspend)=
 ## Device Suspend
