@@ -24,14 +24,14 @@
 
 | 章节 | 英文原名 | 状态 |
 | :--- | :--- | :--- |
-| 封面与声明 | Title Page, Abstract, Status & Notices | 🚧 施工中 |
-| 第 1 章 | Introduction | ⏳ 待翻译 |
-| 第 2 章 | Basic Facilities of a Virtio Device（2.1–2.14） | ⏳ 待翻译 |
+| 封面与声明 | Title Page, Abstract, Status & Notices | ✅已翻译 |
+| 第 1 章 | Introduction | 🚧 施工中 |
+| 第 2 章 | Basic Facilities of a Virtio Device | ⏳ 待翻译 |
 | 第 3 章 | General Initialization And Device Operation | ⏳ 待翻译 |
-| 第 4 章 | Virtio Transport Options（PCI / MMIO / Channel I/O） | ⏳ 待翻译 |
-| 第 5 章 | Device Types（23 种设备） | ⏳ 待翻译 |
+| 第 4 章 | Virtio Transport Options | ⏳ 待翻译 |
+| 第 5 章 | Device Types | ⏳ 待翻译 |
 | 第 6 章 | Reserved Feature Bits | ⏳ 待翻译 |
-| 第 7 章 | Conformance（55 条一致性条款） | ⏳ 待翻译 |
+| 第 7 章 | Conformance | ⏳ 待翻译 |
 | 附录 A–E | `virtio_queue.h` / 新设备 / 新传输 / 致谢 / 修订历史 | ⏳ 待翻译 |
 
 ---

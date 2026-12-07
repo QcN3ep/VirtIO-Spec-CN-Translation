@@ -17,195 +17,111 @@ This translated document is provided by the VIRTIO 1.4 Simplified Chinese Commun
 The VIRTIO 1.4 Simplified Chinese Community Translation Team have translated Virtual I/O Device (VIRTIO) Version 1.4 into Simplified Chinese as a service to the community. This translation is publicly accessible at https://qcn3ep.github.io/VirtIO-Spec-CN-Translation/. The VIRTIO 1.4 Simplified Chinese Community Translation Team have read the OASIS Translation Policy and agreed to its terms. We also agree to the redistribution terms of the OASIS copyright notice. We acknowledge that this translation may be republished by OASIS or other entities if it is done in compliance with the terms of the notice and that OASIS may rescind our right to publish or distribute the derivative work if OASIS finds that it leads to confusion regarding the original document’s status or integrity. The VIRTIO 1.4 Simplified Chinese Community Translation Team acknowledges that the copyright of any translations of OASIS copyrighted documents are owned by OASIS.
 ::::
 
-```{rubric} This stage:
+```{rubric} 当前阶段：
 ```
 
-<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/tex/> (Authoritative)  
+<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/tex/> （权威版本）  
 <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.pdf>  
 <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html>
 
-```{rubric} Previous stage:
+```{rubric} 上一阶段：
 ```
 
-<https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/tex/> (Authoritative)  
+<https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/tex/> （权威版本）  
 <https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/virtio-v1.2-csd01.pdf>  
 <https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/virtio-v1.2-csd01.html>
 
-```{rubric} Latest stage:
+```{rubric} 最新阶段：
 ```
 
 <https://docs.oasis-open.org/virtio/virtio/v1.4/virtio-v1.4.pdf>  
 <https://docs.oasis-open.org/virtio/virtio/v1.4/virtio-v1.4.html>
 
-```{rubric} Technical Committee:
+```{rubric} 技术委员会：
 ```
 
-[OASIS Virtual I/O Device (VIRTIO) TC](https://groups.oasis-open.org/communities/tc-community-home2?CommunityKey=b3f5efa5-0e12-4320-873b-018dc7d3f25c)
+[OASIS 虚拟 I/O 设备（VIRTIO）技术委员会](https://groups.oasis-open.org/communities/tc-community-home2?CommunityKey=b3f5efa5-0e12-4320-873b-018dc7d3f25c)
 
 (sec:chair)=
-```{rubric} Chairs:
+```{rubric} 主席：
 ```
 
 Michael S. Tsirkin ([mst@redhat.com](mailto:mst@redhat.com)), [Red Hat](https://www.redhat.com/)  
 Cornelia Huck ([cohuck@redhat.com](mailto:cohuck@redhat.com)), [Red Hat](https://www.redhat.com/)  
 Matias Ezequiel Vara Larsen ([mvaralar@redhat.com](mailto:mvaralar@redhat.com)), [Red Hat](https://www.redhat.com/)
 
-```{rubric} Editors:
+```{rubric} 编辑：
 ```
 
 Michael S. Tsirkin ([mst@redhat.com](mailto:mst@redhat.com)), [Red Hat](https://www.redhat.com/)  
 Cornelia Huck ([cohuck@redhat.com](mailto:cohuck@redhat.com)), [Red Hat](https://www.redhat.com/)  
 Parav Pandit ([parav@nvidia.com](mailto:parav@nvidia.com)), [Nvidia](https://www.nvidia.com/)
 
-```{rubric} Additional artifacts:
+```{rubric} 附加产物：
 ```
 
-This prose specification is one component of a Work Product that also includes:
+本叙述性规范文档是工作产品（Work Product）的组成部分之一，该工作产品还包括：
 
-- Example Driver Listing: <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/listings/>
+- 驱动示例列表（Example Driver Listing）：<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/listings/>
 
-```{rubric} Related work:
+```{rubric} 相关工作：
 ```
 
-This specification replaces or supersedes:
+本规范取代或废止以下文档：
 
-- Virtual I/O Device (VIRTIO) Version 1.2. Edited by Michael S. Tsirkin and Cornelia Huck. Latest stage: <https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html>
-- Virtual I/O Device (VIRTIO) Version 1.1. Edited by Michael S. Tsirkin and Cornelia Huck. Latest stage: <https://docs.oasis-open.org/virtio/virtio/v1.1/virtio-v1.1.html>
-- Virtual I/O Device (VIRTIO) Version 1.0. Edited by Rusty Russell, Michael S. Tsirkin, Cornelia Huck, and Pawel Moll. Latest stage: <https://docs.oasis-open.org/virtio/virtio/v1.0/virtio-v1.0.html>
-- Virtio PCI Card Specification Version 0.9.5: <http://ozlabs.org/~rusty/virtio-spec/virtio-0.9.5.pdf>
+- 《Virtual I/O Device (VIRTIO) Version 1.2》，由 Michael S. Tsirkin 与 Cornelia Huck 编辑。最新阶段：<https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html>
+- 《Virtual I/O Device (VIRTIO) Version 1.1》，由 Michael S. Tsirkin 与 Cornelia Huck 编辑。最新阶段：<https://docs.oasis-open.org/virtio/virtio/v1.1/virtio-v1.1.html>
+- 《Virtual I/O Device (VIRTIO) Version 1.0》，由 Rusty Russell、Michael S. Tsirkin、Cornelia Huck 与 Pawel Moll 编辑。最新阶段：<https://docs.oasis-open.org/virtio/virtio/v1.0/virtio-v1.0.html>
+- 《Virtio PCI Card Specification Version 0.9.5》：<http://ozlabs.org/~rusty/virtio-spec/virtio-0.9.5.pdf>
 
-```{rubric} Abstract:
+```{rubric} 摘要：
 ```
 
-This document describes the specifications of the “virtio” family of
-devices. These devices are found in virtual environments, yet by
-design they look like physical devices to the guest
-within the virtual machine - and this
-document treats them as such. This similarity allows the guest to use standard
-drivers and discovery mechanisms.
+本文档描述了 “virtio” 系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动程序和发现机制。
 
-The purpose of virtio and this specification is that virtual
-environments and guests should have a straightforward, efficient,
-standard and extensible mechanism for virtual devices, rather
-than boutique per-environment or per-OS mechanisms.
+virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直接、高效、标准且可扩展的虚拟设备机制，而不是每个环境或每个操作系统各自定制的小众机制。
 
-```{rubric} Status:
+```{rubric} 状态：
 ```
 
-This document was last revised or approved by the Virtual I/O Device
-(VIRTIO) TC on the above date. The level of approval is also listed above. Check the “Latest stage” location noted above for possible later revisions of this document.
-Any other numbered Versions and other
-technical work produced by the Technical Committee (TC) are
-listed at
-<https://groups.oasis-open.org/communities/tc-community-home2?CommunityKey=b3f5efa5-0e12-4320-873b-018dc7d3f25c>.
+本文档由虚拟 I/O 设备（VIRTIO）技术委员会（TC）于上述日期完成最后一次修订或批准，批准级别亦已在上文列出。请查阅上文注明的“最新阶段”地址，以获取本文档可能的后续修订版本。该技术委员会（TC）产出的所有其他编号版本及其他技术工作成果，列于 <https://groups.oasis-open.org/communities/tc-community-home2?CommunityKey=b3f5efa5-0e12-4320-873b-018dc7d3f25c>。
 
-Technical Committee members should send comments on this
-specification to the Technical Committee’s email list. Others
-should send comments to the Technical Committee by using the
-“[Send A Comment](https://www.oasis-open.org/committees/comments/form.php?wg_abbrev=virtio)” button on the Technical Committee’s web page at
-<https://www.oasis-open.org/committees/virtio/>.
+技术委员会成员对本规范的意见，请发送至技术委员会的邮件列表。其他人士应通过技术委员会网页 <https://www.oasis-open.org/committees/virtio/> 上的“[发送意见](https://www.oasis-open.org/committees/comments/form.php?wg_abbrev=virtio)”按钮，向技术委员会提交意见。
 
-This specification is provided under the
-[Non-Assertion](https://www.oasis-open.org/policies-guidelines/ipr/#Non-Assertion-Mode) Mode of the
-[OASIS IPR Policy](https://www.oasis-open.org/policies-guidelines/ipr/), the
-mode chosen when the Technical Committee was established. For information on
-whether any patents have been disclosed that may be essential to implementing
-this specification, and any offers of patent licensing terms, please refer to
-the Intellectual Property Rights page in the TC's GitHub repository
-(<https://github.com/oasis-tcs/virtio-admin/blob/master/IPR.md>).
+本规范依据[《OASIS IPR（知识产权）政策》](https://www.oasis-open.org/policies-guidelines/ipr/)的[不主张（Non-Assertion）模式](https://www.oasis-open.org/policies-guidelines/ipr/#Non-Assertion-Mode)提供，即技术委员会成立时所选择的模式。关于是否已披露可能为实施本规范所必需的专利，以及关于专利许可条款的任何报价，请查阅该 TC GitHub 代码仓库中的知识产权页面（<https://github.com/oasis-tcs/virtio-admin/blob/master/IPR.md>）。
 
-Note that any machine-readable content
-([Computer Language Definitions](https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/#wpComponentsCompLang)) declared Normative for this Work
-Product is provided in separate plain text files. In the event of
-a discrepancy between any such plain text file and display
-content in the Work Product's prose narrative document(s), the
-content in the separate plain text file prevails.
+请注意，本工作产品中被声明为规范性（Normative）的机器可读内容（[计算机语言定义](https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/#wpComponentsCompLang)）以独立的纯文本文件提供。若此类纯文本文件与工作产品叙述性文档中显示的内容存在不一致，则以独立纯文本文件中的内容为准。
 
-```{rubric} Citation format:
+```{rubric} 引用格式：
 ```
 
-When referencing this specification the following citation format should be used:
+引用本规范时，应采用以下引用格式：
 
 **[VIRTIO-v1.4]**  
 *Virtual I/O Device (VIRTIO) Version 1.4*. Edited by Michael S. Tsirkin, Cornelia Huck and Parav Pandit. 8 April 2026. OASIS Committee Specification 01. <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html>. Latest stage: <https://docs.oasis-open.org/virtio/virtio/v1.4/virtio-v1.4.html>.
 
-```{rubric} Notices
+```{rubric} 声明
 ```
 
-Copyright © OASIS Open 2023. All Rights Reserved.
+Copyright © OASIS Open 2023. 保留所有权利。
 
-All capitalized terms in the following text have the meanings assigned
-to them in the OASIS Intellectual Property Rights Policy (the "OASIS
-IPR Policy"). The full [Policy](https://www.oasis-open.org/policies-guidelines/ipr/) may be found at the OASIS website.
+以下正文中所有全大写的术语，均具有《OASIS 知识产权政策》（即“《OASIS IPR 政策》”）为其赋予的含义。该[政策](https://www.oasis-open.org/policies-guidelines/ipr/)全文可在 OASIS 网站查阅。
 
-This document and translations of it may be copied and furnished to
-others, and derivative works that comment on or otherwise explain it
-or assist in its implementation may be prepared, copied, published,
-and distributed, in whole or in part, without restriction of any kind,
-provided that the above copyright notice and this section are included
-on all such copies and derivative works. However, this document itself
-may not be modified in any way, including by removing the copyright
-notice or references to OASIS, except as needed for the purpose of
-developing any document or deliverable produced by an OASIS Technical
-Committee (in which case the rules applicable to copyrights, as set
-forth in the OASIS IPR Policy, must be followed) or as required to
-translate it into languages other than English.
+本文档及其译本可以被复制并提供给他人；对该文档进行评论、作出其他解释或协助其实施的衍生作品，可以整体或部分地编制、复制、出版和分发，不受任何限制，但所有此类副本及衍生作品中均须包含上述版权声明及本章节。然而，本文档本身不得以任何方式被修改，包括删除版权声明或对 OASIS 的引用；除非为开发 OASIS 技术委员会产出的任何文档或交付物所需（此时必须遵循《OASIS IPR 政策》中规定的适用于版权的规则），或因需要将本文档翻译为英语以外的语种。
 
-The limited permissions granted above are perpetual and will not be
-revoked by OASIS or its successors or assigns.
+上述授予的有限许可是永久性的，不会被 OASIS 及其继任者或受让人撤销。
 
-This document and the information contained herein is provided on an
-"AS IS" basis and OASIS DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF THE
-INFORMATION HEREIN WILL NOT INFRINGE ANY OWNERSHIP RIGHTS OR ANY
-IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR
-PURPOSE. OASIS AND ITS MEMBERS WILL NOT BE LIABLE FOR ANY DIRECT,
-INDIRECT, SPECIAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF ANY USE
-OF THIS DOCUMENT OR ANY PART THEREOF.
+本文档及其中所载信息按“现状（AS IS）”基础提供，OASIS **否认所有明示或暗示的保证**，包括但不限于以下保证：使用本文档所载信息不会侵犯任何所有权，以及关于**适销性**或**特定用途适用性**的任何暗示保证。对于因使用本文档或其任何部分而引起的任何直接、间接、特殊或后果性损害，OASIS 及其成员**概不承担责任**。
 
-As stated in the OASIS IPR Policy, the following three paragraphs
-in brackets apply to OASIS Standards Final Deliverable documents
-(Committee Specifications, OASIS Standards, or Approved Errata).
+如《OASIS IPR 政策》所述，以下括号中的三段文字适用于 OASIS 标准最终交付文档（委员会规范、OASIS 标准或已批准的勘误）。
 
-[OASIS requests that any OASIS Party or any other party that believes
-it has patent claims that would necessarily be infringed by
-implementations of this OASIS Committee Specification or OASIS
-Standard, to notify OASIS TC Administrator and provide an indication
-of its willingness to grant patent licenses to such patent claims in a
-manner consistent with the IPR Mode of the OASIS Technical Committee
-that produced this specification.]
+[OASIS 请求任何 OASIS 成员或任何其他方，若认为其拥有某些专利权利要求，而本 OASIS 委员会规范或 OASIS 标准的实施必然侵犯该等权利要求，应通知 OASIS TC 管理员，并表明其愿意按照与产出本规范的 OASIS 技术委员会的 IPR 模式相符的方式，就此类专利权利要求授予专利许可。]
 
-[OASIS invites any party to contact the OASIS TC Administrator if it is
-aware of a claim of ownership of any patent claims that would
-necessarily be infringed by implementations of this specification by a
-patent holder that is not willing to provide a license to such patent
-claims in a manner consistent with the IPR Mode of the OASIS Technical
-Committee that produced this specification. OASIS may include such
-claims on its website, but disclaims any obligation to do so.]
+[OASIS 欢迎任何一方在知悉以下情形时联系 OASIS TC 管理员：某专利权人声称拥有某些专利权利要求，本规范的实施必然侵犯该等权利要求，而该专利权人不愿按照与产出本规范的 OASIS 技术委员会的 IPR 模式相符的方式，就此类专利权利要求提供许可。OASIS 可以将其知悉的该等权利要求列入其网站，但不承担必须这样做的任何义务。]
 
-[OASIS takes no position regarding the validity or scope of any
-intellectual property or other rights that might be claimed to pertain
-to the implementation or use of the technology described in this
-document or the extent to which any license under such rights might or
-might not be available; neither does it represent that it has made any
-effort to identify any such rights. Information on OASIS' procedures
-with respect to rights in any document or deliverable produced by an
-OASIS Technical Committee can be found on the OASIS website. Copies of
-claims of rights made available for publication and any assurances of
-licenses to be made available, or the result of an attempt made to
-obtain a general license or permission for the use of such proprietary
-rights by implementers or users of this OASIS Committee Specification
-or OASIS Standard, can be obtained from the OASIS TC Administrator.
-OASIS makes no representation that any information or list of
-intellectual property rights will at any time be complete, or that any
-claims in such list are, in fact, Essential Claims.]
+[OASIS 对可能据称与本文档所述技术的实施或使用相关的任何知识产权或其他权利的有效性或范围，或对依据该等权利获得的任何许可在多大程度上可以或不可以获得，均不持任何立场；OASIS 也不声明其已为识别任何该等权利作出任何努力。关于 OASIS 对 OASIS 技术委员会产出的任何文档或交付物中所涉权利的处理程序的信息，可在 OASIS 网站查阅。可供发布的权利主张副本、任何将提供许可的保证，或本 OASIS 委员会规范或 OASIS 标准的实施者或用户为获得使用该等专有权利的一般许可或授权而进行尝试的结果，均可向 OASIS TC 管理员索取。OASIS 不声明任何信息或知识产权清单在任何时候均为完整，也不声明该清单中的任何权利要求确属必要权利要求。]
 
-The name "OASIS" is a trademark of [OASIS](https://www.oasis-open.org/), the owner and developer of
-this specification, and should be used only to refer to the
-organization and its official outputs. OASIS welcomes reference to,
-and implementation and use of, specifications, while reserving the
-right to enforce its marks against misleading uses. Please see
-<https://www.oasis-open.org/policies-guidelines/trademark/> for above guidance.
+“OASIS”名称是 [OASIS](https://www.oasis-open.org/)（本规范的所有者与开发者）的商标，应仅用于指称该组织及其官方产出。OASIS 欢迎对其规范进行引用、实施和使用，同时保留对误导性使用行为追究其商标权利的权利。上述指引请参见 <https://www.oasis-open.org/policies-guidelines/trademark/>。
 
 ```{toctree}
 :maxdepth: 2
@@ -222,7 +138,7 @@ right to enforce its marks against misleading uses. Please see
 07-conformance/index
 ```
 
-```{only} html
+::::{only} html
 ```{toctree}
 :maxdepth: 2
 :hidden:
@@ -234,4 +150,4 @@ appendices/c-newtransport
 appendices/d-acknowledgements
 appendices/e-changelog
 ```
-```
+::::
