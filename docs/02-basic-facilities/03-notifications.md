@@ -1,35 +1,20 @@
 (sec:basic-facilities-of-a-virtio-device-notifications)=
-# Notifications
+# 通知
 
-The notion of sending a notification (driver to device or device
-to driver) plays an important role in this specification. The
-modus operandi of the notifications is transport specific.
+发送通知（驱动到设备或设备到驱动）这一概念在本规范中扮演着重要角色。通知的具体运作方式是传输方式特定的。
 
-There are three types of notifications:
+通知有三种类型：
 
-- configuration change notification
+- 配置变更通知
 
-- available buffer notification
+- 可用缓冲区通知
 
-- used buffer notification.
+- 已用缓冲区通知。
 
-Configuration change notifications and used buffer notifications are sent
-by the device, the recipient is the driver. A configuration change
-notification indicates that the device configuration space has changed; a
-used buffer notification indicates that a buffer may have been made used
-on the virtqueue designated by the notification.
+配置变更通知和已用缓冲区通知由设备发送给驱动。配置变更通知表示设备配置空间已发生变化；已用缓冲区通知表示在通知所指定的 virtqueue 上，可能有缓冲区已置为已用。
 
-Available buffer notifications are sent by the driver, the recipient is
-the device. This type of notification indicates that a buffer may have
-been made available on the virtqueue designated by the notification.
+可用缓冲区通知由驱动发送给设备。这类通知表示在通知所指定的 virtqueue 上，可能有缓冲区已置为可用。
 
-The semantics, the transport-specific implementations, and other
-important aspects of the different notifications are specified in detail
-in the following chapters.
+各类通知的语义、传输方式特定的实现以及其他重要方面，将在后续章节中详细规定。
 
-Most transports implement notifications sent by the device to the
-driver using interrupts. Therefore, in previous versions of this
-specification, these notifications were often called interrupts.
-Some names defined in this specification still retain this interrupt
-terminology. Occasionally, the term event is used to refer to
-a notification or a receipt of a notification.
+大多数传输方式使用中断来实现设备发送给驱动的通知。因此，在本规范的先前版本中，这些通知常被称为中断。本规范中定义的一些名称仍保留了中断这一术语。有时也用术语“事件”来指代通知或通知的接收。
