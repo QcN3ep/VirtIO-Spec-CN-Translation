@@ -1,26 +1,22 @@
 (sec:basic-facilities-of-a-virtio-device-device-reset)=
-# Device Reset
+# 设备复位
 
-The driver may want to initiate a device reset at various times; notably,
-it is required to do so during device initialization and device cleanup.
+驱动可能在多种时机想要发起设备复位；特别地，在设备初始化和设备清理期间必须执行复位。
 
-The mechanism used by the driver to initiate the reset is transport specific.
+驱动发起复位所用的机制是传输方式特定的。
 
 (devicenormative:basic-facilities-of-a-virtio-device-device-reset)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Device Reset
+## 设备要求：设备复位
 
-A device MUST reinitialize `device status` to 0 after receiving a reset.
+设备在收到复位后**必须**将 `device status` 重新初始化为 0。
 
-A device MUST NOT send notifications or interact with the queues after
-indicating completion of the reset by reinitializing `device status`
-to 0, until the driver re-initializes the device.
+设备将 `device status` 重新初始化为 0 以指示复位完成后，在驱动重新初始化设备之前，**不得**发送通知或与队列交互。
 
 (drivernormative:basic-facilities-of-a-virtio-device-device-reset)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Device Reset
+## 驱动要求：设备复位
 
-The driver SHOULD consider a driver-initiated reset complete when it
-reads `device status` as 0.
+驱动读取到 `device status` 为 0 时，**应当**认为自己发起的复位已完成。
