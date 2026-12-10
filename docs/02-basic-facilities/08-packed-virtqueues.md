@@ -1,265 +1,146 @@
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues)=
-# Packed Virtqueues
+# 紧凑式 virtqueue
 
-Packed virtqueues is an alternative compact virtqueue layout using
-read-write memory, that is memory that is both read and written
-by both the device and the driver.
+紧凑式 virtqueue 是另一种更紧凑的 virtqueue 布局，使用可读写内存，也就是设备和驱动都能读、都能写的内存。
 
-Use of packed virtqueues is negotiated by the VIRTIO_F_RING_PACKED
-feature bit.
+是否使用紧凑式 virtqueue，由 VIRTIO_F_RING_PACKED 特性位协商决定。
 
-Packed virtqueues support up to 2{sup}`15` entries each.
+每个紧凑式 virtqueue 最多支持 2{sup}`15` 个条目。
 
-With current transports, virtqueues are located in guest memory
-allocated by the driver.
-Each packed virtqueue consists of three parts:
+在当前的传输方式下，virtqueue 位于驱动分配的客户机内存中。每个紧凑式 virtqueue 由三部分组成：
 
-- Descriptor Ring - occupies the Descriptor Area
+- 描述符环：占据描述符区
 
-- Driver Event Suppression - occupies the Driver Area
+- 驱动事件抑制：占据驱动区
 
-- Device Event Suppression - occupies the Device Area
+- 设备事件抑制：占据设备区
 
-Where the Descriptor Ring in turn consists of descriptors,
-and where each descriptor can contain the following parts:
+其中描述符环又由描述符组成，每个描述符可以包含以下部分：
 
-- Buffer ID
+- 缓冲区 ID
 
-- Element Address
+- 元素地址
 
-- Element Length
+- 元素长度
 
-- Flags
+- 标志
 
-A buffer consists of zero or more device-readable physically-contiguous
-elements followed by zero or more physically-contiguous
-device-writable elements (each buffer has at least one element).
+一个缓冲区由零个或多个设备可读的物理连续元素组成，其后是零个或多个设备可写的物理连续元素（每个缓冲区至少有一个元素）。
 
-When the driver wants to send such a buffer to the device, it
-writes at least one available descriptor describing elements of
-the buffer into the Descriptor Ring.  The descriptor(s) are
-associated with a buffer by means of a Buffer ID stored within
-the descriptor.
+驱动想要向设备发送这样的缓冲区时，会将至少一个描述该缓冲区各元素的可用描述符写入描述符环。描述符通过其中的缓冲区 ID 与缓冲区关联。
 
-The driver then notifies the device. When the device has finished
-processing the buffer, it writes a used device descriptor
-including the Buffer ID into the Descriptor Ring (overwriting a
-driver descriptor previously made available), and sends a
-used event notification.
+随后驱动通知设备。设备处理完该缓冲区后，会将一个包含缓冲区 ID 的已用设备描述符写入描述符环（覆盖先前设为可用的驱动描述符），并发送已用事件通知。
 
-The Descriptor Ring is used in a circular manner: the driver writes
-descriptors into the ring in order. After reaching the end of the ring,
-the next descriptor is placed at the head of the ring.  Once the ring is
-full of driver descriptors, the driver stops sending new requests and
-waits for the device to start processing descriptors and to write out
-some used descriptors before making new driver descriptors
-available.
+描述符环以循环方式使用：驱动按顺序将描述符写入环中。到达环末尾后，下一个描述符就放在环的开头。一旦环里写满驱动描述符，驱动就停止发送新请求，等待设备开始处理描述符并写出一些已用描述符，然后再使新的驱动描述符可用。
 
-Similarly, the device reads descriptors from the ring in order and
-detects that a driver descriptor has been made available.  As
-processing of descriptors is completed, used descriptors are
-written by the device back into the ring.
+类似地，设备按顺序从环中读取描述符，并检测驱动描述符是否已变为可用。设备每处理完描述符，就把已用描述符写回环中。
 
-Note: after reading driver descriptors and starting their
-processing in order, the device might complete their processing out
-of order.  Used device descriptors are written in the order
-in which their processing is complete.
+注意：设备按顺序读取驱动描述符并开始处理后，完成处理的顺序可能不同。已用设备描述符按处理完成的顺序写入。
 
-The Device Event Suppression data structure is write-only by the
-device. It includes information for reducing the number of
-device events, i.e., sending fewer available buffer notifications
-to the device.
+设备事件抑制数据结构对设备而言是只写的。其中的信息用于减少设备事件的数量，即减少向设备发送的可用缓冲区通知。
 
-The Driver Event Suppression data structure is read-only by the
-device. It includes information for reducing the number of
-driver events, i.e., sending fewer used buffer notifications
-to the driver.
+驱动事件抑制数据结构对设备而言是只读的。其中的信息用于减少驱动事件的数量，即减少向驱动发送的已用缓冲区通知。
 
 (sec:packed-virtqueues-driver-and-device-ring-wrap-counters)=
-## Driver and Device Ring Wrap Counters
+## 驱动与设备的环回绕计数器
 
-Each of the driver and the device are expected to maintain,
-internally, a single-bit ring wrap counter initialized to 1.
+驱动和设备应各自在内部维护一个初始化为 1 的单比特环回绕计数器。
 
-The counter maintained by the driver is called the Driver
-Ring Wrap Counter. The driver changes the value of this counter
-each time it makes available the
-last descriptor in the ring (after making the last descriptor
-available).
+驱动维护的计数器称为驱动环回绕计数器。驱动每次把环中最后一个描述符设为可用，都会改变这个计数器的值。
 
-The counter maintained by the device is called the Device Ring Wrap
-Counter.  The device changes the value of this counter
-each time it uses the last descriptor in
-the ring (after marking the last descriptor used).
+设备维护的计数器称为设备环回绕计数器。设备每次用掉环中最后一个描述符，都会改变这个计数器的值。
 
-It is easy to see that the Driver Ring Wrap Counter in the driver matches
-the Device Ring Wrap Counter in the device when both are processing the same
-descriptor, or when all available descriptors have been used.
+不难看出，若双方正在处理同一个描述符，或所有可用描述符都已使用完毕，则驱动中的驱动环回绕计数器与设备中的设备环回绕计数器相同。
 
-To mark a descriptor as available and used, both the driver and
-the device use the following two flags:
+为了将描述符标记为可用和已用，驱动和设备都使用以下两个标志：
 
 ```c
 #define VIRTQ_DESC_F_AVAIL     (1 << 7)
 #define VIRTQ_DESC_F_USED      (1 << 15)
 ```
 
-To mark a descriptor as available, the driver sets the
-VIRTQ_DESC_F_AVAIL bit in Flags to match the internal Driver
-Ring Wrap Counter.  It also sets the VIRTQ_DESC_F_USED bit to match the
-*inverse* value (i.e. to not match the internal Driver Ring
-Wrap Counter).
+要将描述符标记为可用，驱动把 Flags 中的 VIRTQ_DESC_F_AVAIL 位设为与内部驱动环回绕计数器相同的值。同时把 VIRTQ_DESC_F_USED 位设为相反值（即与内部驱动环回绕计数器不一致）。
 
-To mark a descriptor as used, the device sets the
-VIRTQ_DESC_F_USED bit in Flags to match the internal Device
-Ring Wrap Counter.  It also sets the VIRTQ_DESC_F_AVAIL bit to match the
-*same* value.
+要将描述符标记为已用，设备把 Flags 中的 VIRTQ_DESC_F_USED 位设为与内部设备环回绕计数器相同的值。同时把 VIRTQ_DESC_F_AVAIL 位设为*相同*的值。
 
-Thus VIRTQ_DESC_F_AVAIL and VIRTQ_DESC_F_USED bits are different
-for an available descriptor and equal for a used descriptor.
+因此，可用描述符的 VIRTQ_DESC_F_AVAIL 与 VIRTQ_DESC_F_USED 位不同，已用描述符的这两个位相同。
 
-Note that this observation is mostly useful for sanity-checking
-as these are necessary but not sufficient conditions - for
-example, all descriptors are zero-initialized. To detect used and
-available descriptors it is possible for drivers and devices to
-keep track of the last observed value of
-VIRTQ_DESC_F_USED/VIRTQ_DESC_F_AVAIL.  Other techniques to detect
-VIRTQ_DESC_F_AVAIL/VIRTQ_DESC_F_USED bit changes might also be
-possible.
+注意，这一观察主要用于合理性检查，因为这些是必要而非充分条件，例如所有描述符都初始化为零。要检测已用和可用描述符，驱动和设备可以跟踪最近一次观察到的 VIRTQ_DESC_F_USED/VIRTQ_DESC_F_AVAIL 值。检测 VIRTQ_DESC_F_AVAIL/VIRTQ_DESC_F_USED 位的变化，还可能有其他方法。
 
 (sec:packed-virtqueues-polling-of-available-and-used-descriptors)=
-## Polling of available and used descriptors
+## 可用与已用描述符的轮询
 
-Writes of device and driver descriptors can generally be
-reordered, but each side (driver and device) are only required to
-poll (or test) a single location in memory: the next device descriptor after
-the one they processed previously, in circular order.
+设备描述符和驱动描述符的写入通常可以重排序，但每一方（驱动和设备）只需轮询（或检测）内存中的单个位置：在循环顺序中紧接上一次处理的描述符之后的下一个设备描述符。
 
-Sometimes the device needs to only write out a single used descriptor
-after processing a batch of multiple available descriptors.  As
-described in more detail below, this can happen when using
-descriptor chaining or with in-order
-use of descriptors.  In this case, the device writes out a used
-descriptor with the buffer id of the last descriptor in the group.
-After processing the used descriptor, both device and driver then
-skip forward in the ring the number of the remaining descriptors
-in the group until processing (reading for the driver and writing
-for the device) the next used descriptor.
+有时设备处理完一批多个可用描述符后，只需写出一个已用描述符。如下文更详细所述，使用描述符链接或按序使用描述符时会出现这种情况。此时，设备写出一个已用描述符，其缓冲区 ID 为该组中最后一个描述符的缓冲区 ID。处理完该已用描述符后，设备和驱动都按该组中其余描述符的数量在环中向前跳过，直到处理（驱动为读取，设备为写入）下一个已用描述符。
 
 (sec:packed-virtqueues-write-flag)=
-## Write Flag
+## 写标志
 
-In an available descriptor, the VIRTQ_DESC_F_WRITE bit within Flags
-is used to mark a descriptor as corresponding to a write-only or
-read-only element of a buffer.
+在可用描述符中，Flags 中的 VIRTQ_DESC_F_WRITE 位用于标明该描述符对应缓冲区中的只写元素还是只读元素。
 
 ```c
 /* This marks a descriptor as device write-only (otherwise device read-only). */
 #define VIRTQ_DESC_F_WRITE     2
 ```
 
-In a used descriptor, this bit is used to specify whether any
-data has been written by the device into any parts of the buffer.
+在已用描述符中，该位用于指明设备是否已向缓冲区的任何部分写入数据。
 
 (sec:packed-virtqueues-element-address-and-length)=
-## Element Address and Length
+## 元素地址与长度
 
-In an available descriptor, Element Address corresponds to the
-physical address of the buffer element. The length of the element assumed
-to be physically contiguous is stored in Element Length.
+在可用描述符中，元素地址对应缓冲区元素的物理地址。元素长度存放该元素的长度，并假定该元素物理连续。
 
-In a used descriptor, Element Address is unused. Element Length
-specifies the length of the buffer that has been initialized
-(written to) by the device.
+在已用描述符中，不使用元素地址。元素长度给出设备已初始化（写入）的缓冲区长度。
 
-Element Length is reserved for used descriptors without the
-VIRTQ_DESC_F_WRITE flag, and is ignored by drivers.
+若已用描述符不带 VIRTQ_DESC_F_WRITE 标志，则元素长度为保留字段，驱动会忽略它。
 
 (sec:packed-virtqueues-scatter-gather-support)=
-## Scatter-Gather Support
+## 分散/聚集支持
 
-Some drivers need an ability to supply a list of multiple buffer
-elements (also known as a scatter/gather list) with a request.
-Two features support this: descriptor chaining and indirect descriptors.
+有些驱动需要能在请求中提供一个由多个缓冲区元素组成的列表（也称分散/聚集列表）。有两个特性支持这一点：描述符链接和间接描述符。
 
-If neither feature is in use by the driver, each buffer is
-physically-contiguous, either read-only or write-only and is
-described completely by a single descriptor.
+如果驱动未使用这两个特性中的任何一个，则每个缓冲区都是物理连续的，要么只读要么只写，并且由单个描述符完整描述。
 
-While unusual (most implementations either create all lists
-solely using non-indirect descriptors, or always use a single
-indirect element), if both features have been negotiated, mixing
-indirect and non-indirect descriptors in a ring is valid, as long as each
-list only contains descriptors of a given type.
+若两个特性都已协商，则只要每个列表只包含同一类型的描述符，在环中混合使用间接与非间接描述符就是允许的。这种做法并不常见（大多数实现要么全部使用非间接描述符创建列表，要么总是使用单个间接元素）。
 
-Scatter/gather lists only apply to available descriptors. A
-single used descriptor corresponds to the whole list.
+分散/聚集列表仅适用于可用描述符。单个已用描述符对应整个列表。
 
-The device limits the number of descriptors in a list through a
-transport-specific and/or device-specific value. If not limited,
-the maximum number of descriptors in a list is the virtqueue
-size.
+设备通过传输方式特定或设备特定的值限制列表中描述符的数量。若不加限制，列表中描述符的最大数量即为 virtqueue 大小。
 
 (sec:packed-virtqueues-next-flag-descriptor-chaining)=
-## Next Flag: Descriptor Chaining
+## Next 标志：描述符链接
 
-The packed ring format allows the driver to supply
-a scatter/gather list to the device
-by using multiple descriptors, and setting the VIRTQ_DESC_F_NEXT bit in
-Flags for all but the last available descriptor.
+紧凑式环格式允许驱动用多个描述符向设备提供分散/聚集列表，并为除最后一个可用描述符之外的所有描述符设置 Flags 中的 VIRTQ_DESC_F_NEXT 位。
 
 ```c
 /* This marks a buffer as continuing. */
 #define VIRTQ_DESC_F_NEXT   1
 ```
 
-Buffer ID is included in the last descriptor in the list.
+缓冲区 ID 包含在列表的最后一个描述符中。
 
-The driver always makes the first descriptor in the list
-available after the rest of the list has been written out into
-the ring. This guarantees that the device will never observe a
-partial scatter/gather list in the ring.
+驱动总是等列表的其余描述符都写入环之后，才使列表中的第一个描述符可用。这保证了设备永远不会在环中观察到不完整的分散/聚集列表。
 
-Note: all flags, including VIRTQ_DESC_F_AVAIL, VIRTQ_DESC_F_USED,
-VIRTQ_DESC_F_WRITE must be set/cleared correctly in all
-descriptors in the list, not just the first one.
+注意：所有标志（包括 VIRTQ_DESC_F_AVAIL、VIRTQ_DESC_F_USED 和 VIRTQ_DESC_F_WRITE）都必须在列表中的每个描述符上正确置位或清零，而不只是在第一个描述符上。
 
-The device only writes out a single used descriptor for the whole
-list. It then skips forward according to the number of
-descriptors in the list. The driver needs to keep track of the size
-of the list corresponding to each buffer ID, to be able to skip
-to where the next used descriptor is written by the device.
+设备为整个列表只写出一个已用描述符，然后按列表中描述符的数量向前跳过。驱动需要跟踪每个缓冲区 ID 对应的列表大小，以便跳到设备写入下一个已用描述符的位置。
 
-For example, if descriptors are used in the same order in which
-they are made available, this will result in the used descriptor
-overwriting the first available descriptor in the list, the used
-descriptor for the next list overwriting the first available
-descriptor in the next list, etc.
+例如，如果设备按描述符变为可用的先后顺序使用它们，那么已用描述符会覆盖列表中的第一个可用描述符，下一个列表的已用描述符又会覆盖下一个列表中的第一个可用描述符，依此类推。
 
-VIRTQ_DESC_F_NEXT is reserved in used descriptors, and
-should be ignored by drivers.
+VIRTQ_DESC_F_NEXT 在已用描述符中为保留位，驱动应忽略它。
 
 (sec:packed-virtqueues-indirect-flag-scatter-gather-support)=
-## Indirect Flag: Scatter-Gather Support
+## Indirect 标志：分散/聚集支持
 
-Some devices benefit by concurrently dispatching a large number
-of large requests. The VIRTIO_F_INDIRECT_DESC feature allows this. To increase
-ring capacity the driver can store a (read-only by the device) table of indirect
-descriptors anywhere in memory, and insert a descriptor in the main
-virtqueue (with `Flags` bit VIRTQ_DESC_F_INDIRECT on) that refers to
-a buffer element
-containing this indirect descriptor table; `addr` and `len`
-refer to the indirect table address and length in bytes,
-respectively.
+有些设备能通过并发分发许多大请求获益。VIRTIO_F_INDIRECT_DESC 特性支持这种做法。为了增加环容量，驱动可以把一张（对设备只读的）间接描述符表存放在内存中的任意位置，并在主 virtqueue 中插入一个描述符（其 `Flags` 中的 VIRTQ_DESC_F_INDIRECT 位置位），该描述符指向一个缓冲区元素，其中存放着这张间接描述符表。`addr` 和 `len` 分别给出间接表的地址和以字节计的长度。
 
 ```c
 /* This means the element contains a table of descriptors. */
 #define VIRTQ_DESC_F_INDIRECT   4
 ```
 
-The indirect table layout structure looks like this
-(`len` is the Buffer Length of the descriptor that refers to this table,
-which is a variable):
+间接表的布局结构如下（`len` 是指向该表的描述符的缓冲区长度，它是一个变量）：
 
 ```c
 struct pvirtq_indirect_descriptor_table {
@@ -268,72 +149,39 @@ struct pvirtq_indirect_descriptor_table {
 };
 ```
 
-The first descriptor is located at the start of the indirect
-descriptor table, additional indirect descriptors come
-immediately afterwards. The VIRTQ_DESC_F_WRITE `flags` bit is the
-only valid flag for descriptors in the indirect table. Others
-are reserved and are ignored by the device.
-Buffer ID is also reserved and is ignored by the device.
+第一个描述符位于间接描述符表的起始处，其余间接描述符紧随其后。`flags` 中的 VIRTQ_DESC_F_WRITE 位是间接表中描述符唯一有效的标志位。其他位为保留位，设备会忽略它们。缓冲区 ID 也是保留的，设备会忽略它。
 
-In descriptors with VIRTQ_DESC_F_INDIRECT set VIRTQ_DESC_F_WRITE
-is reserved and is ignored by the device.
+在设置了 VIRTQ_DESC_F_INDIRECT 的描述符中，VIRTQ_DESC_F_WRITE 为保留位，设备会忽略它。
 
 (sec:packed-virtqueues-in-order-use-of-descriptors)=
-## In-order use of descriptors
+## 描述符的按序使用
 
-Some devices always use descriptors in the same order in which
-they have been made available. These devices can offer the
-VIRTIO_F_IN_ORDER feature. If negotiated, this knowledge allows
-devices to notify the use of a batch of buffers to the driver by
-only writing out a single used descriptor with the Buffer ID
-corresponding to the last descriptor in the batch.
+有些设备总是按描述符变为可用的顺序使用它们。这些设备可以提供 VIRTIO_F_IN_ORDER 特性。如果协商了该特性，设备只需写出一个已用描述符（其缓冲区 ID 对应批次中最后一个描述符），即可告知驱动这一批缓冲区已被使用。
 
-The device then skips forward in the ring according to the size of
-the batch. The driver needs to look up the used Buffer ID and
-calculate the batch size to be able to advance to where the next
-used descriptor will be written by the device.
+然后设备按批次大小在环中向前跳过这段距离。驱动需要查找已用的缓冲区 ID 并计算批次大小，才能前进到设备将写入下一个已用描述符的位置。
 
-This will result in the used descriptor overwriting the first
-available descriptor in the batch, the used descriptor for the
-next batch overwriting the first available descriptor in the next
-batch, etc.
+这样，已用描述符就会覆盖批次中的第一个可用描述符，下一批次的已用描述符覆盖下一批次中的第一个可用描述符，依此类推。
 
-The skipped buffers (for which no used descriptor was written)
-are assumed to have been used (read or written) by the
-device completely.
+对于设备跳过、没有写出已用描述符的缓冲区，可以认为设备已完全使用（读取或写入）。
 
 (sec:packed-virtqueues-multi-buffer-requests)=
-## Multi-buffer requests
+## 多缓冲区请求
 
-Some devices combine multiple buffers as part of processing of a
-single request.  These devices always mark the descriptor
-corresponding to the first buffer in the request used after the
-rest of the descriptors (corresponding to rest of the buffers) in
-the request - which follow the first descriptor in ring order -
-has been marked used and written out into the ring.  This
-guarantees that the driver will never observe a partial request
-in the ring.
+有些设备在处理单个请求时会组合多个缓冲区。这些设备总是先将请求中其余描述符（对应其余缓冲区，按环顺序位于第一个描述符之后）标记为已用并写入环，然后才将请求中第一个缓冲区对应的描述符标记为已用。这保证了驱动永远不会在环中观察到不完整的请求。
 
 (sec:packed-virtqueues-driver-and-device-event-suppression)=
-## Driver and Device Event Suppression
+## 驱动与设备事件抑制
 
-In many systems used and available buffer notifications involve
-significant overhead. To mitigate this overhead,
-each virtqueue includes two identical structures used for
-controlling notifications between the device and the driver.
+在许多系统中，已用和可用缓冲区通知会带来可观的开销。为了减轻这种开销，每个 virtqueue 都包含两个相同的结构，用于控制设备与驱动之间的通知。
 
-The Driver Event Suppression structure is read-only by the
-device and controls the used buffer notifications sent by the device
-to the driver.
+驱动事件抑制结构对设备而言是只读的，用于控制设备向驱动发送的已用缓冲区通知。
 
-The Device Event Suppression structure is read-only by
-the driver and controls the available buffer notifications sent by the
-driver to the device.
+设备事件抑制结构对驱动而言是只读的，用于控制驱动向设备发送的可用缓冲区通知。
 
-Each of these Event Suppression structures includes the following fields:
+每个事件抑制结构都包含以下字段：
 
-Descriptor Ring Change Event Flags
-: Takes values:
+描述符环变更事件标志
+: 取值为：
 
   ```c
   /* Enable events */
@@ -349,85 +197,66 @@ Descriptor Ring Change Event Flags
   /* The value 0x3 is reserved */
   ```
 
-Descriptor Ring Change Event Offset
-: If Event Flags set to descriptor
-  specific event: offset within the ring (in units of descriptor
-  size). Event will only trigger when this descriptor is
-  made available/used respectively.
+描述符环变更事件偏移
+: 若事件标志设置为描述符特定事件：环内偏移（以描述符大小为单位）。仅当该描述符设为可用/已用时才会触发事件。
 
-Descriptor Ring Change Event Wrap Counter
-: If Event Flags set to descriptor
-  specific event: offset within the ring (in units of descriptor
-  size). Event will only trigger when Ring Wrap Counter
-  matches this value and a descriptor is
-  made available/used respectively.
+描述符环变更事件回绕计数器
+: 若事件标志设置为描述符特定事件：环内偏移（以描述符大小为单位）。仅当环回绕计数器与该值匹配且描述符设为可用/已用时才会触发事件。
 
-After writing out some descriptors, both the device and the driver
-are expected to consult the relevant structure to find out
-whether a used respectively an available buffer notification should be sent.
+::::{note}
+译注：原文此处对“回绕计数器”的解释误写为“环内偏移（以描述符大小为单位）”，与上一字段完全相同，疑为复制粘贴错误，此处忠实保留。
+::::
+
+在写出一些描述符之后，设备和驱动都应查阅相应的结构，分别确定是否应发送已用缓冲区通知和可用缓冲区通知。
 
 (sec:packed-virtqueues-structure-size-and-alignment)=
-### Structure Size and Alignment
+### 结构大小与对齐
 
-Each part of the virtqueue is physically-contiguous in guest memory,
-and has different alignment requirements.
+virtqueue 的每个部分在客户机内存中都是物理连续的，并且有不同的对齐要求。
 
-The memory alignment and size requirements, in bytes, of each part of the
-virtqueue are summarized in the following table:
+virtqueue 各部分的内存对齐与大小要求（以字节为单位）汇总于下表：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Virtqueue Part
-  - Alignment
-  - Size
-* - Descriptor Ring
+* - virtqueue 组成部分
+  - 对齐
+  - 大小
+* - 描述符环
   - 16
-  - 16 *(Queue Size)
-* - Device Event Suppression
+  - 16 *(队列大小)
+* - 设备事件抑制
   - 4
   - 4
-* - Driver Event Suppression
+* - 驱动事件抑制
   - 4
   - 4
 ::::
 
-The Alignment column gives the minimum alignment for each part
-of the virtqueue.
+对齐列给出 virtqueue 各部分的最小对齐要求。
 
-The Size column gives the total number of bytes for each
-part of the virtqueue.
+大小列给出 virtqueue 各部分的总字节数。
 
-Queue Size corresponds to the maximum number of descriptors in the
-virtqueue[^fn1].  The Queue Size value does not
-have to be a power of 2.
+队列大小对应 virtqueue 中描述符的最大数量[^fn1]。队列大小的值不必是 2 的幂。
 
 (drivernormative:basic-facilities-of-a-virtio-device-packed-virtqueues)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Virtqueues
+## 驱动要求：virtqueue
 
-The driver MUST ensure that the physical address of the first byte
-of each virtqueue part is a multiple of the specified alignment value
-in the above table.
+驱动**必须**确保 virtqueue 每个部分首字节的物理地址是上表中指定对齐值的整数倍。
 
 (devicenormative:basic-facilities-of-a-virtio-device-packed-virtqueues)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Virtqueues
+## 设备要求：virtqueue
 
-The device MUST start processing driver descriptors in the order
-in which they appear in the ring.
-The device MUST start writing device descriptors into the ring in
-the order in which they complete.
-The device MAY reorder descriptor writes once they are started.
+设备**必须**按照驱动描述符在环中出现的顺序开始处理它们。设备**必须**按照完成顺序开始将设备描述符写入环中。设备**可以**在描述符写入开始后对其重新排序。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-the-virtqueue-descriptor-format)=
-## The Virtqueue Descriptor Format
+## virtqueue 描述符格式
 
-The available descriptor refers to the buffers the driver is sending
-to the device. `addr` is a physical address, and the
-descriptor is identified with a buffer using the `id` field.
+可用描述符指向驱动正在发送给设备的缓冲区。`addr` 是物理地址，描述符通过 `id` 字段与缓冲区关联。
 
 ```c
 struct pvirtq_desc {
@@ -442,13 +271,12 @@ struct pvirtq_desc {
 };
 ```
 
-The descriptor ring is zero-initialized.
+描述符环初始化为零。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format)=
-## Event Suppression Structure Format
+## 事件抑制结构格式
 
-The following structure is used to reduce the number of
-notifications sent between driver and device.
+以下结构用于减少驱动与设备之间发送的通知数量。
 
 ```c
 struct pvirtq_event_suppress {
@@ -466,183 +294,131 @@ struct pvirtq_event_suppress {
 (devicenormative:basic-facilities-of-a-virtio-device-packed-virtqueues-the-virtqueue-descriptor-table)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: The Virtqueue Descriptor Table
+## 设备要求：virtqueue 描述符表
 
-A device MUST NOT write to a device-readable buffer, and a device SHOULD NOT
-read a device-writable buffer.
-A device MUST NOT use a descriptor unless it observes
-the VIRTQ_DESC_F_AVAIL bit in its `flags` being changed
-(e.g. as compared to the initial zero value).
-A device MUST NOT change a descriptor after changing it's
-the VIRTQ_DESC_F_USED bit in its `flags`.
+设备**不得**写入设备可读缓冲区，且**不应当**读取设备可写缓冲区。除非观察到描述符 `flags` 中的 VIRTQ_DESC_F_AVAIL 位发生变化（例如相对于初始零值），设备**不得**使用该描述符。设备在更改描述符 `flags` 中的 VIRTQ_DESC_F_USED 位之后，**不得**再更改该描述符。
 
 (drivernormative:basic-facilities-of-a-virtio-device-packed-virtqueues-the-virtqueue-descriptor-table)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: The Virtqueue Descriptor Table
+## 驱动要求：virtqueue 描述符表
 
-A driver MUST NOT change a descriptor unless it observes
-the VIRTQ_DESC_F_USED bit in its `flags` being changed.
-A driver MUST NOT change a descriptor after changing
-the VIRTQ_DESC_F_AVAIL bit in its `flags`.
-When notifying the device, driver MUST set
-`next_off` and
-`next_wrap` to match the next descriptor
-not yet made available to the device.
-A driver MAY send multiple available buffer notifications without making
-any new descriptors available to the device.
+除非观察到描述符 `flags` 中的 VIRTQ_DESC_F_USED 位发生变化，驱动**不得**更改该描述符。驱动在更改描述符 `flags` 中的 VIRTQ_DESC_F_AVAIL 位之后，**不得**再更改该描述符。通知设备时，驱动**必须**让 `next_off` 和 `next_wrap` 与下一个尚未对设备可用的描述符相匹配。驱动**可以**不提供任何新描述符，直接发送多次可用缓冲区通知。
 
 (drivernormative:basic-facilities-of-a-virtio-device-packed-virtqueues-scatter-gather-support)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Scatter-Gather Support
+## 驱动要求：分散/聚集支持
 
-A driver MUST NOT create a descriptor list longer than allowed
-by the device.
+驱动**不得**创建超过设备允许长度的描述符列表。
 
-A driver MUST NOT create a descriptor list longer than the Queue
-Size.
+驱动**不得**创建长度超过队列大小的描述符列表。
 
-This implies that loops in the descriptor list are forbidden!
+这意味着描述符列表中禁止出现环路！
 
-The driver MUST place any device-writable descriptor elements after
-any device-readable descriptor elements.
+驱动**必须**将所有设备可写描述符元素放在所有设备可读描述符元素之后。
 
-A driver MUST NOT depend on the device to use more descriptors
-to be able to write out all descriptors in a list. A driver
-MUST make sure there's enough space in the ring
-for the whole list before making the first descriptor in the list
-available to the device.
+驱动**不得**依赖设备使用更多描述符来写出列表中的全部描述符。驱动**必须**确保环中有足够空间容纳整个列表，然后才能将列表中的第一个描述符设为对设备可用。
 
-A driver MUST NOT make the first descriptor in the list available
-before all subsequent descriptors comprising the list are made
-available.
+在构成列表的所有后续描述符都变为可用之前，驱动**不得**将列表中的第一个描述符设为可用。
 
 (devicenormative:basic-facilities-of-a-virtio-device-packed-virtqueues-scatter-gather-support)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Scatter-Gather Support
+## 设备要求：分散/聚集支持
 
-The device MUST use descriptors in a list chained by the
-VIRTQ_DESC_F_NEXT flag in the same order that they
-were made available by the driver.
+由 VIRTQ_DESC_F_NEXT 标志链接的列表，设备**必须**按驱动使其可用的顺序使用其中的描述符。
 
-The device MAY limit the number of buffers it will allow in a
-list.
+设备**可以**限制列表中允许的缓冲区数量。
 
 (drivernormative:basic-facilities-of-a-virtio-device-packed-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Indirect Descriptors
+## 驱动要求：间接描述符
 
-The driver MUST NOT set the VIRTQ_DESC_F_INDIRECT flag unless the
-VIRTIO_F_INDIRECT_DESC feature was negotiated.   The driver MUST NOT
-set any flags except DESC_F_WRITE within an indirect descriptor.
+除非已协商 VIRTIO_F_INDIRECT_DESC 特性，驱动**不得**设置 VIRTQ_DESC_F_INDIRECT 标志。驱动**不得**在间接描述符中设置除 DESC_F_WRITE 之外的任何标志。
 
-A driver MUST NOT create a descriptor chain longer than allowed
-by the device.
+驱动**不得**创建超过设备允许长度的描述符链。
 
-A driver MUST NOT write direct descriptors with
-VIRTQ_DESC_F_INDIRECT set in a scatter-gather list linked by
-VIRTQ_DESC_F_NEXT.
-`flags`.
+驱动**不得**在由 VIRTQ_DESC_F_NEXT 链接的分散/聚集列表中写入设置了 VIRTQ_DESC_F_INDIRECT 的直接描述符。`flags`。
+
+::::{note}
+译注：句末孤立的 `flags` 为原文编辑残留，此处忠实保留。
+::::
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-virtqueue-operation)=
-## Virtqueue Operation
+## virtqueue 操作
 
-There are two parts to virtqueue operation: supplying new
-available buffers to the device, and processing used buffers from
-the device.
+virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及处理来自设备的已用缓冲区。
 
-What follows is the requirements of each of these two parts
-when using the packed virtqueue format in more detail.
+下面更详细地给出使用紧凑式 virtqueue 格式时这两部分各自的要求。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device)=
-## Supplying Buffers to The Device
+## 向设备提供缓冲区
 
-The driver offers buffers to one of the device's virtqueues as follows:
+驱动按如下方式向设备的某个 virtqueue 提供缓冲区：
 
-1. The driver places the buffer into free descriptor(s) in the Descriptor Ring.
+1. 驱动将缓冲区放入描述符环中的空闲描述符。
 
-2. The driver performs a suitable memory barrier to ensure that it updates
-     the descriptor(s) before checking for notification suppression.
+2. 驱动执行适当的内存屏障，确保在检查通知抑制之前已更新描述符。
 
-3. If notifications are not suppressed, the driver notifies the device
-       of the new available buffers.
+3. 如果通知未被抑制，驱动会向设备发出新可用缓冲区的通知。
 
-What follows are the requirements of each stage in more detail.
+下面更详细地给出各阶段的要求。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-placing-available-buffers-into-the-descriptor-ring)=
-### Placing Available Buffers Into The Descriptor Ring
+### 将可用缓冲区放入描述符环
 
-For each buffer element, b:
+对每个缓冲区元素 b：
 
-1. Get the next descriptor table entry, d
+1. 获取下一个描述符表条目 d
 
-2. Get the next free buffer id value
+2. 获取下一个空闲的缓冲区 ID 值
 
-3. Set `d.addr` to the physical address of the start of b
+3. 将 `d.addr` 设置为 b 起始处的物理地址
 
-4. Set `d.len` to the length of b.
+4. 将 `d.len` 设置为 b 的长度。
 
-5. Set `d.id` to the buffer id
+5. 将 `d.id` 设置为缓冲区 ID
 
-6. Calculate the flags as follows:
+6. 按如下方式计算标志：
 
-   1. If b is device-writable, set the VIRTQ_DESC_F_WRITE bit to 1, otherwise 0
+   1. 如果 b 是设备可写的，将 VIRTQ_DESC_F_WRITE 位设为 1，否则设为 0
 
-   2. Set the VIRTQ_DESC_F_AVAIL bit to the current value of the Driver Ring Wrap Counter
+   2. 将 VIRTQ_DESC_F_AVAIL 位设为驱动环回绕计数器的当前值
 
-   3. Set the VIRTQ_DESC_F_USED bit to inverse value
+   3. 将 VIRTQ_DESC_F_USED 位设为相反的值
 
-7. Perform a memory barrier to ensure that the descriptor has
-         been initialized
+7. 执行内存屏障，确保描述符已初始化
 
-8. Set `d.flags` to the calculated flags value
+8. 将 `d.flags` 设置为计算出的标志值
 
-9. If d is the last descriptor in the ring, toggle the
-         Driver Ring Wrap Counter
+9. 如果 d 是环中最后一个描述符，翻转驱动环回绕计数器
 
-10. Otherwise, increment d to point at the next descriptor
+10. 否则，递增 d 使其指向下一个描述符
 
-This makes a single descriptor buffer available. However, in
-general the driver MAY make use of a batch of descriptors as part
-of a single request. In that case, it defers updating
-the descriptor flags for the first descriptor
-(and the previous memory barrier) until after the rest of
-the descriptors have been initialized.
+这样就使一个单描述符缓冲区变为可用。不过，一般而言，驱动**可以**在单个请求中使用一批描述符。这种情况下，驱动会把第一个描述符的标志更新（以及之前的内存屏障）推迟到其余描述符全部初始化之后。
 
-Once the descriptor `flags` field is updated by the driver, this exposes
-the descriptor and its contents.  The device MAY
-access the descriptor and any following descriptors the driver created and the
-memory they refer to immediately.
+一旦驱动更新了描述符的 `flags` 字段，该描述符及其内容即对外公开。设备**可以**立即访问该描述符、驱动创建的后续任何描述符以及它们所指向的内存。
 
 (drivernormative:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device-updating-flags)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Updating flags
+#### 驱动要求：更新 flags
 
-The driver MUST perform a suitable memory barrier before the
-`flags` update, to ensure the
-device sees the most up-to-date copy.
+驱动**必须**在更新 `flags` 之前执行适当的内存屏障，以确保设备看到最新的内容。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device-sending-available-buffer-notifications)=
-### Sending Available Buffer Notifications
+### 发送可用缓冲区通知
 
-The actual method of device notification is bus-specific, but generally
-it can be expensive.  So the device MAY suppress such notifications if it
-doesn't need them, using the Event Suppression structure comprising the
-Device Area as detailed in section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format>`.
+通知设备的实际方法取决于具体总线，但通常开销较大。因此，如果设备不需要这些通知，**可以**使用构成设备区的事件抑制结构来抑制此类通知，详见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format>` 节。
 
-The driver has to be careful to expose the new `flags`
-value before checking if notifications are suppressed.
+驱动必须注意，先公开新的 `flags` 值，然后再检查通知是否受到抑制。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device-implementation-example)=
-### Implementation Example
+### 实现示例
 
-Below is a driver code example. It does not attempt to reduce
-the number of available buffer notifications, neither does it support
-the VIRTIO_F_EVENT_IDX feature.
+下面是一个驱动代码示例。它不尝试减少可用缓冲区通知的数量，也不支持 VIRTIO_F_EVENT_IDX 特性。
 
 ```c
 /* Note: vq->avail_wrap_count is initialized to 1 */
@@ -698,27 +474,17 @@ if (vq->device_event.flags != RING_EVENT_FLAGS_DISABLE) {
 (drivernormative:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device-sending-available-buffer-notifications)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Sending Available Buffer Notifications
+#### 驱动要求：发送可用缓冲区通知
 
-The driver MUST perform a suitable memory barrier before reading
-the Event Suppression structure occupying the Device Area. Failing
-to do so could result in mandatory available buffer notifications
-not being sent.
+驱动**必须**在读取占据设备区的事件抑制结构之前执行适当的内存屏障。否则，本应发送的可用缓冲区通知可能发不出去。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-receiving-used-buffers-from-the-device)=
-## Receiving Used Buffers From The Device
+## 从设备接收已用缓冲区
 
-Once the device has used buffers referred to by a descriptor (read from or written to them, or
-parts of both, depending on the nature of the virtqueue and the
-device), it sends a used buffer notification to the driver
-as detailed in section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format>`.
+设备一旦使用了描述符所指向的缓冲区（对其读取或写入，或两者兼有，取决于 virtqueue 和设备的性质），就会向驱动发送已用缓冲区通知，详见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format>` 节。
 
 ::::{note}
-For optimal performance, a driver MAY disable used buffer notifications
-while processing the used buffers, but beware the problem of missing
-notifications between emptying the ring and reenabling used buffer
-notifications.  This is usually handled by re-checking for more used
-buffers after notifications are re-enabled:
+为获得最佳性能，驱动**可以**在处理已用缓冲区期间禁用已用缓冲区通知，但要注意：清空环之后、重新启用已用缓冲区通知之前，可能丢失通知。通常的处理方法是在重新启用通知后再次检查是否有更多已用缓冲区：
 ::::
 
 ```c
@@ -780,5 +546,4 @@ for (;;) {
 }
 ```
 
-[^fn1]: For example, if Queue Size is 4 then at most 4 buffers
-    can be queued at any given time.
+[^fn1]: 例如，若队列大小为 4，则任意给定时刻最多可以有 4 个缓冲区排队。

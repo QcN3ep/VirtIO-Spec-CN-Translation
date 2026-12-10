@@ -1,165 +1,84 @@
 (sec:basic-facilities-of-a-virtio-device-administration-virtqueues)=
-# Administration Virtqueues
+# 管理 virtqueue
 
-An administration virtqueue of an owner device is used to submit
-group administration commands. An owner device can have more
-than one administration virtqueue.
+所属设备的管理 virtqueue 用于提交组管理命令。一个所属设备可以拥有多个管理 virtqueue。
 
-If VIRTIO_F_ADMIN_VQ has been negotiated, an owner device exposes one
-or more administration virtqueues. The number and locations of the
-administration virtqueues are exposed by the owner device in a transport
-specific manner.
+如果已协商 VIRTIO_F_ADMIN_VQ，所属设备会暴露一个或多个管理 virtqueue。管理 virtqueue 的数量和位置由所属设备暴露，具体方式由传输方式决定。
 
-The driver enqueues requests to an arbitrary administration
-virtqueue, and they are used by the device on that same
-virtqueue. It is the responsibility of the driver to ensure
-strict request ordering for commands, because they will be
-consumed with no order constraints.  For example, if consistency
-is required then the driver can wait for the processing of a
-first command by the device to be completed before submitting
-another command depending on the first one.
+驱动把请求入队到任意一个管理 virtqueue，设备也在同一个 virtqueue 上处理这些请求。命令的严格顺序要由驱动自己保证，因为设备处理这些命令时不受任何顺序约束。例如，若需要保证一致性，驱动可以等设备处理完第一条命令，再提交依赖它的另一条命令。
 
-Administration virtqueues are used as follows:
+管理 virtqueue 的使用方式如下：
 
-- The driver submits the command using the `struct virtio_admin_cmd`
-  structure using a buffer consisting of two parts: a device-readable one followed by a
-  device-writable one.
+- 驱动使用 `struct virtio_admin_cmd` 结构提交命令，所用缓冲区由两部分组成：设备可读部分在前，设备可写部分在后。
 
-- the device-readable part includes fields from `opcode`
-  through `command_specific_data`.
+- 设备可读部分包含从 `opcode` 到 `command_specific_data` 的各字段。
 
-- the device-writeable buffer includes fields from `status`
-  through `command_specific_result` inclusive.
+- 设备可写缓冲区包含从 `status` 到 `command_specific_result`（含两端）的各字段。
 
-For each command, this specification describes a distinct
-format structure used for `command_specific_data` and
-`command_specific_result`, the length of these fields
-depends on the command.
+本规范为每条命令分别描述了用于 `command_specific_data` 和 `command_specific_result` 的格式结构，这些字段的长度取决于具体命令。
 
-However, to ensure forward compatibility
+不过，为确保向前兼容：
 
-- drivers are allowed to submit buffers that are longer
-  than the device expects
-  (that is, longer than the length of
-  `opcode` through `command_specific_data`).
-  This allows the driver to maintain
-  a single format structure even if some structure fields are
-  unused by the device.
+- 驱动可以提交比设备预期更长的缓冲区（即长于从 `opcode` 到 `command_specific_data` 的长度）。这样，即使设备不使用某些结构字段，驱动也只需维护一个格式结构。
 
-- drivers are allowed to submit buffers that are shorter
-  than what the device expects
-  (that is, shorter than the length of `status` through
-  `command_specific_result`). This allows the device to maintain
-  a single format structure even if some structure fields are
-  unused by the driver.
+- 驱动可以提交比设备预期更短的缓冲区（即短于从 `status` 到 `command_specific_result` 的长度）。这样，即使驱动不使用某些结构字段，设备也只需维护一个格式结构。
 
-The device compares the length of each part (device-readable and
-device-writeable) of the buffer as submitted by driver to what it
-expects and then silently truncates the structures to either the
-length submitted by the driver, or the length described in this
-specification, whichever is shorter.  The device silently ignores
-any data falling outside the shorter of the two lengths. Any
-missing fields are interpreted as set to zero.
+设备会比较驱动提交的缓冲区两部分的长度（设备可读部分与设备可写部分）与各自预期的长度，然后把结构静默截断为两者中较短的那个，也就是驱动提交的长度或本规范描述的长度，并静默忽略超出这个长度的数据。缺失的字段都视为置零。
 
-Similarly, the driver compares the used buffer length
-of the buffer to what it expects and then silently
-truncates the structure to the used buffer length.
-The driver silently ignores any data falling outside
-the used buffer length reported by the device.  Any missing
-fields are interpreted as set to zero.
+类似地，驱动会比较已用缓冲区的长度与预期长度，然后把结构静默截断为已用缓冲区的长度，并静默忽略超出设备所报告的已用缓冲区长度的数据。缺失的字段都视为置零。
 
-This simplifies driver and device implementations since the
-driver/device can simply maintain a single large structure (such
-as a C structure) for a command and its result. As new versions
-of the specification are designed, new fields can be added to the
-tail of a structure, with the driver/device using the full
-structure without concern for versioning.
+这简化了驱动和设备的实现：驱动/设备只需为一条命令及其结果维护一个较大的结构（例如 C 结构体）。设计新版本规范时，可以把新字段添加到结构尾部，驱动/设备直接使用完整结构，无需关心版本问题。
 
 (devicenormative:basic-facilities-of-a-virtio-device-administration-virtqueues)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Group administration commands
+## 设备要求：组管理命令
 
-The device MUST support device-readable and device-writeable buffers
-shorter than described in this specification, by
+设备**必须**支持比本规范描述更短的设备可读和设备可写缓冲区，方式为：
 
-1. acting as if any data that would be read outside the
-   device-readable buffers is set to zero, and
+1. 把本应读取但超出设备可读缓冲区的数据视为置零，并且
 
-2. discarding data that would be written outside the
-   specified device-writeable buffers.
+2. 丢弃会写到指定设备可写缓冲区之外的数据。
 
-The device MUST support device-readable and device-writeable buffers
-longer than described in this specification, by
+设备**必须**支持比本规范描述更长的设备可读和设备可写缓冲区，方式为：
 
-1. ignoring any data in device-readable buffers outside
-   the expected length, and
+1. 忽略设备可读缓冲区中超出预期长度的任何数据，并且
 
-2. only writing the expected structure to the device-writeable
-   buffers, ignoring any extra buffers, and reporting the
-   actual length of data written, in bytes,
-   as buffer used length.
+2. 只向设备可写缓冲区写入预期的结构，忽略任何多余的缓冲区，并以字节为单位报告实际写入的数据长度，作为缓冲区已用长度。
 
-The device SHOULD initialize the device-writeable buffer
-up to the length of the structure described by this specification or
-the length of the buffer supplied by the driver (even if the buffer is
-all set to zero), whichever is shorter.
+设备**应当**按本规范描述的结构长度和驱动提供的缓冲区长度中较短者来初始化设备可写缓冲区（即使缓冲区全部置零）。
 
-The device MUST NOT fail a command solely because the buffers
-provided are shorter or longer than described in this
-specification.
+设备**不得**仅因提供的缓冲区比本规范描述的更短或更长而使命令失败。
 
-The device MUST initialize the device-writeable part of
-`struct virtio_admin_cmd` that is a multiple of 64 bit in
-size.
+设备**必须**初始化 `struct virtio_admin_cmd` 中大小为 64 位整数倍的设备可写部分。
 
-The device MUST initialize `status` and
-`status_qualifier` in `struct virtio_admin_cmd`.
+设备**必须**初始化 `struct virtio_admin_cmd` 中的 `status` 和 `status_qualifier`。
 
-The device MUST process commands on a given administration virtqueue
-in the order in which they are queued.
+设备**必须**按照命令入队的顺序处理给定管理 virtqueue 上的命令。
 
-If multiple administration virtqueues have been configured,
-device MAY process commands on distinct virtqueues with
-no order constraints.
+如果配置了多个管理 virtqueue，设备**可以**在不施加顺序约束的情况下处理不同 virtqueue 上的命令。
 
-If the device sets `status` to either VIRTIO_ADMIN_STATUS_EAGAIN
-or VIRTIO_ADMIN_STATUS_ENOMEM, then the command MUST NOT
-have any side effects, making it safe to retry.
+如果设备将 `status` 设置为 VIRTIO_ADMIN_STATUS_EAGAIN 或 VIRTIO_ADMIN_STATUS_ENOMEM，则该命令**不得**产生任何副作用，这样重试才是安全的。
 
 (drivernormative:basic-facilities-of-a-virtio-device-administration-virtqueues)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Group administration commands
+## 驱动要求：组管理命令
 
-The driver MAY supply device-readable or device-writeable parts
-of `struct virtio_admin_cmd` that are longer than described in
-this specification.
+驱动**可以**提供比本规范描述更长的 `struct virtio_admin_cmd` 设备可读或设备可写部分。
 
-The driver SHOULD supply device-readable part of
-`struct virtio_admin_cmd` that is at least as
-large as the structure described by this specification
-(even if the structure is all set to zero).
+驱动**应当**提供至少与本规范描述的结构一样大的 `struct virtio_admin_cmd` 设备可读部分（即使该结构全部置零）。
 
-The driver MUST supply both device-readable or device-writeable parts
-of `struct virtio_admin_cmd` that are a multiple of 64 bit
-in length.
+驱动**必须**提供长度均为 64 位整数倍的 `struct virtio_admin_cmd` 设备可读和设备可写两部分。
 
-The device MUST supply both device-readable or device-writeable parts
-of `struct virtio_admin_cmd` that are larger than zero in
-length. However, `command_specific_data` and
-`command_specific_result` MAY be zero in length, unless
-specified otherwise for the command.
+设备**必须**提供长度均大于零的 `struct virtio_admin_cmd` 设备可读和设备可写两部分。不过，除非某条命令另有规定，`command_specific_data` 和 `command_specific_result` 的长度**可以**为零。
 
-The driver MUST NOT assume that the device will initialize the whole
-device-writeable part of `struct virtio_admin_cmd` as described in the specification; instead,
-the driver MUST act as if the structure
-outside the part of the buffer used by the device
-is set to zero.
+::::{note}
+译注：本条位于驱动要求之下，原文却作 “The device MUST supply”，疑应为 driver（驱动），此处忠实保留。
+::::
 
-If multiple administration virtqueues have been configured,
-the driver MUST ensure ordering for commands
-placed on different administration virtqueues.
+驱动**不得**假定设备会按本规范的描述初始化 `struct virtio_admin_cmd` 的整个设备可写部分；相反，**必须**将该结构中超出设备已用缓冲区的那部分内容视为置零。
 
-The driver SHOULD retry a command that completed with
-`status` VIRTIO_ADMIN_STATUS_EAGAIN.
+如果配置了多个管理 virtqueue，驱动**必须**保证放在不同管理 virtqueue 上的命令之间的顺序。
+
+驱动**应当**重试那些完成时 `status` 为 VIRTIO_ADMIN_STATUS_EAGAIN 的命令。

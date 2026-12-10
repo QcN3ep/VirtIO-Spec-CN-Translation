@@ -3,17 +3,17 @@
 
 本标准 1.0 版（及更早版本）只支持分离式 virtqueue 格式。
 
-分离式 virtqueue 格式将 virtqueue 分成若干部分，每一部分只能由驱动或设备之一写入，而不能由双方同时写入。将缓冲区置为可用以及标记为已用时，需要更新多个部分和/或某一部分内的多个位置。
+分离式 virtqueue 格式将 virtqueue 分成若干部分，每一部分只能由驱动或设备中的一方写入，不能由双方同时写入。使缓冲区可用、把它标记为已用时，需要更新多个部分和/或同一部分内的多个位置。
 
 每个队列都有一个 16 位的队列大小参数，用于设定表项数量，并隐含队列的总大小。
 
 每个 virtqueue 由三部分组成：
 
-- 描述符表（Descriptor Table）——占据描述符区（Descriptor Area）
+- 描述符表（Descriptor Table）：占据描述符区域（Descriptor Area）
 
-- 可用环（Available Ring）——占据驱动区（Driver Area）
+- 可用环（Available Ring）：占据驱动区域（Driver Area）
 
-- 已用环（Used Ring）——占据设备区（Device Area）
+- 已用环（Used Ring）：占据设备区域（Device Area）
 
 每一部分在客户机内存中都是物理连续的，并且有不同的对齐要求。
 
@@ -40,7 +40,7 @@
 
 “大小”列给出 virtqueue 各部分的总字节数。
 
-Queue Size 对应 virtqueue 中缓冲区的最大数量[^fn1]，其值总是 2 的幂，最大为 32768。该值以总线特定的方式指定。
+Queue Size 对应 virtqueue 中缓冲区的最大数量[^fn1]，其值总是 2 的幂，最大为 32768。该值由具体总线规定。
 
 驱动想要向设备发送缓冲区时，会填写描述符表中的一个槽位（或将多个描述符链接起来），将描述符索引写入可用环，然后通知设备。设备处理完缓冲区后，将描述符索引写入已用环，并发送已用缓冲区通知。
 
@@ -54,9 +54,9 @@ Queue Size 对应 virtqueue 中缓冲区的最大数量[^fn1]，其值总是 2 �
 (sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout)=
 ## 传统接口：关于 virtqueue 布局的说明
 
-对于传统接口，virtqueue 布局还有若干额外的限制：
+传统接口对 virtqueue 布局还有若干额外限制：
 
-每个 virtqueue 占据两个或更多物理连续的页（通常定义为 4096 字节，但取决于传输方式；下文称为 Queue Align），并由三部分组成：
+每个 virtqueue 占据两个或更多物理连续的页（通常定义为 4096 字节，但取决于传输方式，下文称为 Queue Align），并由三部分组成：
 
 ::::{list-table}
 
@@ -65,7 +65,7 @@ Queue Size 对应 virtqueue 中缓冲区的最大数量[^fn1]，其值总是 2 �
   - 已用环
 ::::
 
-总线特定的 Queue Size 字段控制 virtqueue 的总字节数。使用传统接口时，过渡驱动**必须**从设备获取 Queue Size 字段，并**必须**按照以下公式为 virtqueue 分配总字节数（Queue Align 由 qalign 给出，Queue Size 由 qsz 给出）：
+由总线规定的 Queue Size 字段决定 virtqueue 的总字节数。使用传统接口时，过渡驱动**必须**从设备获取 Queue Size 字段，并**必须**按照以下公式为 virtqueue 分配总字节数（Queue Align 由 qalign 给出，Queue Size 由 qsz 给出）：
 
 ```c
 #define ALIGN(x) (((x) + qalign) & ~qalign)
@@ -97,14 +97,14 @@ struct virtq {
 (sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-endianness)=
 ## 传统接口：关于 virtqueue 字节序的说明
 
-注意，使用传统接口时，过渡设备和驱动**必须**使用客户机的本机字节序作为 virtqueue 中各字段的字节序。这与本标准为非传统接口规定的小端序相反。这里假定宿主机已经知晓客户机的字节序。
+注意，使用传统接口时，过渡设备和驱动**必须**让 virtqueue 中各字段采用客户机的本机字节序。这与本标准为非传统接口规定的小端序相反。这里假定宿主机已经知晓客户机的字节序。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing)=
 ## 消息分帧
 
-用描述符对消息进行分帧与缓冲区的内容无关。例如，一个网络发送缓冲区包含 12 字节的头部，后面跟着网络数据包。最简单的做法是将其放入描述符表：一个 12 字节的输出描述符后跟一个 1514 字节的输出描述符；但若头部与数据包相邻，也可以只用一个 1526 字节的输出描述符，甚至可以用三个或更多描述符（这种情况下可能损失效率）。
+用描述符为消息分帧，与缓冲区的内容无关。例如，一个网络发送缓冲区包含 12 字节的头部，后面跟着网络数据包。最简单的做法是将其放入描述符表：一个 12 字节的输出描述符后跟一个 1514 字节的输出描述符。但若头部与数据包相邻，也可以只用一个 1526 字节的输出描述符，甚至可以用三个或更多描述符（这种情况下可能损失效率）。
 
-注意，某些设备实现对描述符总大小设有较大但合理的限制（例如基于宿主机操作系统中的 IOV_MAX）。这在实践中并未造成问题：构造出大小不合理的描述符的驱动——例如把一个网络数据包拆成 1500 个单字节描述符——不会得到多少同情！
+注意，有些设备实现会对描述符总量设一个较大但合理的限制（例如受宿主机操作系统的 IOV_MAX 约束）。这在实践中没出过问题：正常驱动不会把描述符切得离谱，而真把一个网络数据包拆成 1500 个单字节描述符的驱动，出了问题也没人会同情。
 
 (devicenormative:basic-facilities-of-a-virtio-device-message-framing)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -132,9 +132,9 @@ struct virtq {
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table)=
 ## virtqueue 描述符表
 
-描述符表引用驱动提供给设备使用的缓冲区。`addr` 是物理地址，缓冲区可以通过 `next` 链接起来。每个描述符描述一个对设备只读（“设备可读”）或对设备只写（“设备可写”）的缓冲区，但一条描述符链可以同时包含设备可读和设备可写的缓冲区。
+描述符表指的是驱动供设备使用的缓冲区。`addr` 是物理地址，缓冲区可以通过 `next` 链接起来。每个描述符描述一个对设备只读（“设备可读”）或对设备只写（“设备可写”）的缓冲区，但一条描述符链可以同时包含设备可读和设备可写的缓冲区。
 
-提供给设备的内存，其实际内容取决于设备类型。最常见的做法是：数据以一段供设备读取的头部（包含小端序字段）开始，并以一段供设备写入的状态尾部结束。
+提供给设备的内存，实际内容取决于设备类型。最常见的做法是：数据以一段供设备读取的头部（包含小端序字段）开始，并以一段供设备写入的状态尾部结束。
 
 ```c
 struct virtq_desc {
@@ -156,7 +156,7 @@ struct virtq_desc {
 };
 ```
 
-表中描述符的数量由该 virtqueue 的队列大小定义：这也是描述符链可能的最大长度。
+表中描述符的数量由该 virtqueue 的队列大小定义：这个数量也是描述符链可能的最大长度。
 
 如果已协商 VIRTIO_F_IN_ORDER，驱动按环的顺序使用描述符：从表中偏移 0 开始，到表末尾时回绕。
 
@@ -169,21 +169,21 @@ struct virtq_desc {
 ```
 ### 设备要求：virtqueue 描述符表
 
-设备**不得**写入设备可读的缓冲区，且**不应当**读取设备可写的缓冲区（出于调试或诊断目的**可以**这样做）。设备**不得**写入任何描述符表表项。
+设备**不得**写入设备可读的缓冲区，且**不应当**读取设备可写的缓冲区（出于调试或诊断目的**可以**这样做）。设备**不得**写入任何描述符表项。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 ### 驱动要求：virtqueue 描述符表
 
-驱动**不得**添加总长度超过 2{sup}`32` 字节的描述符链；这意味着描述符链中禁止出现环路！
+驱动**不得**添加总长度超过 2{sup}`32` 字节的描述符链。这意味着描述符链中禁止出现环路！
 
 如果已协商 VIRTIO_F_IN_ORDER，驱动向设备提供表中偏移 `x` 处、`flags` 中设置了 VRING_DESC_F_NEXT 的描述符时，**必须**将表中最后一个描述符（即 `x = queue_size - 1` 处）的 `next` 设为 0，其余描述符的 `next` 设为 `x + 1`。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors)=
 ### 间接描述符
 
-某些设备通过并发派发大量大型请求而获益。VIRTIO_F_INDIRECT_DESC 特性支持这种做法（见 {ref}`sec:virtio-queue-h`）。为增加环的容量，驱动可以在内存任意位置存放一张间接描述符表，并在主 virtqueue 中插入一个描述符（其 `flags`&VIRTQ_DESC_F_INDIRECT 已置位），指向包含该间接描述符表的内存缓冲区；`addr` 和 `len` 分别表示间接表的地址和以字节为单位的长度。
+某些设备通过并发派发大量大尺寸请求而获益。VIRTIO_F_INDIRECT_DESC 特性支持这种做法（见 {ref}`sec:virtio-queue-h`）。为增加环的容量，驱动可以在内存任意位置存放一张间接描述符表，并在主 virtqueue 中插入一个描述符（其 `flags`&VIRTQ_DESC_F_INDIRECT 已置位），指向包含该间接描述符表的内存缓冲区。`addr` 和 `len` 分别是间接表的地址和长度（以字节为单位）。
 
 间接表的布局结构如下（`len` 是引用该表的描述符的长度，它是一个变量，因此这段代码无法编译）：
 
@@ -194,7 +194,7 @@ struct indirect_descriptor_table {
 };
 ```
 
-第一个间接描述符位于间接描述符表的起始处（索引 0），其余间接描述符通过 `next` 链接。没有有效 `next` 的间接描述符（`flags`&VIRTQ_DESC_F_NEXT 未置位）标志着描述符到此结束。单张间接描述符表可以同时包含设备可读和设备可写的描述符。
+第一个间接描述符位于间接描述符表的起始处（索引 0），其余间接描述符通过 `next` 链接。没有有效 `next` 的间接描述符（`flags`&VIRTQ_DESC_F_NEXT 未置位）表示描述符到此结束。单张间接描述符表可以同时包含设备可读和设备可写的描述符。
 
 如果已协商 VIRTIO_F_IN_ORDER，间接描述符按顺序使用连续索引：索引 0 之后是索引 1，再之后是索引 2，依此类推。
 
@@ -218,7 +218,7 @@ struct indirect_descriptor_table {
 
 设备**必须**忽略引用间接表的描述符中的只写标志（`flags`&VIRTQ_DESC_F_WRITE）。
 
-设备**必须**处理如下情况：零个或多个普通链接描述符之后跟着一个 `flags`&VIRTQ_DESC_F_INDIRECT 已置位的描述符。
+设备**必须**处理如下情况：零个或多个普通链式描述符之后跟着一个 `flags`&VIRTQ_DESC_F_INDIRECT 已置位的描述符。
 
 ::::{note}
 虽然不常见（大多数实现要么完全用非间接描述符构造链，要么只使用单个间接元素），但这种布局是有效的。
@@ -241,7 +241,7 @@ struct virtq_avail {
 
 驱动使用可用环向设备提供缓冲区：每个环表项指向一条描述符链的头部。它只由驱动写入、由设备读取。
 
-`idx` 字段指示驱动下一个要放入环中的描述符表项的位置（对队列大小取模），从 0 开始递增。
+`idx` 字段指示驱动将把下一个描述符表项放在环中的什么位置（对队列大小取模）。该值从 0 开始递增。
 
 ::::{note}
 传统的 {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>` 将该结构称为 vring_avail，将常量称为 VRING_AVAIL_F_NO_INTERRUPT，但布局和取值完全相同。
@@ -252,7 +252,7 @@ struct virtq_avail {
 ```
 ### 驱动要求：virtqueue 可用环
 
-驱动**不得**递减 virtqueue 上可用的 `idx`（即没有办法“撤回”已暴露的缓冲区）。
+驱动**不得**递减 virtqueue 上可用的 `idx`（也就是说，无法再收回已暴露的缓冲区）。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression)=
 ## 已用缓冲区通知抑制
@@ -276,7 +276,7 @@ struct virtq_avail {
 
 - 驱动**必须**将 `flags` 设为 0。
 
-- 驱动**可以**使用 `used_event` 告知设备：在设备将索引为 `used_event` 所指定值的表项写入已用环之前（等价地，在已用环中的 `idx` 达到 `used_event` + 1 之前），不需要发送通知。
+- 驱动**可以**使用 `used_event` 告知设备：在设备把索引值为 `used_event` 的表项写入已用环之前（等价地，在已用环中的 `idx` 达到 `used_event` + 1 之前），不需要发送通知。
 
 驱动**必须**处理来自设备的虚假通知。
 
@@ -337,7 +337,7 @@ struct virtq_used_elem {
 
 设备处理完缓冲区后，通过已用环将其返还：已用环只由设备写入、由驱动读取。
 
-环中的每个表项是一个二元组：`id` 指示描述该缓冲区的描述符链的头表项（对应客户机先前放入可用环的表项），`len` 是写入该缓冲区的总字节数。
+环中的每个表项是一个二元组：`id` 指示描述该缓冲区的描述符链的头部表项（对应客户机先前放入可用环的表项），`len` 是写入该缓冲区的总字节数。
 
 ::::{note}
 对于使用不可信缓冲区的驱动，`len` 尤其有用：如果驱动不知道设备究竟写入了多少数据，就必须事先将缓冲区清零，以确保不发生数据泄漏。
@@ -345,7 +345,7 @@ struct virtq_used_elem {
 例如，网络驱动可能把接收到的缓冲区直接交给非特权的用户态应用程序。如果网络设备没有覆盖该缓冲区中原有的字节，就可能把其他进程已释放内存的内容泄漏给该应用程序。
 ::::
 
-`idx` 字段指示设备下一个要放入环中的描述符表项的位置（对队列大小取模），从 0 开始递增。
+`idx` 字段指示设备将把下一个描述符表项放在环中的什么位置（对队列大小取模）。该值从 0 开始递增。
 
 ::::{note}
 传统的 {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>` 将这些结构称为 vring_used 和 vring_used_elem，将常量称为 VRING_USED_F_NO_NOTIFY，但布局和取值完全相同。
@@ -379,22 +379,22 @@ struct virtq_used_elem {
 驱动**不得**对设备可写缓冲区中前 `len` 字节之外的数据做出假设，并且**应当**忽略这些数据。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-in-order-use-of-descriptors)=
-## 描述符的按序使用
+## 按序使用描述符
 
-某些设备总是按照描述符置为可用的顺序使用它们。这些设备可以提供 VIRTIO_F_IN_ORDER 特性。如果协商成功，设备就可以利用这一点，仅写出一个已用环表项来向驱动通知一批缓冲区的使用情况，该表项的 `id` 对应描述该批中最后一个缓冲区的描述符链的头表项。
+某些设备总是按描述符变为可用的顺序使用它们。这些设备可以提供 VIRTIO_F_IN_ORDER 特性。如果协商了该特性，设备就可以利用这一点，仅写出一个已用环表项，就向驱动告知一批缓冲区已被使用，该表项的 `id` 对应描述该批中最后一个缓冲区的描述符链的头部表项。
 
-然后设备在环中向前跳过该批大小对应的位置，并相应地将已用 `idx` 增加该批的大小。
+设备随后按该批的大小在环中向前跳过这段距离，并把已用 `idx` 增加该批的大小。
 
-驱动需要查找已用 `id` 并计算批大小，才能推进到设备将写入下一个已用环表项的位置。
+驱动需要查找已用 `id` 并计算批大小，才能推进到设备下一次写入已用环表项的位置。
 
 这样，已用环表项的偏移将与该批中第一个可用环表项的偏移一致，下一批的已用环表项的偏移与下一批中第一个可用环表项的偏移一致，依此类推。
 
-被跳过的缓冲区（没有为其写入已用环表项）视为已被设备完全使用（读取或写入）。
+设备跳过的缓冲区（没有为它写入已用环表项），视为设备已完全使用（读取或写入）。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-notification-suppression)=
 ## 可用缓冲区通知抑制
 
-设备可以抑制可用缓冲区通知，方式与驱动抑制已用缓冲区通知类似，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 节。设备操作已用环中的 `flags` 或 `avail_event` 的方式，与驱动操作可用环中的 `flags` 或 `used_event` 的方式相同。
+设备可以抑制可用缓冲区通知，方式与驱动抑制已用缓冲区通知类似，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 节。设备使用已用环中 `flags` 或 `avail_event` 的方式，与驱动使用可用环中 `flags` 或 `used_event` 的方式相同。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-available-buffer-notification-suppression)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -438,14 +438,14 @@ struct virtq_used_elem {
 
 - 设备**必须**将 `flags` 设为 0。
 
-- 设备**可以**使用 `avail_event` 告知驱动：在驱动将索引为 `avail_event` 所指定值的表项写入可用环之前（等价地，在可用环中的 `idx` 达到 `avail_event` + 1 之前），不需要发送通知。
+- 设备**可以**使用 `avail_event` 告知驱动：在驱动把索引值为 `avail_event` 的表项写入可用环之前（等价地，在可用环中的 `idx` 达到 `avail_event` + 1 之前），不需要发送通知。
 
 设备**必须**处理来自驱动的虚假通知。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-helpers-for-operating-virtqueues)=
 ## 操作 virtqueue 的辅助代码
 
-Linux 内核源代码在 include/uapi/linux/virtio_ring.h 中包含上述定义以及更易于使用的辅助例程。IBM 和 Red Hat 已明确将其以（三条款）BSD 许可证授权，以便所有其他项目自由使用，其内容（略有改动）转载于 {ref}`sec:virtio-queue-h`。
+Linux 内核源代码在 include/uapi/linux/virtio_ring.h 中包含上述定义以及更易于使用的辅助例程。IBM 和 Red Hat 已明确将其以（三条款）BSD 许可证授权，供所有其他项目自由使用，其内容（略有改动）收录于 {ref}`sec:virtio-queue-h`。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-operation)=
 ## virtqueue 操作
@@ -453,7 +453,7 @@ Linux 内核源代码在 include/uapi/linux/virtio_ring.h 中包含上述定义�
 virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及处理来自设备的已用缓冲区。
 
 ::::{note}
-举例来说，最简单的 virtio 网络设备有两个 virtqueue：发送 virtqueue 和接收 virtqueue。驱动将发出的（设备可读）数据包加入发送 virtqueue，待设备使用后释放。类似地，驱动将收到的（设备可写）缓冲区加入接收 virtqueue，待设备使用后进行处理。
+举例来说，最简单的 virtio 网络设备有两个 virtqueue：发送 virtqueue 和接收 virtqueue。驱动将发出的（设备可读）数据包加入发送 virtqueue，待设备使用后释放。类似地，驱动将收到的（设备可写）缓冲区加入接收 virtqueue，待设备使用后处理。
 ::::
 
 下面更详细地给出使用分离式 virtqueue 格式时这两部分各自的要求。
@@ -464,7 +464,7 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 驱动按如下方式向设备的某个 virtqueue 提供缓冲区：
 
 1. (itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-buffers)=
-   驱动将缓冲区放入描述符表中的空闲描述符中，必要时进行链接（见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table>`）。
+   驱动将缓冲区放入描述符表中的空闲描述符中，必要时把多个描述符链接起来（见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table>`）。
 
 2. (itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-index)=
    驱动将描述符链头部的索引放入可用环的下一个环表项中。
@@ -475,13 +475,13 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 
 5. 可用的 `idx` 按加入可用环的描述符链头部数量递增。
 
-6. 驱动执行适当的内存屏障，以确保在检查通知抑制之前更新 `idx` 字段。
+6. 驱动执行适当的内存屏障，以确保先更新 `idx` 字段，再检查通知是否被抑制。
 
 7. 如果可用缓冲区通知未被抑制，驱动向设备发送可用缓冲区通知。
 
-注意，上述代码没有防范可用环缓冲区回绕的情况：由于环缓冲区与描述符表大小相同，这种情况不可能发生，因此步骤 (1) 会防止这种情形。
+注意，上述代码没有防范可用环回绕：环缓冲区与描述符表大小相同，因此回绕不可能发生，步骤 (1) 已经避免了这种情况。
 
-此外，最大队列大小为 32768（能用 16 位表示的最大 2 的幂），因此 16 位的 `idx` 值总能区分缓冲区满与空。
+此外，最大队列大小为 32768（能用 16 位表示的最大 2 的幂），因此 16 位的 `idx` 值总能区分缓冲区是满还是空。
 
 下面更详细地给出各个阶段的要求。
 
@@ -492,7 +492,7 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 
 对每个缓冲区元素 b：
 
-1. 获取下一个空闲的描述符表表项 d
+1. 获取下一个空闲的描述符表项 d
 
 2. 将 `d.addr` 设为 b 起始处的物理地址
 
@@ -511,7 +511,7 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-updating-the-available-ring)=
 ### 更新可用环
 
-描述符链头部就是上述算法中的第一个 d，即引用缓冲区第一部分的描述符表表项的索引。简单的驱动实现**可以**这样做（假定已进行适当的小端序双向转换）：
+描述符链头部就是上述算法中的第一个 d，即引用缓冲区第一部分的描述符表项的索引。简单的驱动实现**可以**这样做（假定已完成适当的小端序双向转换）：
 
 ```c
 avail->ring[avail->idx % qsz] = head;
@@ -532,7 +532,7 @@ avail->ring[(avail->idx + added++) % qsz] = head;
 avail->idx += added;
 ```
 
-一旦驱动更新了可用的 `idx`，描述符及其内容即告暴露。设备**可以**立即访问驱动创建的描述符链及其引用的内存。
+一旦驱动更新了可用的 `idx`，描述符及其内容就对设备可见了。设备**可以**立即访问驱动创建的描述符链及其引用的内存。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-updating-idx)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -544,7 +544,7 @@ avail->idx += added;
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-notifying-the-device)=
 ### 通知设备
 
-通知设备的实际方法是总线特定的，但通常开销较大。因此，如果设备不需要这些通知，它**可以**抑制此类通知，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-notification-suppression>` 节。
+通知设备的实际方法由具体总线决定，但通常开销较大。因此，如果设备不需要这些通知，它**可以**抑制此类通知，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-notification-suppression>` 节。
 
 驱动必须注意：先暴露新的 `idx` 值，再检查通知是否被抑制。
 
@@ -561,7 +561,7 @@ avail->idx += added;
 一旦设备使用了描述符所引用的缓冲区（对其读取或写入，或两者兼有，取决于 virtqueue 和设备的性质），就向驱动发送已用缓冲区通知，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 节。
 
 ::::{note}
-为获得最佳性能，驱动**可以**在处理已用环期间禁用已用缓冲区通知，但要小心在清空环与重新启用通知之间错过通知的问题。通常的处理方法是在重新启用通知后再次检查是否有更多已用缓冲区：
+为获得最佳性能，驱动**可以**在处理已用环期间禁用已用缓冲区通知，但要小心在清空环与重新启用通知之间错过通知的问题。通常的做法是在重新启用通知后再次检查是否有更多已用缓冲区：
 
 ```c
 virtq_disable_used_buffer_notifications(vq);

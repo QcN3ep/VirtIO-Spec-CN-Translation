@@ -1,12 +1,7 @@
 (sec:basic-facilities-of-a-virtio-device-device-parts)=
-# Device parts
+# 设备部件
 
-Device parts represent the device state, with parts for basic
-device facilities such as driver features, as well as transport specific
-and device type specific parts. In memory, each device part consists
-of a header `struct virtio_dev_part_hdr` followed by
-the device part data in `value`. The driver can get and set
-these device parts using administration commands.
+设备部件表示设备状态，其中既有驱动特性这类设备基本设施对应的部件，也有传输方式特定和设备类型特定的部件。在内存中，每个设备部件由头部 `struct virtio_dev_part_hdr` 与其后 `value` 字段中的设备部件数据组成。驱动可以通过管理命令获取和设置这些设备部件。
 
 ```c
 struct virtio_dev_part_hdr {
@@ -35,107 +30,74 @@ struct virtio_dev_part {
 };
 ```
 
-Each device part consists of a fixed size `hdr` followed by optional
-part data in field `value`. The device parts are divided into
-two categories and identified by `part_type`. The common device parts are
-independent of the device type and, are in the range `0x0000 - 0x01FF`. Common
-device parts are listed in
-{numref}`table:basic-facilities-of-a-virtio-device-device-parts-common-device-parts`
-The device parts in the range `0x0200 - 0x05FF` are specific to a device type
-such as a network or console device.
-The device part is identified by the `part_type` field as listed:
+每个设备部件由固定大小的 `hdr` 与随后 `value` 字段中的可选部件数据组成。设备部件分为两类，由 `part_type` 标识。通用设备部件与设备类型无关，取值范围为 `0x0000 - 0x01FF`。通用设备部件列于 {numref}`table:basic-facilities-of-a-virtio-device-device-parts-common-device-parts`。`0x0200 - 0x05FF` 范围内的设备部件则与具体设备类型相关，例如网络设备或控制台设备。各 `part_type` 取值的含义如下所列：
 
 0x0000 - 0x01FF
-: - common part - used to describe a part of the device that
-                           is independent of the device type
+: - 通用部件 - 用于描述设备中与设备类型无关的部分
 
 0x0200 - 0x05FF
-: - device type specific part - used to indicate parts
-                           that are device type specific
+: - 设备类型特定部件 - 用于表示设备类型特定的部分
 
 0x0600 - 0xFFFF
-: - reserved
+: - 保留
 
-Some device parts are optional, the device can function without them.
-For example, such parts can help improve performance, with the device working
-slower, yet still correctly, even without the parts. In another example,
-optional parts can be used for validation, with the device being able to deduce
-the part itself, the part being helpful to detect driver or user errors.
-Such device parts are marked optional by setting bit 0
-(VIRTIO_DEV_PART_F_OPTIONAL) in the `flags`.
+有些设备部件是可选的，设备没有它们也能正常工作。例如，这类部件可以提升性能：即使没有它们，设备也能正确工作，只是速度更慢。再如，可选部件可用于校验：设备本身能够推导出该部件的内容，而该部件有助于检测驱动或用户的错误。这类设备部件通过将 `flags` 的第 0 位（VIRTIO_DEV_PART_F_OPTIONAL）置位来标记为可选。
 
-`reserved` is reserved and set to zero.
+`reserved` 为保留字段，置零。
 
-`length` indicates the length of the `value` in bytes. The length
-of the device part depends on the device part itself and is described separately.
-The device part data is in `value` and is `part_type` specific.
+`length` 表示 `value` 的长度，以字节为单位。设备部件的长度取决于部件本身，并单独描述。设备部件数据位于 `value` 中，其格式由 `part_type` 决定。
 
-`selector` further specifies the part. It is only used for some
-`part_type` values.
+`selector` 进一步指定具体部件。它仅用于某些 `part_type` 取值。
 
-`selector.pci_common_cfg.offset` is the offset of the
-field in the {ref}`sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout`. It is valid only when the `part_type` is set to VIRTIO_DEV_PART_PCI_COMMON_CFG,
-otherwise it is reserved and set to 0.
+`selector.pci_common_cfg.offset` 是字段在 {ref}`sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout` 中的偏移。仅在 `part_type` 为 VIRTIO_DEV_PART_PCI_COMMON_CFG 时有效，否则为保留字段，置零。
 
-`selector.vq_index.index` is the index of the virtqueue. It is valid
-only when the `part_type` is VIRTIO_DEV_PART_VQ_CFG or
-VIRTIO_DEV_PART_VQ_NOTIFY_CFG.
+`selector.vq_index.index` 是 virtqueue 的索引。仅当 `part_type` 为 VIRTIO_DEV_PART_VQ_CFG 或 VIRTIO_DEV_PART_VQ_NOTIFY_CFG 时有效。
 
-`selector.device_type_raw` is applicable only when the `part_type`
-corresponds to a device-specific range. The format of
-`selector.device_type_raw` is device type specific.
+`selector.device_type_raw` 仅当 `part_type` 对应设备特定范围时适用。`selector.device_type_raw` 的格式因设备类型而异。
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts)=
-## Common device parts
+## 通用设备部件
 
-Common parts are independent of the device type.
-`part_type` and `value` for each part are documented as follows:
+通用部件与设备类型无关。各部件的 `part_type` 和 `value` 说明如下：
 
-::::{list-table} Common device parts
+::::{list-table} 通用设备部件
 :name: table:basic-facilities-of-a-virtio-device-device-parts-common-device-parts
 :header-rows: 1
 
-* - Type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 描述
 * - 0x100
   - VIRTIO_DEV_PART_DEV_FEATURES
-  - Device features, see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-dev-features>`
+  - 设备特性，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-dev-features>`
 * - 0x101
   - VIRTIO_DEV_PART_DRV_FEATURES
-  - Driver features, {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-drv-features>`
+  - 驱动特性，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-drv-features>`
 * - 0x102
   - VIRTIO_DEV_PART_PCI_COMMON_CFG
-  - PCI common configuration, see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-pci-common-cfg>`
+  - PCI 通用配置，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-pci-common-cfg>`
 * - 0x103
   - VIRTIO_DEV_PART_DEVICE_STATUS
-  - Device status, see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-device-status>`
+  - 设备状态，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-device-status>`
 * - 0x104
   - VIRTIO_DEV_PART_VQ_CFG
-  - Virtqueue configuration, see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-cfg>`
+  - Virtqueue 配置，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-cfg>`
 * - 0x105
   - VIRTIO_DEV_PART_VQ_NOTIFY_CFG
-  - Virtqueue notification configuration, see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-notify-cfg>`
+  - Virtqueue 通知配置，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-notify-cfg>`
 * - 0x106 - 0x2FF
-  - -
-  - Common device parts range reserved for future
+  - \-
+  - 为未来保留的通用设备部件范围
 ::::
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-dev-features)=
 ### VIRTIO_DEV_PART_DEV_FEATURES
 
-For VIRTIO_DEV_PART_DEV_FEATURES, `part_type` is set to 0x100.
-The VIRTIO_DEV_PART_DEV_FEATURES field indicates features offered by the device.
-`value` is in the format of `struct virtio_dev_part_features`.
-`feature_bits` is in the format listed in
-{numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits>`.
-`length` is the length of the `struct virtio_dev_part_features`.
+VIRTIO_DEV_PART_DEV_FEATURES 的 `part_type` 为 0x100。该字段表示设备提供的特性。`value` 采用 `struct virtio_dev_part_features` 的格式。`feature_bits` 采用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits>` 中所列的格式。`length` 是 `struct virtio_dev_part_features` 的长度。
 
-If the VIRTIO_DEV_PART_DEV_FEATURES device part is present, there is exactly
-one instance of it in the get or set commands.
+若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。
 
-The VIRTIO_DEV_PART_DEV_FEATURES part is optional for which
-the VIRTIO_DEV_PART_F_OPTIONAL (bit 0) `flags` is set.
+VIRTIO_DEV_PART_DEV_FEATURES 部件是可选的，其 `flags` 的第 0 位（VIRTIO_DEV_PART_F_OPTIONAL）已置位。
 
 ```c
 struct virtio_dev_part_features {
@@ -146,52 +108,38 @@ struct virtio_dev_part_features {
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-drv-features)=
 ### VIRTIO_DEV_PART_DRV_FEATURES
 
-For VIRTIO_DEV_PART_DRV_FEATURES, `part_type` is set to 0x101.
-The VIRTIO_DEV_PART_DRV_FEATURES field indicates features set by the driver.
-`value` is in the format of `struct virtio_dev_part_features`.
-`feature_bits` is in the format listed in
-{numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits>`.
-`length` is the length of the `struct virtio_dev_part_features`.
+VIRTIO_DEV_PART_DRV_FEATURES 的 `part_type` 为 0x101。该字段表示驱动设置的特性。`value` 采用 `struct virtio_dev_part_features` 的格式。`feature_bits` 采用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits>` 中所列的格式。`length` 是 `struct virtio_dev_part_features` 的长度。
 
-If the VIRTIO_DEV_PART_DEV_FEATURES device part present, there is exactly
-one instance of it in the get or set commands.
+若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。
+
+::::{note}
+译注：原文此处写作 VIRTIO_DEV_PART_DEV_FEATURES，与本小节部件 VIRTIO_DEV_PART_DRV_FEATURES 不符，疑为复制粘贴错误，此处忠实保留。
+::::
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-pci-common-cfg)=
 ### VIRTIO_DEV_PART_PCI_COMMON_CFG
 
-For VIRTIO_DEV_PART_PCI_COMMON_CFG, `part_type` is set to 0x102.
-VIRTIO_DEV_PART_PCI_COMMON_CFG refers to the common device configuration
-fields. `offset` refers to the
-byte offset of single field in the common configuration layout described in
-`struct virtio_pci_common_cfg`. `value` is in the format depending on
-the `offset`, for example when `cfg_offset = 18`, `value`
-is in the format of `num_queues`. `length` is the length of
-`value` in bytes of a single structure field whose offset is `offset`.
+VIRTIO_DEV_PART_PCI_COMMON_CFG 的 `part_type` 为 0x102。该部件指通用设备配置中的各字段。`offset` 是通用配置布局中单个字段的字节偏移，该布局由 `struct virtio_pci_common_cfg` 描述。`value` 的格式取决于 `offset`，例如 `cfg_offset = 18` 时，`value` 采用 `num_queues` 的格式。`length` 表示 `value` 的字节长度，该 `value` 对应偏移为 `offset` 的单个结构字段。
 
-One or multiple VIRTIO_DEV_PART_PCI_COMMON_CFG parts may exist in the
-get or set commands; each such part corresponds to a unique `offset`.
+获取或设置命令中可以存在一个或多个 VIRTIO_DEV_PART_PCI_COMMON_CFG 部件。每个这样的部件对应一个唯一的 `offset`。
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-device-status)=
 ### VIRTIO_DEV_PART_DEVICE_STATUS
 
-For VIRTIO_DEV_PART_DEVICE_STATUS, `part_type` is set to 0x103.
-The VIRTIO_DEV_PART_DEVICE_STATUS field indicates the device status as listed in
-{numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>`.
-`value` is in the format `device_status` of
-`struct virtio_pci_common_cfg`.
+VIRTIO_DEV_PART_DEVICE_STATUS 的 `part_type` 为 0x103。该字段表示设备状态，如 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>` 中所列。`value` 采用 `struct virtio_pci_common_cfg` 中 `device_status` 的格式。
 
-If the VIRTIO_DEV_PART_DEV_FEATURES device part is present, there is exactly
-one instance of it in the get or set commands.
+若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。
 
-There is exactly one part may exist in the get or set
-commands.
+::::{note}
+译注：原文此处写作 VIRTIO_DEV_PART_DEV_FEATURES，与本小节部件 VIRTIO_DEV_PART_DEVICE_STATUS 不符，疑为复制粘贴错误，此处忠实保留。
+::::
+
+该部件在获取或设置命令中只能出现一个。
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-cfg)=
 ### VIRTIO_DEV_PART_VQ_CFG
 
-For VIRTIO_DEV_PART_VQ_CFG, `part_type` is set to 0x104.
-`value` is in the format `struct virtio_dev_part_vq_cfg`.
-`length` is the length of `struct virtio_dev_part_vq_cfg`.
+VIRTIO_DEV_PART_VQ_CFG 的 `part_type` 为 0x104。`value` 采用 `struct virtio_dev_part_vq_cfg` 的格式。`length` 是 `struct virtio_dev_part_vq_cfg` 的长度。
 
 ```c
 struct virtio_dev_part_vq_cfg {
@@ -205,20 +153,14 @@ struct virtio_dev_part_vq_cfg {
 };
 ```
 
-`queue_size`, `vector`, `queue_desc`,
-`queue_driver` and `queue_device` correspond to the
-fields of `struct virtio_pci_common_cfg` when used for PCI transport.
+用于 PCI 传输方式时，`queue_size`、`vector`、`queue_desc`、`queue_driver` 和 `queue_device` 对应于 `struct virtio_pci_common_cfg` 中的各字段。
 
-One or multiple instances of the device part VIRTIO_DEV_PART_VQ_CFG may exist in
-the get and set commands. Each such device part corresponds to a unique virtqueue identified
-by the `vq_index.index`.
+获取和设置命令中可以存在一个或多个 VIRTIO_DEV_PART_VQ_CFG 设备部件实例。每个这样的设备部件对应一个由 `vq_index.index` 标识的唯一 virtqueue。
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-notify-cfg)=
 ### VIRTIO_DEV_PART_VQ_NOTIFY_CFG
 
-For VIRTIO_DEV_PART_VQ_NOTIFY_CFG, `part_type` is set to 0x105.
-`value` is in the format `struct virtio_dev_part_vq_notify_data`.
-`length` is the length of `struct virtio_dev_part_vq_notify_data`.
+VIRTIO_DEV_PART_VQ_NOTIFY_CFG 的 `part_type` 为 0x105。`value` 采用 `struct virtio_dev_part_vq_notify_data` 的格式。`length` 是 `struct virtio_dev_part_vq_notify_data` 的长度。
 
 ```c
 struct virtio_dev_part_vq_notify_data {
@@ -228,20 +170,12 @@ struct virtio_dev_part_vq_notify_data {
 };
 ```
 
-`queue_notify_off` and `queue_notif_config_data` corresponds to the
-fields in `struct virtio_pci_common_cfg` described in the
-{ref}`sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout`.
+`queue_notify_off` 和 `queue_notif_config_data` 分别对应 {ref}`sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout` 中描述的 `struct virtio_pci_common_cfg` 的字段。
 
-One or multiple instance of the device part VIRTIO_DEV_PART_VQ_NOTIFY_CFG may exist
-in the get and set commands, each such device part corresponds to a unique
-virtqueue identified by the `vq_index.index`.
+获取和设置命令中可以存在一个或多个 VIRTIO_DEV_PART_VQ_NOTIFY_CFG 设备部件实例。每个这样的设备部件对应一个由 `vq_index.index` 标识的唯一 virtqueue。
 
-`reserved` is reserved and set to 0.
+`reserved` 为保留字段，置零。
 
-## Assumptions
+## 前提假设
 
-For the SR-IOV group type, some hypervisors do not allow the driver to access
-the PCI configuration space and the MSI-X Table space directly. Such hypervisors
-query and save these fields without the need for this device parts.
-Therefore, this version of the specification does not have it in the device parts. A future
-extension of the device part may further include them as new device part.
+对于 SR-IOV 组类型，某些虚拟机监控器不允许驱动直接访问 PCI 配置空间和 MSI-X 表空间。这类虚拟机监控器不借助这些设备部件，就能查询并保存这些字段，因此本版本规范的设备部件不包含它们。未来的设备部件扩展可能会将它们作为新的设备部件纳入。

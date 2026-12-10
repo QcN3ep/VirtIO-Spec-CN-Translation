@@ -1,9 +1,9 @@
 (sec:basic-facilities-of-a-virtio-device-device-reset)=
 # 设备复位
 
-驱动可能在多种时机想要发起设备复位；特别地，在设备初始化和设备清理期间必须执行复位。
+驱动可能因为各种原因需要复位设备，尤其是在设备初始化和设备清理期间，复位是必须的。
 
-驱动发起复位所用的机制是传输方式特定的。
+驱动发起复位的机制由传输方式决定。
 
 (devicenormative:basic-facilities-of-a-virtio-device-device-reset)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -12,7 +12,7 @@
 
 设备在收到复位后**必须**将 `device status` 重新初始化为 0。
 
-设备将 `device status` 重新初始化为 0 以指示复位完成后，在驱动重新初始化设备之前，**不得**发送通知或与队列交互。
+设备把 `device status` 重新初始化为 0，表示复位已经完成；此后在驱动重新初始化设备之前，**不得**发送通知，也不得与队列交互。
 
 (drivernormative:basic-facilities-of-a-virtio-device-device-reset)=
 ```{rst-class} virtio-normative virtio-driver-normative

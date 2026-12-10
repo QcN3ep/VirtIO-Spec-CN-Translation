@@ -1,46 +1,26 @@
 (sec:basic-facilities-of-a-virtio-device-shared-memory-regions)=
-# Shared Memory Regions
+# 共享内存区域
 
-Shared memory regions are an additional facility
-available to devices that need a region of memory that's
-continuously shared between the device and the driver, rather
-than passed between them in the way virtqueue elements are.
+有些设备需要一块设备与驱动长期共享的内存，而不是像 virtqueue 元素那样在两者之间来回传递。共享内存区域就是为这类设备提供的附加设施。
 
-Example uses include shared caches and version pools for versioned
-data structures.
+典型用途包括共享缓存，以及带版本数据结构的版本池。
 
-The memory region is allocated by the device and presented to the
-driver.  Where the device is implemented in software on a host,
-this arrangement allows the memory region to be allocated by
-a library on the host, which the device may not have full control
-over.
+内存区域由设备分配并呈现给驱动。若设备由宿主机上的软件实现，这种安排下，内存区域可以由宿主机上的某个库来分配，而设备对该库可能没有完全的控制权。
 
-A device may have multiple shared memory regions associated with
-it.  Each region has a `shmid` to identify it, the meaning
-of which is device-specific.
+一个设备可以关联多个共享内存区域。每个区域都有一个 `shmid` 用于标识，其含义由具体设备决定。
 
-Enumeration and location of shared memory regions is performed
-in a transport-specific way.
+共享内存区域的枚举与定位由具体传输方式决定。
 
-Memory consistency rules vary depending on the region and the
-device and they will be specified as required by each device.
+内存一致性规则因区域和设备而异，由各设备按需规定。
 
 (sec:basic-facilities-of-a-virtio-device-shared-memory-regions-addressing-within-regions)=
-## Addressing within regions
+## 区域内的寻址
 
-References into shared memory regions are represented as offsets from
-the beginning of the region instead of absolute memory addresses.
-Offsets are used both for references between structures stored
-within shared memory and for requests placed in virtqueues that
-refer to shared memory.
-The `shmid` may be explicit or may be inferred from the
-context of the reference.
+对共享内存区域的引用表示为相对于区域起始处的偏移，而不是绝对内存地址。偏移既用于共享内存中各个结构之间的相互引用，也用于 virtqueue 中那些指向共享内存的请求。`shmid` 可以显式给出，也可以从引用的上下文中推断。
 
 (devicenormative:basic-facilities-of-a-virtio-device-shared-memory-regions)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Shared Memory Regions
+## 设备要求：共享内存区域
 
-Shared memory regions MUST NOT expose shared memory regions which
-are used to control the operation of the device, nor to stream
-data.
+共享内存区域**不得**暴露那些用于控制设备运行或传输数据的内存区域。

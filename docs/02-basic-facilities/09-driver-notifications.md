@@ -1,48 +1,23 @@
 (sec:basic-facilities-of-a-virtio-device-driver-notifications)=
-# Driver Notifications
+# 驱动通知
 
-The driver is sometimes required to send an available buffer
-notification to the device.
+驱动有时需要向设备发送可用缓冲区通知。
 
-When VIRTIO_F_NOTIFICATION_DATA has not been negotiated,
-this notification contains either a virtqueue index if
-VIRTIO_F_NOTIF_CONFIG_DATA is not negotiated or device supplied virtqueue
-notification config data if VIRTIO_F_NOTIF_CONFIG_DATA is negotiated.
+若未协商 VIRTIO_F_NOTIFICATION_DATA，通知包含的内容取决于 VIRTIO_F_NOTIF_CONFIG_DATA：若未协商 VIRTIO_F_NOTIF_CONFIG_DATA，则为 virtqueue 索引；否则为设备提供的 virtqueue 通知配置数据。
 
-The notification method and supplying any such virtqueue notification config data
-is transport specific.
+通知方法以及此类 virtqueue 通知配置数据的提供方式由具体传输方式决定。
 
-However, some devices benefit from the ability to find out the
-amount of available data in the queue without accessing the virtqueue in memory:
-for efficiency or as a debugging aid.
+不过，有些设备若能不访问内存中的 virtqueue 就得知队列中有多少可用数据，便可从中获益：既能提高效率，也能辅助调试。
 
-To help with these optimizations, when VIRTIO_F_NOTIFICATION_DATA
-has been negotiated, driver notifications to the device include
-the following information:
+为支持这些优化，若已协商 VIRTIO_F_NOTIFICATION_DATA，驱动发给设备的通知包含以下信息：
 
-vq_index or vq_notif_config_data
-: Either virtqueue index or device
-        supplied queue notification config data corresponding to a virtqueue.
+vq_index 或 vq_notif_config_data
+: virtqueue 索引，或设备提供的、与某个 virtqueue 对应的队列通知配置数据。
 
 next_off
-: Offset
-        within the ring where the next available ring entry
-        will be written.
-        When VIRTIO_F_RING_PACKED has not been negotiated this refers to the
-        15 least significant bits of the available index.
-        When VIRTIO_F_RING_PACKED has been negotiated this refers to the offset
-        (in units of descriptor entries)
-        within the descriptor ring where the next available
-        descriptor will be written.
+: 环内偏移，即下一个可用环表项将要写入的位置。若未协商 VIRTIO_F_RING_PACKED，它指可用索引的低 15 位；若已协商 VIRTIO_F_RING_PACKED，则指描述符环内即将写入下一个可用描述符的偏移（以描述符表项为单位）。
 
 next_wrap
-: Wrap Counter.
-        With VIRTIO_F_RING_PACKED this is the wrap counter
-        referring to the next available descriptor.
-        Without VIRTIO_F_RING_PACKED this is the most significant bit
-        (bit 15) of the available index.
+: 回绕计数器。若已协商 VIRTIO_F_RING_PACKED，指下一个可用描述符对应的回绕计数器；若未协商 VIRTIO_F_RING_PACKED，则指可用索引的最高位（第 15 位）。
 
-Note that the driver can send multiple notifications even without
-making any more buffers available. When VIRTIO_F_NOTIFICATION_DATA
-has been negotiated, these notifications would then have
-identical `next_off` and `next_wrap` values.
+即使没有再提供任何缓冲区，驱动也可以发送多次通知。若已协商 VIRTIO_F_NOTIFICATION_DATA，这些通知的 `next_off` 和 `next_wrap` 值相同。
