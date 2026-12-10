@@ -1,131 +1,72 @@
 (sec:basic-facilities-of-a-virtio-device-feature-bits)=
-# Feature Bits
+# 特性位
 
-Each virtio device offers all the features it understands.  During
-device initialization, the driver reads this and tells the device the
-subset that it accepts.  The only way to renegotiate is to reset
-the device.
+每个 virtio 设备都会提供其理解的所有特性。设备初始化时，驱动读取这些特性，并告知设备它所接受的子集。重新协商的唯一方法是复位设备。
 
-This allows for forwards and backwards compatibility: if the device is
-enhanced with a new feature bit, older drivers will not write that
-feature bit back to the device.  Similarly, if a driver is enhanced with a feature
-that the device doesn't support, it see the new feature is not offered.
+这带来了向前和向后的兼容性：如果设备增加了一个新的特性位，旧驱动不会将该特性位写回给设备。类似地，如果驱动增加了设备不支持的特性，它会发现设备并未提供该新特性。
 
-Feature bits are allocated as follows:
+特性位分配如下：
 
-0 to 23, 41, 42 and 50 to 127
-: Feature bits for the specific device type
+0 到 23、41、42 以及 50 到 127
+: 特定设备类型的特性位
 
-24 to 40, and 43
-: Feature bits reserved for extensions to the queue and
-    feature negotiation mechanisms, see {numref}`{number} <sec:reserved-feature-bits>`
+24 到 40 以及 43
+: 为队列和特性协商机制的扩展保留的特性位，参见 {numref}`{number} <sec:reserved-feature-bits>`
 
-44 to 49, and 128 and above
-: Feature bits reserved for future extensions.
+44 到 49 以及 128 及以上
+: 为未来扩展保留的特性位。
 
 ::::{note}
-For example, feature bit 0 for a network device (i.e.
-Device ID 1) indicates that the device supports checksumming of
-packets.
+例如，网络设备（即 Device ID 1）的特性位 0 表示该设备支持数据包校验和。
 ::::
 
-In particular, new fields in the device configuration space are
-indicated by offering a new feature bit.
+特别地，设备通过提供新的特性位，来指示设备配置空间中新增的字段。
 
-To keep the feature negotiation mechanism extensible, it is
-important that devices do not offer any feature bits that
-they would not be able to handle if the driver accepted them
-(even though drivers are not supposed to accept any unspecified,
-reserved, or unsupported features even if offered, according to
-the specification.) Likewise, it is important that drivers do
-not accept feature bits they do not know how to handle (even
-though devices are not supposed to offer any unspecified,
-reserved, or unsupported features in the first place,
-according to the specification.) The preferred
-way for handling reserved and unexpected features is that the
-driver ignores them.
+为了保持特性协商机制的可扩展性，很重要的一点是：设备不要提供自己在驱动接受后无法处理的特性位（尽管按照规范，即使设备提供了未规定的、保留的或不支持的特性，驱动本就不应接受）。同样，驱动不要接受自己不知道如何处理的特性位，这一点也很重要（尽管按照规范，设备本就不应提供未规定的、保留的或不支持的特性）。处理保留和意外特性的首选方式，是驱动忽略它们。
 
-In particular, this is
-especially important for features limited to specific transports,
-as enabling these for more transports in future versions of the
-specification is highly likely to require changing the behaviour
-from drivers and devices.  Drivers and devices supporting
-multiple transports need to carefully maintain per-transport
-lists of allowed features.
+这一点对于仅限于特定传输方式的特性尤为重要，因为本规范的未来版本若将这些特性扩展到更多传输方式，极有可能需要改变驱动和设备的行为。支持多种传输方式的驱动和设备，需要仔细维护按传输方式划分的允许特性列表。
 
 (drivernormative:basic-facilities-of-a-virtio-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Feature Bits
+## 驱动要求：特性位
 
-The driver MUST NOT accept a feature which the device did not offer,
-and MUST NOT accept a feature which requires another feature which was
-not accepted.
+驱动**不得**接受设备未提供的特性，也**不得**接受依赖于其他未接受特性的特性。
 
-The driver MUST validate the feature bits offered by the device.
-The driver MUST ignore and MUST NOT accept any feature bit that is
+驱动**必须**验证设备提供的特性位，对具有以下情况的任何特性位，**必须**忽略且**不得**接受：
 
-- not described in this specification,
+- 本规范未描述的，
 
-- marked as reserved,
+- 标记为保留的，
 
-- not supported for the specific transport,
+- 特定传输方式不支持的，
 
-- not defined for the device type.
+- 该设备类型未定义的。
 
-The driver SHOULD go into backwards compatibility mode
-if the device does not offer a feature it understands, otherwise MUST
-set the FAILED `device status` bit and cease initialization.
+如果设备未提供驱动理解的某个特性，驱动**应当**进入向后兼容模式，否则**必须**设置 FAILED `device status` 位并停止初始化。
 
-By contrast, the driver MUST NOT fail solely because a feature
-it does not understand has been offered by the device.
+相反，驱动**不得**仅仅因为设备提供了自己不理解的某个特性而失败。
 
 (devicenormative:basic-facilities-of-a-virtio-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Feature Bits
+## 设备要求：特性位
 
-The device MUST NOT offer a feature which requires another feature
-which was not offered.  The device SHOULD accept any valid subset
-of features the driver accepts, otherwise it MUST fail to set the
-FEATURES_OK `device status` bit when the driver writes it.
+设备**不得**提供依赖于其他未提供特性的特性。设备**应当**接受驱动所接受特性的任何有效子集，否则在驱动写入 FEATURES_OK `device status` 位时，**必须**拒绝设置该位。
 
-The device MUST NOT offer feature bits corresponding to features
-it would not support if accepted by the driver (even if the
-driver is prohibited from accepting the feature bits by the
-specification); for the sake of clarity, this refers to feature
-bits not described in this specification, reserved feature bits
-and feature bits reserved or not supported for the specific
-transport or the specific device type, but this does not preclude
-devices written to a future version of this specification from
-offering such feature bits should such a specification have a
-provision for devices to support the corresponding features.
+设备**不得**提供如下特性位：一旦驱动接受，设备将无法支持对应特性（即使规范禁止驱动接受这些特性位）；为清晰起见，这指的是本规范未描述的特性位、保留的特性位，以及为特定传输方式或特定设备类型保留或不支持的特性位，但这并不排除按本规范未来版本编写的设备提供此类特性位，只要该版本的规范规定设备支持相应的特性。
 
-If a device has successfully negotiated a set of features
-at least once (by accepting the FEATURES_OK `device status` bit during device initialization), then it SHOULD
-NOT fail re-negotiation of the same set of features after
-a device or system reset.  Failure to do so would interfere
-with resuming from suspend and error recovery.
+如果设备曾至少一次成功协商一组特性（在设备初始化期间接受 FEATURES_OK `device status` 位），那么在设备或系统复位后，**不应当**拒绝对同一组特性的重新协商。否则会干扰从挂起状态恢复以及错误恢复。
 
 (sec:basic-facilities-of-a-virtio-device-feature-bits-legacy-interface-a-note-on-feature-bits)=
-## Legacy Interface: A Note on Feature Bits
+## 传统接口：关于特性位的说明
 
-Transitional Drivers MUST detect Legacy Devices by detecting that
-the feature bit VIRTIO_F_VERSION_1 is not offered.
-Transitional devices MUST detect Legacy drivers by detecting that
-VIRTIO_F_VERSION_1 has not been acknowledged by the driver.
+过渡驱动**必须**通过检测特性位 VIRTIO_F_VERSION_1 未被提供来识别传统设备。过渡设备**必须**通过检测驱动未确认 VIRTIO_F_VERSION_1 来识别传统驱动。
 
-In this case device is used through the legacy interface.
+此时通过传统接口使用设备。
 
-Legacy interface support is OPTIONAL.
-Thus, both transitional and non-transitional devices and
-drivers are compliant with this specification.
+对传统接口的支持是**可选**的。因此，过渡与非过渡的设备和驱动都符合本规范。
 
-Requirements pertaining to transitional devices and drivers
-is contained in sections named 'Legacy Interface' like this one.
+关于过渡设备和驱动的要求包含在像本节这样名为“传统接口”的章节中。
 
-When device is used through the legacy interface, transitional
-devices and transitional drivers MUST operate according to the
-requirements documented within these legacy interface sections.
-Specification text within these sections generally does not apply
-to non-transitional devices.
+设备通过传统接口使用时，过渡设备和过渡驱动**必须**按照这些传统接口章节中记载的要求运行。这些章节中的规范文本通常不适用于非过渡设备。
