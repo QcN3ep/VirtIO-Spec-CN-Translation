@@ -27,7 +27,7 @@
 | 封面与声明 | Title Page, Abstract, Status & Notices | ✅已翻译 |
 | 第 1 章 | Introduction | ✅已翻译 |
 | 第 2 章 | Basic Facilities of a Virtio Device | 🚧 翻译中 |
-| 第 3 章 | General Initialization And Device Operation | ⏳ 待翻译 |
+| 第 3 章 | General Initialization And Device Operation | ✅已翻译 |
 | 第 4 章 | Virtio Transport Options | ⏳ 待翻译 |
 | 第 5 章 | Device Types | ⏳ 待翻译 |
 | 第 6 章 | Reserved Feature Bits | ⏳ 待翻译 |
@@ -40,4 +40,5 @@
 
 * Shirong Qu
 * Haoxiang Lin
+* Xinwang Zhou (@Zxwxainsheng)
 
