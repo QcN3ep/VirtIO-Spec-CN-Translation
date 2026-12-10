@@ -1,102 +1,71 @@
 (sec:basic-facilities-of-a-virtio-device-split-virtqueues)=
-# Split Virtqueues
+# 分离式 virtqueue
 
-The split virtqueue format was the only format supported
-by the version 1.0 (and earlier) of this standard.
+本标准 1.0 版（及更早版本）只支持分离式 virtqueue 格式。
 
-The split virtqueue format separates the virtqueue into several
-parts, where each part is write-able by either the driver or the
-device, but not both. Multiple parts and/or locations within
-a part need to be updated when making a buffer
-available and when marking it as used.
+分离式 virtqueue 格式将 virtqueue 分成若干部分，每一部分只能由驱动或设备之一写入，而不能由双方同时写入。将缓冲区置为可用以及标记为已用时，需要更新多个部分和/或某一部分内的多个位置。
 
-Each queue has a 16-bit queue size
-parameter, which sets the number of entries and implies the total size
-of the queue.
+每个队列都有一个 16 位的队列大小参数，用于设定表项数量，并隐含队列的总大小。
 
-Each virtqueue consists of three parts:
+每个 virtqueue 由三部分组成：
 
-- Descriptor Table - occupies the Descriptor Area
+- 描述符表（Descriptor Table）——占据描述符区（Descriptor Area）
 
-- Available Ring - occupies the Driver Area
+- 可用环（Available Ring）——占据驱动区（Driver Area）
 
-- Used Ring - occupies the Device Area
+- 已用环（Used Ring）——占据设备区（Device Area）
 
-where each part is physically-contiguous in guest memory,
-and has different alignment requirements.
+每一部分在客户机内存中都是物理连续的，并且有不同的对齐要求。
 
-The memory alignment and size requirements, in bytes, of each part of the
-virtqueue are summarized in the following table:
+下表汇总了 virtqueue 各部分的内存对齐与大小要求（以字节为单位）：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Virtqueue Part
-  - Alignment
-  - Size
-* - Descriptor Table
+* - virtqueue 组成部分
+  - 对齐
+  - 大小
+* - 描述符表
   - 16
   - 16 *(Queue Size)
-* - Available Ring
+* - 可用环
   - 2
   - 6 + 2 *(Queue Size)
-* - Used Ring
+* - 已用环
   - 4
   - 6 + 8 *(Queue Size)
 ::::
 
-The Alignment column gives the minimum alignment for each part
-of the virtqueue.
+“对齐”列给出 virtqueue 各部分的最小对齐值。
 
-The Size column gives the total number of bytes for each
-part of the virtqueue.
+“大小”列给出 virtqueue 各部分的总字节数。
 
-Queue Size corresponds to the maximum number of buffers in the
-virtqueue[^fn1].  Queue Size value is always a
-power of 2.  The maximum Queue Size value is 32768.  This value
-is specified in a bus-specific way.
+Queue Size 对应 virtqueue 中缓冲区的最大数量[^fn1]，其值总是 2 的幂，最大为 32768。该值以总线特定的方式指定。
 
-When the driver wants to send a buffer to the device, it fills in
-a slot in the descriptor table (or chains several together), and
-writes the descriptor index into the available ring.  It then
-notifies the device. When the device has finished a buffer, it
-writes the descriptor index into the used ring, and sends a
-used buffer notification.
+驱动想要向设备发送缓冲区时，会填写描述符表中的一个槽位（或将多个描述符链接起来），将描述符索引写入可用环，然后通知设备。设备处理完缓冲区后，将描述符索引写入已用环，并发送已用缓冲区通知。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Virtqueues
+## 驱动要求：Virtqueue
 
-The driver MUST ensure that the physical address of the first byte
-of each virtqueue part is a multiple of the specified alignment value
-in the above table.
+驱动**必须**确保每个 virtqueue 部分首字节的物理地址是上表中指定对齐值的整数倍。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout)=
-## Legacy Interfaces: A Note on Virtqueue Layout
+## 传统接口：关于 virtqueue 布局的说明
 
-For Legacy Interfaces, several additional
-restrictions are placed on the virtqueue layout:
+对于传统接口，virtqueue 布局还有若干额外的限制：
 
-Each virtqueue occupies two or more physically-contiguous pages
-(usually defined as 4096 bytes, but depending on the transport;
-henceforth referred to as Queue Align)
-and consists of three parts:
+每个 virtqueue 占据两个或更多物理连续的页（通常定义为 4096 字节，但取决于传输方式；下文称为 Queue Align），并由三部分组成：
 
 ::::{list-table}
 
-* - Descriptor Table
-  - Available Ring (... padding...)
-  - Used Ring
+* - 描述符表
+  - 可用环（……填充……）
+  - 已用环
 ::::
 
-The bus-specific Queue Size field controls the total number of bytes
-for the virtqueue.
-When using the legacy interface, the transitional
-driver MUST retrieve the Queue Size field from the device
-and MUST allocate the total number of bytes for the virtqueue
-according to the following formula (Queue Align given in qalign and
-Queue Size given in qsz):
+总线特定的 Queue Size 字段控制 virtqueue 的总字节数。使用传统接口时，过渡驱动**必须**从设备获取 Queue Size 字段，并**必须**按照以下公式为 virtqueue 分配总字节数（Queue Align 由 qalign 给出，Queue Size 由 qsz 给出）：
 
 ```c
 #define ALIGN(x) (((x) + qalign) & ~qalign)
@@ -107,10 +76,7 @@ static inline unsigned virtq_size(unsigned int qsz)
 }
 ```
 
-This wastes some space with padding.
-When using the legacy interface, both transitional
-devices and drivers MUST use the following virtqueue layout
-structure to locate elements of the virtqueue:
+这会因填充而浪费一些空间。使用传统接口时，过渡设备和驱动都**必须**使用以下 virtqueue 布局结构来定位 virtqueue 的各元素：
 
 ```c
 struct virtq {
@@ -129,82 +95,46 @@ struct virtq {
 ```
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-endianness)=
-## Legacy Interfaces: A Note on Virtqueue Endianness
+## 传统接口：关于 virtqueue 字节序的说明
 
-Note that when using the legacy interface, transitional
-devices and drivers MUST use the native
-endian of the guest as the endian of fields and in the virtqueue.
-This is opposed to little-endian for non-legacy interface as
-specified by this standard.
-It is assumed that the host is already aware of the guest endian.
+注意，使用传统接口时，过渡设备和驱动**必须**使用客户机的本机字节序作为 virtqueue 中各字段的字节序。这与本标准为非传统接口规定的小端序相反。这里假定宿主机已经知晓客户机的字节序。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing)=
-## Message Framing
+## 消息分帧
 
-The framing of messages with descriptors is
-independent of the contents of the buffers. For example, a network
-transmit buffer consists of a 12 byte header followed by the network
-packet. This could be most simply placed in the descriptor table as a
-12 byte output descriptor followed by a 1514 byte output descriptor,
-but it could also consist of a single 1526 byte output descriptor in
-the case where the header and packet are adjacent, or even three or
-more descriptors (possibly with loss of efficiency in that case).
+用描述符对消息进行分帧与缓冲区的内容无关。例如，一个网络发送缓冲区包含 12 字节的头部，后面跟着网络数据包。最简单的做法是将其放入描述符表：一个 12 字节的输出描述符后跟一个 1514 字节的输出描述符；但若头部与数据包相邻，也可以只用一个 1526 字节的输出描述符，甚至可以用三个或更多描述符（这种情况下可能损失效率）。
 
-Note that, some device implementations have large-but-reasonable
-restrictions on total descriptor size (such as based on IOV_MAX in the
-host OS). This has not been a problem in practice: little sympathy
-will be given to drivers which create unreasonably-sized descriptors
-such as by dividing a network packet into 1500 single-byte
-descriptors!
+注意，某些设备实现对描述符总大小设有较大但合理的限制（例如基于宿主机操作系统中的 IOV_MAX）。这在实践中并未造成问题：构造出大小不合理的描述符的驱动——例如把一个网络数据包拆成 1500 个单字节描述符——不会得到多少同情！
 
 (devicenormative:basic-facilities-of-a-virtio-device-message-framing)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Message Framing
+### 设备要求：消息分帧
 
-The device MUST NOT make assumptions about the particular arrangement
-of descriptors.  The device MAY have a reasonable limit of descriptors
-it will allow in a chain.
+设备**不得**对描述符的具体排列方式做出假设。设备**可以**对一条链中允许的描述符数量设置合理的上限。
 
 (drivernormative:basic-facilities-of-a-virtio-device-message-framing)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Message Framing
+### 驱动要求：消息分帧
 
-The driver MUST place any device-writable descriptor elements after
-any device-readable descriptor elements.
+驱动**必须**将所有设备可写的描述符元素放在所有设备可读的描述符元素之后。
 
-The driver SHOULD NOT use an excessive number of descriptors to
-describe a buffer.
+驱动**不应当**使用过多的描述符来描述一个缓冲区。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing-legacy-interface-message-framing)=
-### Legacy Interface: Message Framing
+### 传统接口：消息分帧
 
-Regrettably, initial driver implementations used simple layouts, and
-devices came to rely on it, despite this specification wording.  In
-addition, the specification for virtio_blk SCSI commands required
-intuiting field lengths from frame boundaries (see
- {numref}`{number} {name} <sec:device-types-block-device-device-operation-legacy-interface-device-operation>`)
+遗憾的是，尽管本规范有上述表述，最初的驱动实现还是使用了简单的布局，设备也逐渐依赖了这种布局。此外，virtio_blk SCSI 命令的规范要求从帧边界推断字段长度（见 {numref}`{number} {name} <sec:device-types-block-device-device-operation-legacy-interface-device-operation>`）
 
-Thus when using the legacy interface, the VIRTIO_F_ANY_LAYOUT
-feature indicates to both the device and the driver that no
-assumptions were made about framing.  Requirements for
-transitional drivers when this is not negotiated are included in
-each device section.
+因此，使用传统接口时，VIRTIO_F_ANY_LAYOUT 特性向设备和驱动双方表明不对分帧做任何假设。未协商该特性时对过渡驱动的要求在各设备章节中给出。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table)=
-## The Virtqueue Descriptor Table
+## virtqueue 描述符表
 
-The descriptor table refers to the buffers the driver is using for
-the device. `addr` is a physical address, and the buffers
-can be chained via `next`. Each descriptor describes a
-buffer which is read-only for the device (“device-readable”) or write-only for the device (“device-writable”), but a chain of
-descriptors can contain both device-readable and device-writable buffers.
+描述符表引用驱动提供给设备使用的缓冲区。`addr` 是物理地址，缓冲区可以通过 `next` 链接起来。每个描述符描述一个对设备只读（“设备可读”）或对设备只写（“设备可写”）的缓冲区，但一条描述符链可以同时包含设备可读和设备可写的缓冲区。
 
-The actual contents of the memory offered to the device depends on the
-device type.  Most common is to begin the data with a header
-(containing little-endian fields) for the device to read, and postfix
-it with a status tailer for the device to write.
+提供给设备的内存，其实际内容取决于设备类型。最常见的做法是：数据以一段供设备读取的头部（包含小端序字段）开始，并以一段供设备写入的状态尾部结束。
 
 ```c
 struct virtq_desc {
@@ -226,57 +156,36 @@ struct virtq_desc {
 };
 ```
 
-The number of descriptors in the table is defined by the queue size
-for this virtqueue: this is the maximum possible descriptor chain length.
+表中描述符的数量由该 virtqueue 的队列大小定义：这也是描述符链可能的最大长度。
 
-If VIRTIO_F_IN_ORDER has been negotiated, driver uses
-descriptors in ring order: starting from offset 0 in the table,
-and wrapping around at the end of the table.
+如果已协商 VIRTIO_F_IN_ORDER，驱动按环的顺序使用描述符：从表中偏移 0 开始，到表末尾时回绕。
 
 ::::{note}
-The legacy {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>`
-referred to this structure as vring_desc, and the constants as
-VRING_DESC_F_NEXT, etc, but the layout and values were identical.
+传统的 {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>` 将该结构称为 vring_desc，将常量称为 VRING_DESC_F_NEXT 等，但布局和取值完全相同。
 ::::
 
 (devicenormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: The Virtqueue Descriptor Table
+### 设备要求：virtqueue 描述符表
 
-A device MUST NOT write to a device-readable buffer, and a device SHOULD NOT
-read a device-writable buffer (it MAY do so for debugging or diagnostic
-purposes). A device MUST NOT write to any descriptor table entry.
+设备**不得**写入设备可读的缓冲区，且**不应当**读取设备可写的缓冲区（出于调试或诊断目的**可以**这样做）。设备**不得**写入任何描述符表表项。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: The Virtqueue Descriptor Table
+### 驱动要求：virtqueue 描述符表
 
-Drivers MUST NOT add a descriptor chain longer than 2{sup}`32` bytes in total;
-this implies that loops in the descriptor chain are forbidden!
+驱动**不得**添加总长度超过 2{sup}`32` 字节的描述符链；这意味着描述符链中禁止出现环路！
 
-If VIRTIO_F_IN_ORDER has been negotiated, and when making a
-descriptor with VRING_DESC_F_NEXT set in `flags` at offset
-`x` in the table available to the device, driver MUST set
-`next` to 0 for the last descriptor in the table
-(where `x = queue_size - 1`) and to `x + 1` for the rest of the descriptors.
+如果已协商 VIRTIO_F_IN_ORDER，驱动向设备提供表中偏移 `x` 处、`flags` 中设置了 VRING_DESC_F_NEXT 的描述符时，**必须**将表中最后一个描述符（即 `x = queue_size - 1` 处）的 `next` 设为 0，其余描述符的 `next` 设为 `x + 1`。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors)=
-### Indirect Descriptors
+### 间接描述符
 
-Some devices benefit by concurrently dispatching a large number
-of large requests. The VIRTIO_F_INDIRECT_DESC feature allows this (see {ref}`sec:virtio-queue-h`). To increase
-ring capacity the driver can store a table of indirect
-descriptors anywhere in memory, and insert a descriptor in main
-virtqueue (with `flags`&VIRTQ_DESC_F_INDIRECT on) that refers to memory buffer
-containing this indirect descriptor table; `addr` and `len`
-refer to the indirect table address and length in bytes,
-respectively.
+某些设备通过并发派发大量大型请求而获益。VIRTIO_F_INDIRECT_DESC 特性支持这种做法（见 {ref}`sec:virtio-queue-h`）。为增加环的容量，驱动可以在内存任意位置存放一张间接描述符表，并在主 virtqueue 中插入一个描述符（其 `flags`&VIRTQ_DESC_F_INDIRECT 已置位），指向包含该间接描述符表的内存缓冲区；`addr` 和 `len` 分别表示间接表的地址和以字节为单位的长度。
 
-The indirect table layout structure looks like this
-(`len` is the length of the descriptor that refers to this table,
-which is a variable, so this code won't compile):
+间接表的布局结构如下（`len` 是引用该表的描述符的长度，它是一个变量，因此这段代码无法编译）：
 
 ```c
 struct indirect_descriptor_table {
@@ -285,57 +194,40 @@ struct indirect_descriptor_table {
 };
 ```
 
-The first indirect descriptor is located at start of the indirect
-descriptor table (index 0), additional indirect descriptors are
-chained by `next`. An indirect descriptor without a valid `next`
-(with `flags`&VIRTQ_DESC_F_NEXT off) signals the end of the descriptor.
-A single indirect descriptor
-table can include both device-readable and device-writable descriptors.
+第一个间接描述符位于间接描述符表的起始处（索引 0），其余间接描述符通过 `next` 链接。没有有效 `next` 的间接描述符（`flags`&VIRTQ_DESC_F_NEXT 未置位）标志着描述符到此结束。单张间接描述符表可以同时包含设备可读和设备可写的描述符。
 
-If VIRTIO_F_IN_ORDER has been negotiated, indirect descriptors
-use sequential indices, in-order: index 0 followed by index 1
-followed by index 2, etc.
+如果已协商 VIRTIO_F_IN_ORDER，间接描述符按顺序使用连续索引：索引 0 之后是索引 1，再之后是索引 2，依此类推。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Indirect Descriptors
+#### 驱动要求：间接描述符
 
-The driver MUST NOT set the VIRTQ_DESC_F_INDIRECT flag unless the
-VIRTIO_F_INDIRECT_DESC feature was negotiated.   The driver MUST NOT
-set the VIRTQ_DESC_F_INDIRECT flag within an indirect descriptor (ie. only
-one table per descriptor).
+除非已协商 VIRTIO_F_INDIRECT_DESC 特性，驱动**不得**设置 VIRTQ_DESC_F_INDIRECT 标志。驱动**不得**在间接描述符内设置 VIRTQ_DESC_F_INDIRECT 标志（即每个描述符只能对应一张表）。
 
-A driver MUST NOT create a descriptor chain longer than the Queue Size of
-the device.
+驱动**不得**创建长度超过设备 Queue Size 的描述符链。
 
-A driver MUST NOT set both VIRTQ_DESC_F_INDIRECT and VIRTQ_DESC_F_NEXT
-in `flags`.
+驱动**不得**在 `flags` 中同时设置 VIRTQ_DESC_F_INDIRECT 和 VIRTQ_DESC_F_NEXT。
 
-If VIRTIO_F_IN_ORDER has been negotiated, indirect descriptors
-MUST appear sequentially, with `next` taking the value
-of 1 for the 1st descriptor, 2 for the 2nd one, etc.
+如果已协商 VIRTIO_F_IN_ORDER，间接描述符**必须**按顺序出现，第 1 个描述符的 `next` 取值为 1，第 2 个为 2，依此类推。
 
 (devicenormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Indirect Descriptors
+#### 设备要求：间接描述符
 
-The device MUST ignore the write-only flag (`flags`&VIRTQ_DESC_F_WRITE) in the descriptor that refers to an indirect table.
+设备**必须**忽略引用间接表的描述符中的只写标志（`flags`&VIRTQ_DESC_F_WRITE）。
 
-The device MUST handle the case of zero or more normal chained
-descriptors followed by a single descriptor with `flags`&VIRTQ_DESC_F_INDIRECT.
+设备**必须**处理如下情况：零个或多个普通链接描述符之后跟着一个 `flags`&VIRTQ_DESC_F_INDIRECT 已置位的描述符。
 
 ::::{note}
-While unusual (most implementations either create a chain solely using
-non-indirect descriptors, or use a single indirect element), such a
-layout is valid.
+虽然不常见（大多数实现要么完全用非间接描述符构造链，要么只使用单个间接元素），但这种布局是有效的。
 ::::
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-available-ring)=
-## The Virtqueue Available Ring
+## virtqueue 可用环
 
-The available ring has the following layout structure:
+可用环的布局结构如下：
 
 ```c
 struct virtq_avail {
@@ -347,102 +239,80 @@ struct virtq_avail {
 };
 ```
 
-The driver uses the available ring to offer buffers to the
-device: each ring entry refers to the head of a descriptor chain.  It is only
-written by the driver and read by the device.
+驱动使用可用环向设备提供缓冲区：每个环表项指向一条描述符链的头部。它只由驱动写入、由设备读取。
 
-`idx` field indicates where the driver would put the next descriptor
-entry in the ring (modulo the queue size). This starts at 0, and increases.
+`idx` 字段指示驱动下一个要放入环中的描述符表项的位置（对队列大小取模），从 0 开始递增。
 
 ::::{note}
-The legacy {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>`
-referred to this structure as vring_avail, and the constant as
-VRING_AVAIL_F_NO_INTERRUPT, but the layout and value were identical.
+传统的 {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>` 将该结构称为 vring_avail，将常量称为 VRING_AVAIL_F_NO_INTERRUPT，但布局和取值完全相同。
 ::::
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-available-ring)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: The Virtqueue Available Ring
+### 驱动要求：virtqueue 可用环
 
-A driver MUST NOT decrement the available `idx` on a virtqueue (ie.
-there is no way to “unexpose” buffers).
+驱动**不得**递减 virtqueue 上可用的 `idx`（即没有办法“撤回”已暴露的缓冲区）。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression)=
-## Used Buffer Notification Suppression
+## 已用缓冲区通知抑制
 
-If the VIRTIO_F_EVENT_IDX feature bit is not negotiated,
-the `flags` field in the available ring offers a crude mechanism for the driver to inform
-the device that it doesn't want notifications when buffers are used.  Otherwise
-`used_event` is a more performant alternative where the driver
-specifies how far the device can progress before a notification is
-required.
+如果未协商 VIRTIO_F_EVENT_IDX 特性位，可用环中的 `flags` 字段为驱动提供一种粗略的机制，告知设备：驱动不希望在缓冲区被使用时收到通知。否则，`used_event` 是性能更好的替代方案，驱动通过它指定设备在需要发送通知之前可以推进多远。
 
-Neither of these notification suppression methods are reliable, as they
-are not synchronized with the device, but they serve as
-useful optimizations.
+这两种通知抑制方法都与设备不同步，因此并不可靠，但仍是有用的优化手段。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Used Buffer Notification Suppression
+### 驱动要求：已用缓冲区通知抑制
 
-If the VIRTIO_F_EVENT_IDX feature bit is not negotiated:
+如果未协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The driver MUST set `flags` to 0 or 1.
+- 驱动**必须**将 `flags` 设为 0 或 1。
 
-- The driver MAY set `flags` to 1 to advise
-  the device that notifications are not needed.
+- 驱动**可以**将 `flags` 设为 1，以告知设备不需要通知。
 
-Otherwise, if the VIRTIO_F_EVENT_IDX feature bit is negotiated:
+否则，如果已协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The driver MUST set `flags` to 0.
+- 驱动**必须**将 `flags` 设为 0。
 
-- The driver MAY use `used_event` to advise the device that
-  notifications are unnecessary until the device writes an entry with an index specified by `used_event` into the used ring (equivalently, until `idx` in the
-  used ring will reach the value `used_event` + 1).
+- 驱动**可以**使用 `used_event` 告知设备：在设备将索引为 `used_event` 所指定值的表项写入已用环之前（等价地，在已用环中的 `idx` 达到 `used_event` + 1 之前），不需要发送通知。
 
-The driver MUST handle spurious notifications from the device.
+驱动**必须**处理来自设备的虚假通知。
 
 (devicenormative:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Used Buffer Notification Suppression
+### 设备要求：已用缓冲区通知抑制
 
-If the VIRTIO_F_EVENT_IDX feature bit is not negotiated:
+如果未协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The device MUST ignore the `used_event` value.
+- 设备**必须**忽略 `used_event` 的值。
 
-- After the device writes a descriptor index into the used ring:
+- 在设备将描述符索引写入已用环之后：
 
-  - If `flags` is 1, the device SHOULD NOT send a notification.
+  - 如果 `flags` 为 1，设备**不应当**发送通知。
 
-  - If `flags` is 0, the device MUST send a notification.
+  - 如果 `flags` 为 0，设备**必须**发送通知。
 
-Otherwise, if the VIRTIO_F_EVENT_IDX feature bit is negotiated:
+否则，如果已协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The device MUST ignore the lower bit of `flags`.
+- 设备**必须**忽略 `flags` 的最低位。
 
-- After the device writes a descriptor index into the used ring:
+- 在设备将描述符索引写入已用环之后：
 
-  - If the `idx` field in the used ring (which determined
-        where that descriptor index was placed) was equal to
-        `used_event`, the device MUST send a notification.
+  - 如果已用环中的 `idx` 字段（决定该描述符索引的放置位置）等于 `used_event`，设备**必须**发送通知。
 
-  - Otherwise the device SHOULD NOT send a notification.
+  - 否则设备**不应当**发送通知。
 
 ::::{note}
-For example, if `used_event` is 0, then a device using
-
-  VIRTIO_F_EVENT_IDX would send a used buffer notification
-  to the driver after the first buffer is
-  used (and again after the 65536th buffer, etc).
+例如，若 `used_event` 为 0，使用 VIRTIO_F_EVENT_IDX 的设备会在使用第一个缓冲区后向驱动发送已用缓冲区通知（并在第 65536 个缓冲区之后再次发送，依此类推）。
 ::::
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring)=
-## The Virtqueue Used Ring
+## virtqueue 已用环
 
-The used ring has the following layout structure:
+已用环的布局结构如下：
 
 ```c
 struct virtq_used {
@@ -465,337 +335,233 @@ struct virtq_used_elem {
 };
 ```
 
-The used ring is where the device returns buffers once it is done with
-them: it is only written to by the device, and read by the driver.
+设备处理完缓冲区后，通过已用环将其返还：已用环只由设备写入、由驱动读取。
 
-Each entry in the ring is a pair: `id` indicates the head entry of the
-descriptor chain describing the buffer (this matches an entry
-placed in the available ring by the guest earlier), and `len` the total
-of bytes written into the buffer.
+环中的每个表项是一个二元组：`id` 指示描述该缓冲区的描述符链的头表项（对应客户机先前放入可用环的表项），`len` 是写入该缓冲区的总字节数。
 
 ::::{note}
-`len` is particularly useful
-for drivers using untrusted buffers: if a driver does not know exactly
-how much has been written by the device, the driver would have to zero
-the buffer in advance to ensure no data leakage occurs.
+对于使用不可信缓冲区的驱动，`len` 尤其有用：如果驱动不知道设备究竟写入了多少数据，就必须事先将缓冲区清零，以确保不发生数据泄漏。
 
-For example, a network driver may hand a received buffer directly to
-an unprivileged userspace application.  If the network device has not
-overwritten the bytes which were in that buffer, this could leak the
-contents of freed memory from other processes to the application.
+例如，网络驱动可能把接收到的缓冲区直接交给非特权的用户态应用程序。如果网络设备没有覆盖该缓冲区中原有的字节，就可能把其他进程已释放内存的内容泄漏给该应用程序。
 ::::
 
-`idx` field indicates where the device would put the next descriptor
-entry in the ring (modulo the queue size). This starts at 0, and increases.
+`idx` 字段指示设备下一个要放入环中的描述符表项的位置（对队列大小取模），从 0 开始递增。
 
 ::::{note}
-The legacy {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>`
-referred to these structures as vring_used and vring_used_elem, and
-the constant as VRING_USED_F_NO_NOTIFY, but the layout and value were
-identical.
+传统的 {ref}`[Virtio PCI Draft] <intro:virtio-pci-draft>` 将这些结构称为 vring_used 和 vring_used_elem，将常量称为 VRING_USED_F_NO_NOTIFY，但布局和取值完全相同。
 ::::
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring-legacy-interface-the-virtqueue-used-ring)=
-### Legacy Interface: The Virtqueue Used Ring
+### 传统接口：virtqueue 已用环
 
-Historically, many drivers ignored the `len` value, as a
-result, many devices set `len` incorrectly.  Thus, when
-using the legacy interface, it is generally a good idea to ignore
-the `len` value in used ring entries if possible.  Specific
-known issues are listed per device type.
+历史上，许多驱动忽略 `len` 的值，结果许多设备对 `len` 的设置不正确。因此，使用传统接口时，只要可能，通常最好忽略已用环表项中的 `len` 值。具体的已知问题按设备类型分别列出。
 
 (devicenormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: The Virtqueue Used Ring
+### 设备要求：virtqueue 已用环
 
-The device MUST set `len` prior to updating the used `idx`.
+设备**必须**在更新已用 `idx` 之前设置 `len`。
 
-The device MUST write at least `len` bytes to descriptor,
-beginning at the first device-writable buffer,
-prior to updating the used `idx`.
+设备**必须**在更新已用 `idx` 之前，从第一个设备可写的缓冲区开始，向描述符写入至少 `len` 字节。
 
-The device MAY write more than `len` bytes to descriptor.
+设备**可以**向描述符写入超过 `len` 字节的数据。
 
 ::::{note}
-There are potential error cases where a device might not know what
-parts of the buffers have been written.  This is why `len` is
-permitted to be an underestimate: that's preferable to the driver believing
-that uninitialized memory has been overwritten when it has not.
+在某些潜在的错误情形下，设备可能不知道缓冲区的哪些部分已被写入。这就是允许 `len` 偏小的原因：这总比让驱动误以为未初始化的内存已被覆盖（而实际并未覆盖）要好。
 ::::
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: The Virtqueue Used Ring
+### 驱动要求：virtqueue 已用环
 
-The driver MUST NOT make assumptions about data in device-writable buffers
-beyond the first `len` bytes, and SHOULD ignore this data.
+驱动**不得**对设备可写缓冲区中前 `len` 字节之外的数据做出假设，并且**应当**忽略这些数据。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-in-order-use-of-descriptors)=
-## In-order use of descriptors
+## 描述符的按序使用
 
-Some devices always use descriptors in the same order in which
-they have been made available. These devices can offer the
-VIRTIO_F_IN_ORDER feature. If negotiated, this knowledge allows
-devices to notify the use of a batch of buffers to the driver by
-only writing out a single used ring entry with the `id`
-corresponding to the head entry of the
-descriptor chain describing the last buffer in the batch.
+某些设备总是按照描述符置为可用的顺序使用它们。这些设备可以提供 VIRTIO_F_IN_ORDER 特性。如果协商成功，设备就可以利用这一点，仅写出一个已用环表项来向驱动通知一批缓冲区的使用情况，该表项的 `id` 对应描述该批中最后一个缓冲区的描述符链的头表项。
 
-The device then skips forward in the ring according to the size of
-the batch. Accordingly, it increments the used `idx` by the
-size of the batch.
+然后设备在环中向前跳过该批大小对应的位置，并相应地将已用 `idx` 增加该批的大小。
 
-The driver needs to look up the used `id` and
-calculate the batch size to be able to advance to where the next
-used ring entry will be written by the device.
+驱动需要查找已用 `id` 并计算批大小，才能推进到设备将写入下一个已用环表项的位置。
 
-This will result in the used ring entry at an offset matching the
-first available ring entry in the batch, the used ring entry for
-the next batch at an offset matching the first available ring
-entry in the next batch, etc.
+这样，已用环表项的偏移将与该批中第一个可用环表项的偏移一致，下一批的已用环表项的偏移与下一批中第一个可用环表项的偏移一致，依此类推。
 
-The skipped buffers (for which no used ring entry was written)
-are assumed to have been used (read or written) by the
-device completely.
+被跳过的缓冲区（没有为其写入已用环表项）视为已被设备完全使用（读取或写入）。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-notification-suppression)=
-## Available Buffer Notification Suppression
+## 可用缓冲区通知抑制
 
-The device can suppress available buffer notifications in a manner
-analogous to the way drivers can suppress used buffer notifications as
-detailed in section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`.
-The device manipulates `flags` or `avail_event` in the used ring the
-same way the driver manipulates `flags` or `used_event` in the available ring.
+设备可以抑制可用缓冲区通知，方式与驱动抑制已用缓冲区通知类似，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 节。设备操作已用环中的 `flags` 或 `avail_event` 的方式，与驱动操作可用环中的 `flags` 或 `used_event` 的方式相同。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-available-buffer-notification-suppression)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Available Buffer Notification Suppression
+### 驱动要求：可用缓冲区通知抑制
 
-The driver MUST initialize `flags` in the used ring to 0 when
-allocating the used ring.
+驱动分配已用环时，**必须**将其中的 `flags` 初始化为 0。
 
-If the VIRTIO_F_EVENT_IDX feature bit is not negotiated:
+如果未协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The driver MUST ignore the `avail_event` value.
+- 驱动**必须**忽略 `avail_event` 的值。
 
-- After the driver writes a descriptor index into the available ring:
+- 在驱动将描述符索引写入可用环之后：
 
-  - If `flags` is 1, the driver SHOULD NOT send a notification.
+  - 如果 `flags` 为 1，驱动**不应当**发送通知。
 
-  - If `flags` is 0, the driver MUST send a notification.
+  - 如果 `flags` 为 0，驱动**必须**发送通知。
 
-Otherwise, if the VIRTIO_F_EVENT_IDX feature bit is negotiated:
+否则，如果已协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The driver MUST ignore the lower bit of `flags`.
+- 驱动**必须**忽略 `flags` 的最低位。
 
-- After the driver writes a descriptor index into the available ring:
+- 在驱动将描述符索引写入可用环之后：
 
-  - If the `idx` field in the available ring (which determined
-              where that descriptor index was placed) was equal to
-              `avail_event`, the driver MUST send a notification.
+  - 如果可用环中的 `idx` 字段（决定该描述符索引的放置位置）等于 `avail_event`，驱动**必须**发送通知。
 
-  - Otherwise the driver SHOULD NOT send a notification.
+  - 否则驱动**不应当**发送通知。
 
 (devicenormative:basic-facilities-of-a-virtio-device-virtqueues-available-buffer-notification-suppression)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Available Buffer Notification Suppression
+### 设备要求：可用缓冲区通知抑制
 
-If the VIRTIO_F_EVENT_IDX feature bit is not negotiated:
+如果未协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The device MUST set `flags` to 0 or 1.
+- 设备**必须**将 `flags` 设为 0 或 1。
 
-- The device MAY set `flags` to 1 to advise
-  the driver that notifications are not needed.
+- 设备**可以**将 `flags` 设为 1，以告知驱动不需要通知。
 
-Otherwise, if the VIRTIO_F_EVENT_IDX feature bit is negotiated:
+否则，如果已协商 VIRTIO_F_EVENT_IDX 特性位：
 
-- The device MUST set `flags` to 0.
+- 设备**必须**将 `flags` 设为 0。
 
-- The device MAY use `avail_event` to advise the driver that notifications are unnecessary until the driver writes entry with an index specified by `avail_event` into the available ring (equivalently, until `idx` in the
-  available ring will reach the value `avail_event` + 1).
+- 设备**可以**使用 `avail_event` 告知驱动：在驱动将索引为 `avail_event` 所指定值的表项写入可用环之前（等价地，在可用环中的 `idx` 达到 `avail_event` + 1 之前），不需要发送通知。
 
-The device MUST handle spurious notifications from the driver.
+设备**必须**处理来自驱动的虚假通知。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-helpers-for-operating-virtqueues)=
-## Helpers for Operating Virtqueues
+## 操作 virtqueue 的辅助代码
 
-The Linux Kernel Source code contains the definitions above and
-helper routines in a more usable form, in
-include/uapi/linux/virtio_ring.h. This was explicitly licensed by IBM
-and Red Hat under the (3-clause) BSD license so that it can be
-freely used by all other projects, and is reproduced (with slight
-variation) in {ref}`sec:virtio-queue-h`.
+Linux 内核源代码在 include/uapi/linux/virtio_ring.h 中包含上述定义以及更易于使用的辅助例程。IBM 和 Red Hat 已明确将其以（三条款）BSD 许可证授权，以便所有其他项目自由使用，其内容（略有改动）转载于 {ref}`sec:virtio-queue-h`。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-operation)=
-## Virtqueue Operation
+## virtqueue 操作
 
-There are two parts to virtqueue operation: supplying new
-available buffers to the device, and processing used buffers from
-the device.
+virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及处理来自设备的已用缓冲区。
 
 ::::{note}
-As an
-example, the simplest virtio network device has two virtqueues: the
-transmit virtqueue and the receive virtqueue. The driver adds
-outgoing (device-readable) packets to the transmit virtqueue, and then
-frees them after they are used. Similarly, incoming (device-writable)
-buffers are added to the receive virtqueue, and processed after
-they are used.
+举例来说，最简单的 virtio 网络设备有两个 virtqueue：发送 virtqueue 和接收 virtqueue。驱动将发出的（设备可读）数据包加入发送 virtqueue，待设备使用后释放。类似地，驱动将收到的（设备可写）缓冲区加入接收 virtqueue，待设备使用后进行处理。
 ::::
 
-What follows is the requirements of each of these two parts
-when using the split virtqueue format in more detail.
+下面更详细地给出使用分离式 virtqueue 格式时这两部分各自的要求。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device)=
-## Supplying Buffers to The Device
+## 向设备提供缓冲区
 
-The driver offers buffers to one of the device's virtqueues as follows:
+驱动按如下方式向设备的某个 virtqueue 提供缓冲区：
 
 1. (itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-buffers)=
-   The driver places the buffer into free descriptor(s) in the
-      descriptor table, chaining as necessary (see {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table>`).
+   驱动将缓冲区放入描述符表中的空闲描述符中，必要时进行链接（见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table>`）。
 
 2. (itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-index)=
-   The driver places the index of the head of the descriptor chain
-      into the next ring entry of the available ring.
+   驱动将描述符链头部的索引放入可用环的下一个环表项中。
 
-3. Steps {ref}`1 <itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-buffers>` and {ref}`2 <itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-index>` MAY be performed repeatedly if batching
-     is possible.
+3. 如果可以批量处理，步骤 {ref}`1 <itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-buffers>` 和 {ref}`2 <itm:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-place-index>` **可以**重复执行。
 
-4. The driver performs a suitable memory barrier to ensure the device sees
-     the updated descriptor table and available ring before the next
-     step.
+4. 驱动执行适当的内存屏障，以确保设备在下一步之前看到更新后的描述符表和可用环。
 
-5. The available `idx` is increased by the number of
-     descriptor chain heads added to the available ring.
+5. 可用的 `idx` 按加入可用环的描述符链头部数量递增。
 
-6. The driver performs a suitable memory barrier to ensure that it updates
-     the `idx` field before checking for notification suppression.
+6. 驱动执行适当的内存屏障，以确保在检查通知抑制之前更新 `idx` 字段。
 
-7. The driver sends an available buffer notification to the device if
-       such notifications are not suppressed.
+7. 如果可用缓冲区通知未被抑制，驱动向设备发送可用缓冲区通知。
 
-Note that the above code does not take precautions against the
-available ring buffer wrapping around: this is not possible since
-the ring buffer is the same size as the descriptor table, so step
-(1) will prevent such a condition.
+注意，上述代码没有防范可用环缓冲区回绕的情况：由于环缓冲区与描述符表大小相同，这种情况不可能发生，因此步骤 (1) 会防止这种情形。
 
-In addition, the maximum queue size is 32768 (the highest power
-of 2 which fits in 16 bits), so the 16-bit `idx` value can always
-distinguish between a full and empty buffer.
+此外，最大队列大小为 32768（能用 16 位表示的最大 2 的幂），因此 16 位的 `idx` 值总能区分缓冲区满与空。
 
-What follows is the requirements of each stage in more detail.
+下面更详细地给出各个阶段的要求。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-placing-buffers-into-the-descriptor-table)=
-### Placing Buffers Into The Descriptor Table
+### 将缓冲区放入描述符表
 
-A buffer consists of zero or more device-readable physically-contiguous
-elements followed by zero or more physically-contiguous
-device-writable elements (each has at least one element). This
-algorithm maps it into the descriptor table to form a descriptor
-chain:
+一个缓冲区由零个或多个设备可读的物理连续元素，后跟零个或多个物理连续的设备可写元素组成（每个缓冲区至少有一个元素）。以下算法将其映射到描述符表中，形成一条描述符链：
 
-for each buffer element, b:
+对每个缓冲区元素 b：
 
-1. Get the next free descriptor table entry, d
+1. 获取下一个空闲的描述符表表项 d
 
-2. Set `d.addr` to the physical address of the start of b
+2. 将 `d.addr` 设为 b 起始处的物理地址
 
-3. Set `d.len` to the length of b.
+3. 将 `d.len` 设为 b 的长度。
 
-4. If b is device-writable, set `d.flags` to VIRTQ_DESC_F_WRITE,
-       otherwise 0.
+4. 如果 b 是设备可写的，将 `d.flags` 设为 VIRTQ_DESC_F_WRITE，否则设为 0。
 
-5. If there is a buffer element after this:
+5. 如果其后还有缓冲区元素：
 
-   1. Set `d.next` to the index of the next free descriptor
-            element.
+   1. 将 `d.next` 设为下一个空闲描述符元素的索引。
 
-   2. Set the VIRTQ_DESC_F_NEXT bit in `d.flags`.
+   2. 在 `d.flags` 中设置 VIRTQ_DESC_F_NEXT 位。
 
-In practice, `d.next` is usually used to chain free
-descriptors, and a separate count kept to check there are enough
-free descriptors before beginning the mappings.
+实践中，通常用 `d.next` 把空闲描述符链接起来，并单独维护一个计数，以便在开始映射之前检查是否有足够的空闲描述符。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-updating-the-available-ring)=
-### Updating The Available Ring
+### 更新可用环
 
-The descriptor chain head is the first d in the algorithm
-above, ie. the index of the descriptor table entry referring to the first
-part of the buffer.  A naive driver implementation MAY do the following (with the
-appropriate conversion to-and-from little-endian assumed):
+描述符链头部就是上述算法中的第一个 d，即引用缓冲区第一部分的描述符表表项的索引。简单的驱动实现**可以**这样做（假定已进行适当的小端序双向转换）：
 
 ```c
 avail->ring[avail->idx % qsz] = head;
 ```
 
-However, in general the driver MAY add many descriptor chains before it updates
-`idx` (at which point they become visible to the
-device), so it is common to keep a counter of how many the driver has added:
+不过，一般来说，驱动**可以**在更新 `idx` 之前添加多条描述符链（更新后它们才对设备可见），因此通常会维护一个计数器，记录已添加的数量：
 
 ```c
 avail->ring[(avail->idx + added++) % qsz] = head;
 ```
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-updating-idx)=
-### Updating `idx`
+### 更新 `idx`
 
-`idx` always increments, and wraps naturally at
-65536:
+`idx` 始终递增，并在 65536 处自然回绕：
 
 ```c
 avail->idx += added;
 ```
 
-Once available `idx` is updated by the driver, this exposes the
-descriptor and its contents.  The device MAY
-access the descriptor chains the driver created and the
-memory they refer to immediately.
+一旦驱动更新了可用的 `idx`，描述符及其内容即告暴露。设备**可以**立即访问驱动创建的描述符链及其引用的内存。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-updating-idx)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Updating idx
+#### 驱动要求：更新 idx
 
-The driver MUST perform a suitable memory barrier before the `idx` update, to ensure the
-device sees the most up-to-date copy.
+驱动**必须**在更新 `idx` 之前执行适当的内存屏障，以确保设备看到最新的数据副本。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-notifying-the-device)=
-### Notifying The Device
+### 通知设备
 
-The actual method of device notification is bus-specific, but generally
-it can be expensive.  So the device MAY suppress such notifications if it
-doesn't need them, as detailed in section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-notification-suppression>`.
+通知设备的实际方法是总线特定的，但通常开销较大。因此，如果设备不需要这些通知，它**可以**抑制此类通知，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-notification-suppression>` 节。
 
-The driver has to be careful to expose the new `idx`
-value before checking if notifications are suppressed.
+驱动必须注意：先暴露新的 `idx` 值，再检查通知是否被抑制。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-notifying-the-device)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Notifying The Device
+#### 驱动要求：通知设备
 
-The driver MUST perform a suitable memory barrier before reading `flags` or
-`avail_event`, to avoid missing a notification.
+驱动**必须**在读取 `flags` 或 `avail_event` 之前执行适当的内存屏障，以避免错过通知。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-receiving-used-buffers-from-the-device)=
-## Receiving Used Buffers From The Device
+## 从设备接收已用缓冲区
 
-Once the device has used buffers referred to by a descriptor (read from or written to them, or
-parts of both, depending on the nature of the virtqueue and the
-device), it sends a used buffer notification to the driver as detailed
-in section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`.
+一旦设备使用了描述符所引用的缓冲区（对其读取或写入，或两者兼有，取决于 virtqueue 和设备的性质），就向驱动发送已用缓冲区通知，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 节。
 
 ::::{note}
-For optimal performance, a driver MAY disable used buffer notifications
-while processing the used ring, but beware the problem of missing
-notifications between emptying the ring and reenabling notifications.  This
-is usually handled by re-checking for more used buffers after
-notifications are re-enabled:
+为获得最佳性能，驱动**可以**在处理已用环期间禁用已用缓冲区通知，但要小心在清空环与重新启用通知之间错过通知的问题。通常的处理方法是在重新启用通知后再次检查是否有更多已用缓冲区：
 
 ```c
 virtq_disable_used_buffer_notifications(vq);
@@ -818,5 +584,4 @@ for (;;) {
 ```
 ::::
 
-[^fn1]: For example, if Queue Size is 4 then at most 4 buffers
-    can be queued at any given time.
+[^fn1]: 例如，如果 Queue Size 为 4，那么任意时刻最多只能有 4 个缓冲区排队。
