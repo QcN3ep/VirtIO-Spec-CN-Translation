@@ -1,26 +1,17 @@
 (sec:virtio-transport-options-virtio-over-mmio)=
-# Virtio Over MMIO
+# 基于 MMIO 的 Virtio
 
-Virtual environments without PCI support (a common situation in
-embedded devices models) might use simple memory mapped device
-(“virtio-mmio”) instead of the PCI device.
+不支持 PCI 的虚拟环境（在嵌入式设备模型中很常见）可以使用简单的内存映射设备（“virtio-mmio”）来代替 PCI 设备。
 
-The memory mapped virtio device behaviour is based on the PCI
-device specification. Therefore most operations including device
-initialization, queues configuration and buffer transfers are
-nearly identical. Existing differences are described in the
-following sections.
+内存映射 virtio 设备的行为以 PCI 设备规范为基础。因此，包括设备初始化、队列配置和缓冲区传输在内的大多数操作几乎完全相同。现有差异将在以下各节中说明。
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-device-discovery)=
-## MMIO Device Discovery
+## MMIO 设备发现
 
-Unlike PCI, MMIO provides no generic device discovery mechanism.  For each
-device, the guest OS will need to know the location of the registers
-and interrupt(s) used.  The suggested binding for systems using
-flattened device trees is shown in this example:
+与 PCI 不同，MMIO 不提供通用的设备发现机制。对于每个设备，客户机操作系统都需要知道其寄存器的位置以及所使用的中断。对于使用扁平设备树的系统，建议采用以下示例所示的绑定：
 
 ```dts
-// EXAMPLE: virtio_block device taking 512 bytes at 0x1e000, interrupt 42.
+// 示例：virtio_block 设备占用从 0x1e000 开始的 512 字节，中断号为 42。
 virtio_block@1e000 {
         compatible = "virtio,mmio";
         reg = <0x1e000 0x200>;
@@ -29,192 +20,143 @@ virtio_block@1e000 {
 ```
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout)=
-## MMIO Device Register Layout
+## MMIO 设备寄存器布局
 
-MMIO virtio devices provide a set of memory mapped control
-registers followed by a device-specific configuration space,
-described in the table {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout`.
+MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特定的配置空间，如表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 所述。
 
-All register values are organized as Little Endian.
+所有寄存器值均采用小端序。
 
 (tab:virtio-trasport-options-virtio-over-mmio-mmio-device-register-layout)=
-::::{list-table} MMIO Device Register Layout
+::::{list-table} MMIO 设备寄存器布局
 :name: tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout
 :header-rows: 1
 
-* - Name
-  - Offset from base
-  - Direction
-  - Function / Description
+* - 名称
+  - 相对于基地址的偏移
+  - 方向
+  - 功能/说明
 * - `MagicValue`
   - `0x000`
   - R
-  - **Magic value**
+  - **魔数**
 
-        0x74726976
-        (a Little Endian equivalent of the “virt” string).
+        0x74726976（“virt”字符串的小端序等价形式）。
 * - `Version`
   - `0x004`
   - R
-  - **Device version number**
+  - **设备版本号**
 
-        0x2.
+        0x2。
 
     ::::{note}
-    Legacy devices (see {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-legacy-interface>`) used 0x1.
+    传统设备（参见 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-legacy-interface>`）使用 0x1。
     ::::
 * - `DeviceID`
   - `0x008`
   - R
-  - **Virtio Subsystem Device ID**
+  - **Virtio 子系统设备 ID**
 
-        See {numref}`{number} {name} <sec:device-types>` for possible values.
-        Value zero (0x0) is used to
-        define a system memory map with placeholder devices at static,
-        well known addresses, assigning functions to them depending
-        on user's needs.
+        可能的取值参见 {numref}`{number} {name} <sec:device-types>`。值零（0x0）用于定义一种系统内存映射：在静态且众所周知的地址放置占位设备，并根据用户需求为其分配功能。
 * - `VendorID`
   - `0x00c`
   - R
-  - **Virtio Subsystem Vendor ID**
+  - **Virtio 子系统供应商 ID**
 * - `DeviceFeatures`
   - `0x010`
   - R
-  - **Flags representing features the device supports**
+  - **表示设备所支持特性的标志位**
 
-        Reading from this register returns 32 consecutive flag bits,
-        the least significant bit depending on the last value written to
-        `DeviceFeaturesSel`. Access to this register returns
-        bits `DeviceFeaturesSel`*32 to (`DeviceFeaturesSel`*32)+31, eg.
-        feature bits 0 to 31 if `DeviceFeaturesSel` is set to 0 and
-        features bits 32 to 63 if `DeviceFeaturesSel` is set to 1.
-        Also see {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`.
+        读取此寄存器会返回 32 个连续的标志位，最低有效位取决于最后写入 `DeviceFeaturesSel` 的值。访问此寄存器会返回第 `DeviceFeaturesSel`*32 位至第 (`DeviceFeaturesSel`*32)+31 位，例如，`DeviceFeaturesSel` 设为 0 时返回特性位 0 至 31，设为 1 时返回特性位 32 至 63。另见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`。
 * - `DeviceFeaturesSel`
   - `0x014`
   - W
-  - **Device (host) features word selection.**
+  - **设备（宿主机）特性字选择**
 
-        Writing to this register selects a set of 32 device feature bits
-        accessible by reading from `DeviceFeatures`.
+        写入此寄存器可选择一组 32 个设备特性位，随后可通过读取 `DeviceFeatures` 访问这些位。
 * - `DriverFeatures`
   - `0x020`
   - W
-  - **Flags representing device features understood and activated by the driver**
+  - **表示驱动理解并激活的设备特性的标志位**
 
-        Writing to this register sets 32 consecutive flag bits, the least significant
-        bit depending on the last value written to `DriverFeaturesSel`.
-         Access to this register sets bits `DriverFeaturesSel`*32
-        to (`DriverFeaturesSel`*32)+31, eg. feature bits 0 to 31 if
-        `DriverFeaturesSel` is set to 0 and features bits 32 to 63 if
-        `DriverFeaturesSel` is set to 1. Also see {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`.
+        写入此寄存器会设置 32 个连续的标志位，最低有效位取决于最后写入 `DriverFeaturesSel` 的值。访问此寄存器会设置第 `DriverFeaturesSel`*32 位至第 (`DriverFeaturesSel`*32)+31 位，例如，`DriverFeaturesSel` 设为 0 时设置特性位 0 至 31，设为 1 时设置特性位 32 至 63。另见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`。
 * - `DriverFeaturesSel`
   - `0x024`
   - W
-  - **Activated (guest) features word selection**
+  - **已激活（客户机）特性字选择**
 
-        Writing to this register selects a set of 32 activated feature
-        bits accessible by writing to `DriverFeatures`.
+        写入此寄存器可选择一组 32 个已激活特性位，随后可通过写入 `DriverFeatures` 访问这些位。
 * - `QueueSel`
   - `0x030`
   - W
-  - **Virtqueue index**
+  - **virtqueue 索引**
 
-        Writing to this register selects the virtqueue that the
-        following operations on `QueueSizeMax`,
-        `QueueSize`, `QueueReady`,
-        `QueueDescLow`, `QueueDescHigh`, `QueueDriverlLow`, `QueueDriverHigh`,
-        `QueueDeviceLow`, `QueueDeviceHigh` and `QueueReset` apply to.
+        写入此寄存器可选择后续 `QueueSizeMax`、`QueueSize`、`QueueReady`、`QueueDescLow`、`QueueDescHigh`、`QueueDriverlLow`、`QueueDriverHigh`、`QueueDeviceLow`、`QueueDeviceHigh` 和 `QueueReset` 操作所作用的 virtqueue。
 * - `QueueSizeMax`
   - `0x034`
   - R
-  - **Maximum virtqueue size**
+  - **最大 virtqueue 大小**
 
-        Reading from the register returns the maximum size (number of
-        elements) of the queue the device is ready to process or
-        zero (0x0) if the queue is not available. This applies to the
-        queue selected by writing to `QueueSel`.
+        读取此寄存器会返回设备可处理的队列最大大小（元素数量）；如果队列不可用，则返回零（0x0）。此寄存器适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
-    `QueueSizeMax` was previously known as `QueueNumMax`.
+    `QueueSizeMax` 原称 `QueueNumMax`。
     ::::
 * - `QueueSize`
   - `0x038`
   - W
-  - **Virtqueue size**
+  - **virtqueue 大小**
 
-        Queue size is the number of elements in the queue.
-        Writing to this register notifies the device what size of the
-        queue the driver will use. This applies to the queue selected by
-        writing to `QueueSel`.
+        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己将使用的队列大小通知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
-    `QueueSize` was previously known as `QueueNum`.
+    `QueueSize` 原称 `QueueNum`。
     ::::
 * - `QueueReady`
   - `0x044`
   - RW
-  - **Virtqueue ready bit**
+  - **virtqueue 就绪位**
 
-        Writing one (0x1) to this register notifies the device that it can
-        execute requests from this virtqueue. Reading from this register
-        returns the last value written to it. Both read and write
-        accesses apply to the queue selected by writing to `QueueSel`.
+        向此寄存器写入一（0x1）会通知设备可以执行来自此 virtqueue 的请求。读取此寄存器会返回最后写入的值。读写访问均适用于通过写入 `QueueSel` 选中的队列。
 * - `QueueNotify`
   - `0x050`
   - W
-  - **Queue notifier**
+  - **队列通知器**
 
-        Writing a value to this register notifies the device that
-        there are new buffers to process in a queue.
+        向此寄存器写入值会通知设备队列中有新的缓冲区待处理。
 
-        When VIRTIO_F_NOTIFICATION_DATA has not been negotiated,
-        the value written is the queue index.
+        若未协商 VIRTIO_F_NOTIFICATION_DATA，写入的值为队列索引。
 
-        When VIRTIO_F_NOTIFICATION_DATA has been negotiated,
-        the `Notification data` value has the following format:
+        若已协商 VIRTIO_F_NOTIFICATION_DATA，`Notification data` 值采用以下格式：
 
     ```{literalinclude} ../code/notifications-le.c
     :language: c
     ```
 
-        See {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`
-        for the definition of the components.
+        各组成部分的定义参见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
 * - `InterruptStatus`
   - `0x60`
   - R
-  - **Interrupt status**
+  - **中断状态**
 
-        Reading from this register returns a bit mask of events that
-        caused the device interrupt to be asserted.
-        The following events are possible:
+        读取此寄存器会返回引发设备中断的事件位掩码。可能出现以下事件：
 
-    Used Buffer Notification
-    \: - bit 0 - the interrupt was asserted
-              because the device has used a buffer
-              in at least one of the active virtqueues.
+    已用缓冲区通知
+    \: - 位 0——设备使用了至少一个活动 virtqueue 中的缓冲区，因此触发了中断。
 
-    Configuration Change Notification
-    \: - bit 1 - the interrupt was
-              asserted because the configuration of the device has changed.
+    配置变更通知
+    \: - 位 1——设备配置已更改，因此触发了中断。
 * - `InterruptACK`
   - `0x064`
   - W
-  - **Interrupt acknowledge**
+  - **中断确认**
 
-        Writing a value with bits set as defined in `InterruptStatus`
-        to this register notifies the device that events causing
-        the interrupt have been handled.
+        向此寄存器写入一个值，其中按 `InterruptStatus` 的定义设置相应位，可通知设备引发中断的事件已得到处理。
 * - `Status`
   - `0x070`
   - RW
-  - **Device status**
+  - **设备状态**
 
-        Reading from this register returns the current device status
-        flags.
-        Writing non-zero values to this register sets the status flags,
-        indicating the driver progress. Writing zero (0x0) to this
-        register triggers a device reset.
-        See also p. {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-device-initialization>`.
+        读取此寄存器会返回当前设备状态标志。写入非零值会设置状态标志，指示驱动的进度。写入零（0x0）会触发设备复位。另见 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-device-initialization>`。
 * - `QueueDescLow`
 
      `QueueDescHigh`
@@ -222,12 +164,9 @@ All register values are organized as Little Endian.
 
      `0x084`
   - W
-  - **Virtqueue's Descriptor Area 64 bit long physical address**
+  - **virtqueue 描述符区域的 64 位物理地址**
 
-        Writing to these two registers (lower 32 bits of the address
-        to `QueueDescLow`, higher 32 bits to `QueueDescHigh`) notifies
-        the device about location of the Descriptor Area of the queue
-        selected by writing to `QueueSel` register.
+        写入这两个寄存器（地址的低 32 位写入 `QueueDescLow`，高 32 位写入 `QueueDescHigh`）会通知设备通过写入 `QueueSel` 寄存器选中的队列的描述符区域位置。
 * - `QueueDriverLow`
 
      `QueueDriverHigh`
@@ -235,12 +174,9 @@ All register values are organized as Little Endian.
 
      `0x094`
   - W
-  - **Virtqueue's Driver Area 64 bit long physical address**
+  - **virtqueue 驱动区域的 64 位物理地址**
 
-        Writing to these two registers (lower 32 bits of the address
-        to `QueueDriverLow`, higher 32 bits to `QueueDriverHigh`) notifies
-        the device about location of the Driver Area of the queue
-        selected by writing to `QueueSel`.
+        写入这两个寄存器（地址的低 32 位写入 `QueueDriverLow`，高 32 位写入 `QueueDriverHigh`）会通知设备通过写入 `QueueSel` 选中的队列的驱动区域位置。
 * - `QueueDeviceLow`
 
      `QueueDeviceHigh`
@@ -248,20 +184,15 @@ All register values are organized as Little Endian.
 
      `0x0a4`
   - W
-  - **Virtqueue's Device Area 64 bit long physical address**
+  - **virtqueue 设备区域的 64 位物理地址**
 
-        Writing to these two registers (lower 32 bits of the address
-        to `QueueDeviceLow`, higher 32 bits to `QueueDeviceHigh`) notifies
-        the device about location of the Device Area of the queue
-        selected by writing to `QueueSel`.
+        写入这两个寄存器（地址的低 32 位写入 `QueueDeviceLow`，高 32 位写入 `QueueDeviceHigh`）会通知设备通过写入 `QueueSel` 选中的队列的设备区域位置。
 * - `SHMSel`
   - `0x0ac`
   - W
-  - **Shared memory id**
+  - **共享内存 ID**
 
-        Writing to this register selects the shared memory region {numref}`{number} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>`
-        following operations on `SHMLenLow`, `SHMLenHigh`,
-        `SHMBaseLow` and `SHMBaseHigh` apply to.
+        写入此寄存器可选择后续 `SHMLenLow`、`SHMLenHigh`、`SHMBaseLow` 和 `SHMBaseHigh` 操作所作用的共享内存区域 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>`。
 * - `SHMLenLow`
 
      `SHMLenHigh`
@@ -269,15 +200,9 @@ All register values are organized as Little Endian.
 
      `0x0b4`
   - R
-  - **Shared memory region 64 bit long length**
+  - **共享内存区域的 64 位长度**
 
-        These registers return the length of the shared memory
-        region in bytes, as defined by the device for the region selected by
-        the `SHMSel` register.  The lower 32 bits of the length
-        are read from `SHMLenLow` and the higher 32 bits from
-        `SHMLenHigh`.  Reading from a non-existent
-        region (i.e. where the ID written to `SHMSel` is unused)
-        results in a length of -1.
+        这些寄存器返回由设备定义的、`SHMSel` 寄存器所选共享内存区域的长度（以字节为单位）。长度的低 32 位从 `SHMLenLow` 读取，高 32 位从 `SHMLenHigh` 读取。读取不存在的区域（即写入 `SHMSel` 的 ID 未使用）时，返回的长度为 -1。
 * - `SHMBaseLow`
 
      `SHMBaseHigh`
@@ -285,421 +210,289 @@ All register values are organized as Little Endian.
 
      `0x0bc`
   - R
-  - **Shared memory region 64 bit long physical address**
+  - **共享内存区域的 64 位物理地址**
 
-        The driver reads these registers to discover the base address
-        of the region in physical address space.  This address is
-        chosen by the device (or other part of the VMM).
-        The lower 32 bits of the address are read from `SHMBaseLow`
-        with the higher 32 bits from `SHMBaseHigh`.  Reading
-        from a non-existent region (i.e. where the ID written to
-        `SHMSel` is unused) results in a base address of
-        0xffffffffffffffff.
+        驱动读取这些寄存器，以发现该区域在物理地址空间中的基地址。此地址由设备（或 VMM 的其他部分）选择。地址的低 32 位从 `SHMBaseLow` 读取，高 32 位从 `SHMBaseHigh` 读取。读取不存在的区域（即写入 `SHMSel` 的 ID 未使用）时，返回的基地址为 0xffffffffffffffff。
 * - `QueueReset`
   - `0x0c0`
   - RW
-  - **Virtqueue reset bit**
+  - **virtqueue 复位位**
 
-        If VIRTIO_F_RING_RESET has been negotiated, writing one (0x1) to this
-        register selectively resets the queue. Both read and write accesses
-        apply to the queue selected by writing to `QueueSel`.
+        若已协商 VIRTIO_F_RING_RESET，向此寄存器写入一（0x1）可单独复位所选队列。读写访问均适用于通过写入 `QueueSel` 选中的队列。
 * - `ConfigGeneration`
   - `0x0fc`
   - R
-  - **Configuration atomicity value**
+  - **配置原子性值**
 
-        Reading from this register returns a value describing a version of the device-specific configuration space (see `Config`).
-        The driver can then access the configuration space and, when finished, read `ConfigGeneration` again.
-        If no part of the configuration space has changed between these two `ConfigGeneration` reads, the returned values are identical.
-        If the values are different, the configuration space accesses were not atomic and the driver has to perform the operations again.
-        See also {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-configuration-space>`.
+        读取此寄存器会返回一个表示设备特定配置空间版本的值（参见 `Config`）。随后，驱动可以访问配置空间，并在完成后再次读取 `ConfigGeneration`。如果两次读取 `ConfigGeneration` 之间配置空间的任何部分均未发生变化，则返回的值相同。如果值不同，则说明对配置空间的访问不是原子的，驱动需要重新执行这些操作。另见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-configuration-space>`。
 * - `Config`
   - `0x100+`
   - RW
-  - **Configuration space**
+  - **配置空间**
 
-        Device-specific configuration space starts at the offset 0x100
-        and is accessed with byte alignment. Its meaning and size
-        depend on the device and the driver.
+        设备特定配置空间从偏移 0x100 处开始，并按字节对齐访问。其含义和大小取决于设备和驱动。
 ::::
 
 (devicenormative:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: MMIO Device Register Layout
+### 设备要求：MMIO 设备寄存器布局
 
-The device MUST return 0x74726976 in `MagicValue`.
+设备**必须**在 `MagicValue` 中返回 0x74726976。
 
-The device MUST return value 0x2 in `Version`.
+设备**必须**在 `Version` 中返回值 0x2。
 
-The device MUST present each event by setting the corresponding bit in `InterruptStatus` from the
-moment it takes place, until the driver acknowledges the interrupt
-by writing a corresponding bit mask to the `InterruptACK` register.  Bits which
-do not represent events which took place MUST be zero.
+设备**必须**从事件发生时起，将 `InterruptStatus` 中对应的位置位，以此呈现该事件，并保持到驱动通过向 `InterruptACK` 寄存器写入相应位掩码来确认中断为止。未发生事件对应的位**必须**为零。
 
-Upon reset, the device MUST clear all bits in `InterruptStatus` and ready bits in the
-`QueueReady` register for all queues in the device.
+复位时，设备**必须**清除 `InterruptStatus` 中的所有位，以及设备所有队列的 `QueueReady` 寄存器中的就绪位。
 
-The device MUST change value returned in `ConfigGeneration` if there is any risk of a
-driver seeing an inconsistent configuration state.
+若存在驱动看到不一致配置状态的任何风险，设备**必须**更改 `ConfigGeneration` 返回的值。
 
-The device MUST NOT access virtqueue contents when `QueueReady` is zero (0x0).
+当 `QueueReady` 为零（0x0）时，设备**不得**访问 virtqueue 内容。
 
-If VIRTIO_F_RING_RESET has been negotiated, the device MUST present a 0 in
-`QueueReset` on reset.
+若已协商 VIRTIO_F_RING_RESET，复位时设备**必须**将 `QueueReset` 呈现为 0。
 
-If VIRTIO_F_RING_RESET has been negotiated, The device MUST present a 0 in
-`QueueReset` after the virtqueue is enabled with `QueueReady`.
+若已协商 VIRTIO_F_RING_RESET，通过 `QueueReady` 启用 virtqueue 后，设备**必须**将 `QueueReset` 呈现为 0。
 
-The device MUST reset the queue when 1 is written to `QueueReset`. The
-device MUST continue to present 1 in `QueueReset` as long as the queue reset
-is ongoing. The device MUST present 0 in both `QueueReset` and `QueueReady`
-when queue reset has completed.
-(see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`).
+当向 `QueueReset` 写入 1 时，设备**必须**复位队列。只要队列复位仍在进行，设备就**必须**持续在 `QueueReset` 中呈现 1。队列复位完成后，设备**必须**在 `QueueReset` 和 `QueueReady` 中都呈现 0（参见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`）。
 
 (drivernormative:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: MMIO Device Register Layout
+### 驱动要求：MMIO 设备寄存器布局
 
-The driver MUST NOT access memory locations not described in the
-table {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout`
-(or, in case of the configuration space, described in the device specification),
-MUST NOT write to the read-only registers (direction R) and
-MUST NOT read from the write-only registers (direction W).
+驱动**不得**访问表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 未描述的内存位置（配置空间则以设备规范中的描述为准），**不得**写入只读寄存器（方向为 R），也**不得**读取只写寄存器（方向为 W）。
 
-The driver MUST only use 32 bit wide and aligned reads and writes to access the control registers
-described in table {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout`.
-For the device-specific configuration space, the driver MUST use 8 bit wide accesses for
-8 bit wide fields, 16 bit wide and aligned accesses for 16 bit wide fields and 32 bit wide and
-aligned accesses for 32 and 64 bit wide fields.
+对于表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 所述的控制寄存器，驱动**必须**只使用 32 位宽且对齐的读写访问。对于设备特定配置空间，驱动**必须**对 8 位宽字段使用 8 位宽访问，对 16 位宽字段使用 16 位宽且对齐的访问，对 32 位和 64 位宽字段使用 32 位宽且对齐的访问。
 
-The driver MUST ignore a device with `MagicValue` which is not 0x74726976,
-although it MAY report an error.
+驱动**必须**忽略 `MagicValue` 不是 0x74726976 的设备，但**可以**报告错误。
 
-The driver MUST ignore a device with `Version` which is not 0x2,
-although it MAY report an error.
+驱动**必须**忽略 `Version` 不是 0x2 的设备，但**可以**报告错误。
 
-The driver MUST ignore a device with `DeviceID` 0x0,
-but MUST NOT report any error.
+驱动**必须**忽略 `DeviceID` 为 0x0 的设备，且**不得**报告任何错误。
 
-Before reading from `DeviceFeatures`, the driver MUST write a value to `DeviceFeaturesSel`.
+读取 `DeviceFeatures` 之前，驱动**必须**先向 `DeviceFeaturesSel` 写入一个值。
 
-Before writing to the `DriverFeatures` register, the driver MUST write a value to the `DriverFeaturesSel` register.
+写入 `DriverFeatures` 寄存器之前，驱动**必须**先向 `DriverFeaturesSel` 寄存器写入一个值。
 
-The driver MUST write a value to `QueueSize` which is less than
-or equal to the value presented by the device in `QueueSizeMax`.
+驱动写入 `QueueSize` 的值**必须**小于或等于设备在 `QueueSizeMax` 中提供的值。
 
-When `QueueReady` is not zero, the driver MUST NOT access
-`QueueSize`, `QueueDescLow`, `QueueDescHigh`,
-`QueueDriverLow`, `QueueDriverHigh`, `QueueDeviceLow`, `QueueDeviceHigh`.
+当 `QueueReady` 非零时，驱动**不得**访问 `QueueSize`、`QueueDescLow`、`QueueDescHigh`、`QueueDriverLow`、`QueueDriverHigh`、`QueueDeviceLow`、`QueueDeviceHigh`。
 
-To stop using the queue the driver MUST write zero (0x0) to this
-`QueueReady` and MUST read the value back to ensure
-synchronization.
+要停止使用队列，驱动**必须**向此 `QueueReady` 写入零（0x0），并**必须**回读该值以确保同步。
 
-The driver MUST ignore undefined bits in `InterruptStatus`.
+驱动**必须**忽略 `InterruptStatus` 中未定义的位。
 
-The driver MUST write a value with a bit mask describing events it handled into `InterruptACK` when
-it finishes handling an interrupt and MUST NOT set any of the undefined bits in the value.
+处理完中断时，驱动**必须**将一个包含已处理事件位掩码的值写入 `InterruptACK`，且**不得**将值中的任何未定义位置位。
 
-If VIRTIO_F_RING_RESET has been negotiated, after the driver writes 1 to
-`QueueReset` to reset the queue, the driver MUST NOT consider queue
-reset to be complete until it reads back 0 in `QueueReset`. The driver
-MAY re-enable the queue by writing 1 to `QueueReady` after ensuring
-that other virtqueue fields have been set up correctly. The driver MAY set
-driver-writeable queue configuration values to different values than those
-that were used before the queue reset.
-(see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`).
+若已协商 VIRTIO_F_RING_RESET，驱动向 `QueueReset` 写入 1 以复位队列后，在回读 `QueueReset` 为 0 之前，驱动**不得**认为队列复位已完成。在确认其他 virtqueue 字段均已正确设置后，驱动**可以**通过向 `QueueReady` 写入 1 重新启用队列。驱动**可以**将驱动可写的队列配置值设置为与队列复位前不同的值（参见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`）。
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation)=
-## MMIO-specific Initialization And Device Operation
+## MMIO 特定的初始化与设备操作
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-device-initialization)=
-### Device Initialization
+### 设备初始化
 
 (drivernormative:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-device-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Initialization
+#### 驱动要求：设备初始化
 
-The driver MUST start the device initialization by reading and
-checking values from `MagicValue` and `Version`.
-If both values are valid, it MUST read `DeviceID`
-and if its value is zero (0x0) MUST abort initialization and
-MUST NOT access any other register.
+驱动**必须**通过读取并检查 `MagicValue` 和 `Version` 的值来开始设备初始化。如果两个值均有效，则**必须**读取 `DeviceID`；如果其值为零（0x0），则**必须**中止初始化，且**不得**访问任何其他寄存器。
 
-Drivers not expecting shared memory MUST NOT use the shared
-memory registers.
+不需要共享内存的驱动**不得**使用共享内存寄存器。
 
-Further initialization MUST follow the procedure described in
-{numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>`.
+后续初始化**必须**遵循 {numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>` 中所述的过程。
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-virtqueue-configuration)=
-### Virtqueue Configuration
+### Virtqueue 配置
 
-The driver will typically initialize the virtqueue in the following way:
+驱动通常按以下方式初始化 virtqueue：
 
-1. Select the queue by writing its index to `QueueSel`.
+1. 通过向 `QueueSel` 写入队列索引来选择队列。
 
-2. Check if the queue is not already in use: read `QueueReady`,
-      and expect a returned value of zero (0x0).
+2. 检查队列是否尚未使用：读取 `QueueReady`，预期返回值为零（0x0）。
 
-3. Read maximum queue size (number of elements) from
-      `QueueSizeMax`. If the returned value is zero (0x0) the
-      queue is not available.
+3. 从 `QueueSizeMax` 读取队列最大大小（元素数量）。如果返回值为零（0x0），则队列不可用。
 
-4. Allocate and zero the queue memory, making sure the memory
-      is physically contiguous.
+4. 分配队列内存并将其清零，确保内存物理连续。
 
-5. Notify the device about the queue size by writing the size to
-      `QueueSize`.
+5. 通过向 `QueueSize` 写入大小，将队列大小通知设备。
 
-6. Write physical addresses of the queue's Descriptor Area,
-      Driver Area and Device Area to (respectively) the
-      `QueueDescLow`/`QueueDescHigh`,
-      `QueueDriverLow`/`QueueDriverHigh` and
-      `QueueDeviceLow`/`QueueDeviceHigh` register pairs.
+6. 将队列描述符区域、驱动区域和设备区域的物理地址分别写入 `QueueDescLow`/`QueueDescHigh`、`QueueDriverLow`/`QueueDriverHigh` 和 `QueueDeviceLow`/`QueueDeviceHigh` 寄存器对。
 
-7. Write 0x1 to `QueueReady`.
+7. 向 `QueueReady` 写入 0x1。
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-available-buffer-notifications)=
-### Available Buffer Notifications
+### 可用缓冲区通知
 
-When VIRTIO_F_NOTIFICATION_DATA has not been negotiated,
-the driver sends an available buffer notification to the device by writing
-the 16-bit virtqueue index
-of the queue to be notified to `QueueNotify`.
+若未协商 VIRTIO_F_NOTIFICATION_DATA，驱动通过向 `QueueNotify` 写入待通知队列的 16 位 virtqueue 索引，向设备发送可用缓冲区通知。
 
-When VIRTIO_F_NOTIFICATION_DATA has been negotiated,
-the driver sends an available buffer notification to the device by writing
-the following 32-bit value to `QueueNotify`:
+若已协商 VIRTIO_F_NOTIFICATION_DATA，驱动通过向 `QueueNotify` 写入以下 32 位值，向设备发送可用缓冲区通知：
 
 ```{literalinclude} ../code/notifications-le.c
 :language: c
 ```
 
-See {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`
-for the definition of the components.
+各组成部分的定义参见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device)=
-### Notifications From The Device
+### 来自设备的通知
 
-The memory mapped virtio device is using a single, dedicated
-interrupt signal, which is asserted when at least one of the
-bits described in the description of `InterruptStatus`
-is set. This is how the device sends a used buffer notification
-or a configuration change notification to the device.
+内存映射 virtio 设备使用单一专用中断信号，当 `InterruptStatus` 说明中描述的至少一个位被置位时，该信号会置为有效。这就是设备向驱动发送已用缓冲区通知或配置变更通知的方式。
 
 (drivernormative:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Notifications From The Device
+#### 驱动要求：来自设备的通知
 
-After receiving an interrupt, the driver MUST read
-`InterruptStatus` to check what caused the interrupt (see the
-register description).  The used buffer notification bit being set
-SHOULD be interpreted as a used buffer notification for each active
-virtqueue.  After the interrupt is handled, the driver MUST acknowledge
-it by writing a bit mask corresponding to the handled events to the
-InterruptACK register.
+收到中断后，驱动**必须**读取 `InterruptStatus`，检查中断原因（参见寄存器说明）。驱动**应当**将已用缓冲区通知位的置位解释为每个活动 virtqueue 的已用缓冲区通知。处理完中断后，驱动**必须**向 InterruptACK 寄存器写入与已处理事件对应的位掩码，以确认该中断。
 
 (sec:virtio-transport-options-virtio-over-mmio-legacy-interface)=
-## Legacy interface
+## 传统接口
 
-The legacy MMIO transport used page-based addressing, resulting
-in a slightly different control register layout, the device
-initialization and the virtqueue configuration procedure.
+传统 MMIO 传输方式使用基于页的寻址，因此其控制寄存器布局、设备初始化及 virtqueue 配置过程略有不同。
 
-Table {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-legacy-register-layout`
-presents control registers layout, omitting
-descriptions of registers which did not change their function
-nor behaviour:
+表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-legacy-register-layout` 给出了控制寄存器布局，并省略了功能和行为均未改变的寄存器说明：
 
 (tab:virtio-trasport-options-virtio-over-mmio-mmio-device-legacy-register-layout)=
-::::{list-table} MMIO Device Legacy Register Layout
+::::{list-table} MMIO 设备传统寄存器布局
 :name: tab:virtio-transport-options-virtio-over-mmio-mmio-device-legacy-register-layout
 :header-rows: 1
 
-* - Name
-  - Offset from base
-  - Direction
-  - Function / Description
+* - 名称
+  - 相对于基地址的偏移
+  - 方向
+  - 功能/说明
 * - `MagicValue`
   - `0x000`
   - R
-  - **Magic value**
+  - **魔数**
 * - `Version`
   - `0x004`
   - R
-  - **Device version number**
+  - **设备版本号**
 
-     Legacy device returns value 0x1.
+     传统设备返回值 0x1。
 * - `DeviceID`
   - `0x008`
   - R
-  - **Virtio Subsystem Device ID**
+  - **Virtio 子系统设备 ID**
 * - `VendorID`
   - `0x00c`
   - R
-  - **Virtio Subsystem Vendor ID**
+  - **Virtio 子系统供应商 ID**
 * - `HostFeatures`
   - `0x010`
   - R
-  - **Flags representing features the device supports**
+  - **表示设备所支持特性的标志位**
 * - `HostFeaturesSel`
   - `0x014`
   - W
-  - **Device (host) features word selection.**
+  - **设备（宿主机）特性字选择**
 * - `GuestFeatures`
   - `0x020`
   - W
-  - **Flags representing device features understood and activated by the driver**
+  - **表示驱动理解并激活的设备特性的标志位**
 * - `GuestFeaturesSel`
   - `0x024`
   - W
-  - **Activated (guest) features word selection**
+  - **已激活（客户机）特性字选择**
 * - `GuestPageSize`
   - `0x028`
   - W
-  - **Guest page size**
+  - **客户机页大小**
 
-        The driver writes the guest page size in bytes to the
-        register during initialization, before any queues are used.
-        This value should be a power of 2 and is used by the device to
-        calculate the Guest address of the first queue page
-        (see QueuePFN).
+        驱动在初始化期间、使用任何队列之前，将以字节为单位的客户机页大小写入此寄存器。该值应为 2 的幂，设备用它计算第一个队列页的客户机地址（参见 QueuePFN）。
 * - `QueueSel`
   - `0x030`
   - W
-  - **Virtqueue index**
+  - **virtqueue 索引**
 
-        Writing to this register selects the virtqueue that the
-        following operations on the `QueueSizeMax`,
-        `QueueSize`, `QueueAlign`
-        and `QueuePFN` registers apply to.
+        写入此寄存器可选择后续 `QueueSizeMax`、`QueueSize`、`QueueAlign` 和 `QueuePFN` 寄存器操作所作用的 virtqueue。
 * - `QueueSizeMax`
   - `0x034`
   - R
-  - **Maximum virtqueue size**
+  - **最大 virtqueue 大小**
 
-        Reading from the register returns the maximum size of the queue
-        the device is ready to process or zero (0x0) if the queue is not
-        available. This applies to the queue selected by writing to
-        `QueueSel` and is allowed only when `QueuePFN` is set to zero
-        (0x0), so when the queue is not actively used.
+        读取此寄存器会返回设备可处理的队列最大大小；如果队列不可用，则返回零（0x0）。此操作适用于通过写入 `QueueSel` 选中的队列，并且仅在 `QueuePFN` 设为零（0x0）时才允许执行，即队列未处于活动使用状态时。
 
     ::::{note}
-    `QueueSizeMax` was previously known as `QueueNumMax`.
+    `QueueSizeMax` 原称 `QueueNumMax`。
     ::::
 * - `QueueSize`
   - `0x038`
   - W
-  - **Virtqueue size**
+  - **virtqueue 大小**
 
-        Queue size is the number of elements in the queue.
-        Writing to this register notifies the device what size of the
-        queue the driver will use. This applies to the queue selected by
-        writing to `QueueSel`.
+        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己将使用的队列大小通知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
-    `QueueSize` was previously known as `QueueNum`.
+    `QueueSize` 原称 `QueueNum`。
     ::::
 * - `QueueAlign`
   - `0x03c`
   - W
-  - **Used Ring alignment in the virtqueue**
+  - **virtqueue 中已用环的对齐**
 
-        Writing to this register notifies the device about alignment
-        boundary of the Used Ring in bytes. This value should be a power
-        of 2 and applies to the queue selected by writing to `QueueSel`.
+        写入此寄存器会将已用环的对齐边界（以字节为单位）通知设备。该值应为 2 的幂，并适用于通过写入 `QueueSel` 选中的队列。
 * - `QueuePFN`
   - `0x040`
   - RW
-  - **Guest physical page number of the virtqueue**
+  - **virtqueue 的客户机物理页号**
 
-        Writing to this register notifies the device about location of the
-        virtqueue in the Guest's physical address space. This value
-        is the index number of a page starting with the queue
-        Descriptor Table. Value zero (0x0) means physical address zero
-        (0x00000000) and is illegal. When the driver stops using the
-        queue it writes zero (0x0) to this register.
-        Reading from this register returns the currently used page
-        number of the queue, therefore a value other than zero (0x0)
-        means that the queue is in use.
-        Both read and write accesses apply to the queue selected by
-        writing to `QueueSel`.
+        写入此寄存器会将 virtqueue 在客户机物理地址空间中的位置通知设备。该值是队列描述符表起始页的索引号。值零（0x0）表示物理地址零（0x00000000），且该值非法。驱动停止使用队列时，会向此寄存器写入零（0x0）。读取此寄存器会返回队列当前使用的页号，因此，零（0x0）以外的值表示队列正在使用。读写访问均适用于通过写入 `QueueSel` 选中的队列。
 * - `QueueNotify`
   - `0x050`
   - W
-  - **Queue notifier**
+  - **队列通知器**
 * - `InterruptStatus`
   - `0x60`
   - R
-  - **Interrupt status**
+  - **中断状态**
 * - `InterruptACK`
   - `0x064`
   - W
-  - **Interrupt acknowledge**
+  - **中断确认**
 * - `Status`
   - `0x070`
   - RW
-  - **Device status**
+  - **设备状态**
 
-        Reading from this register returns the current device status
-        flags.
-        Writing non-zero values to this register sets the status flags,
-        indicating the OS/driver progress. Writing zero (0x0) to this
-        register triggers a device reset. The device
-        sets `QueuePFN` to zero (0x0) for all queues in the device.
-        Also see {numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>`.
+        读取此寄存器会返回当前设备状态标志。写入非零值会设置状态标志，指示操作系统/驱动的进度。写入零（0x0）会触发设备复位。设备会将所有队列的 `QueuePFN` 设为零（0x0）。另见 {numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>`。
 * - `Config`
   - `0x100+`
   - RW
-  - **Configuration space**
+  - **配置空间**
 ::::
 
-The virtqueue page size is defined by writing to `GuestPageSize`,
-as written by the guest. The driver does this before the
-virtqueues are configured.
+客户机通过写入 `GuestPageSize` 来定义 virtqueue 页大小。驱动会在配置 virtqueue 之前完成此操作。
 
-The virtqueue layout follows
-p. {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>`,
-with the alignment defined in `QueueAlign`.
+virtqueue 布局遵循 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>`，对齐方式由 `QueueAlign` 定义。
 
-The virtqueue is configured as follows:
+virtqueue 按以下步骤配置：
 
-1. Select the queue by writing its index to `QueueSel`.
+1. 通过向 `QueueSel` 写入队列索引来选择队列。
 
-2. Check if the queue is not already in use: read `QueuePFN`,
-      expecting a returned value of zero (0x0).
+2. 检查队列是否尚未使用：读取 `QueuePFN`，预期返回值为零（0x0）。
 
-3. Read maximum queue size (number of elements) from
-      `QueueSizeMax`. If the returned value is zero (0x0) the
-      queue is not available.
+3. 从 `QueueSizeMax` 读取队列最大大小（元素数量）。如果返回值为零（0x0），则队列不可用。
 
-4. Allocate and zero the queue pages in contiguous virtual
-      memory, aligning the Used Ring to an optimal boundary (usually
-      page size). The driver should choose a queue size smaller than or
-      equal to `QueueSizeMax`.
+4. 在连续虚拟内存中分配队列页并将其清零，同时将已用环对齐到最佳边界（通常为页大小）。驱动应选择小于或等于 `QueueSizeMax` 的队列大小。
 
-5. Notify the device about the queue size by writing the size to
-      `QueueSize`.
+5. 通过向 `QueueSize` 写入大小，将队列大小通知设备。
 
-6. Notify the device about the used alignment by writing its value
-      in bytes to `QueueAlign`.
+6. 通过向 `QueueAlign` 写入以字节为单位的数值，将所用的对齐方式通知设备。
 
-7. Write the physical number of the first page of the queue to
-      the `QueuePFN` register.
+7. 将队列首页的物理页号写入 `QueuePFN` 寄存器。
 
-Notification mechanisms did not change.
+通知机制保持不变。
 
 (sec:virtio-transport-options-virtio-over-mmio-features-reserved-for-future-use)=
-## Features reserved for future use
+## 保留供未来使用的特性
 
-Devices and drivers utilizing Virtio Over MMIO
-do not support the following features:
+对于基于 MMIO 的 Virtio，其设备和驱动不支持以下特性：
 
 - VIRTIO_F_ADMIN_VQ
 
-These features are reserved for future use.
+这些特性保留供未来使用。
