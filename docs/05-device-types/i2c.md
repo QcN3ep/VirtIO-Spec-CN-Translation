@@ -1,60 +1,50 @@
 (sec:device-types-i2c-adapter-device)=
-# I2C Adapter Device
+# I2C 适配器设备
 
-virtio-i2c is a virtual I2C adapter device. It provides a way to flexibly
-organize and use the host I2C controlled devices from the guest. By attaching
-the host ACPI I2C controlled nodes to the virtual I2C adapter device, the guest can
-communicate with them without changing or adding extra drivers for these
-controlled I2C devices.
+virtio-i2c 是一个虚拟 I2C 适配器设备。它让客户机可以灵活地组织和使用主机上受 I2C 控制的设备：把主机中由 ACPI 描述的 I2C 节点挂到虚拟 I2C 适配器上，客户机就能直接与这些设备通信，既不必改动驱动，也不必为它们额外添加驱动。
 
 (sec:device-types-i2c-adapter-device-device-id)=
-## Device ID
+## 设备 ID
 
 34
 
 (sec:device-types-i2c-adapter-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : requestq
 
 (sec:device-types-i2c-adapter-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_I2C_F_ZERO_LENGTH_REQUEST (0)
-: The device supports zero-length I2C
-  request and `VIRTIO_I2C_FLAGS_M_RD` flag. It is mandatory to implement
-  this feature.
+: 设备支持零长度 I2C 请求和 `VIRTIO_I2C_FLAGS_M_RD` 标志。
+  这一特性必须实现。
 
 ::::{note}
-The `VIRTIO_I2C_FLAGS_M_RD` flag was not present in the initial
-implementation of the specification and the direction of the transfer (read or
-write) was inferred from the permissions (read-only or write-only) of the
-buffer itself. There is no need of having backwards compatibility for the older
-specification and so the `VIRTIO_I2C_FLAGS_FAIL_NEXT` feature is made
-mandatory. The driver should abort negotiation with the device, if the device
-doesn't offer this feature.
+`VIRTIO_I2C_FLAGS_M_RD` 标志在本规范最初的实现中并不存在，当时传输方向
+（读还是写）是靠缓冲区本身的权限（只读或只写）推断出来的。这里不必再
+兼容旧版规范，因此把 `VIRTIO_I2C_FLAGS_FAIL_NEXT` 定为强制要求。如果
+设备不提供这一特性，驱动应当中止与设备的协商。
 ::::
 
 (sec:device-types-i2c-adapter-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-None currently defined.
+目前没有定义。
 
 (sec:device-types-i2c-adapter-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-1. The virtqueue is initialized.
+1. 初始化 virtqueue。
 
 (sec:device-types-i2c-adapter-device-device-operation)=
-## Device Operation
+## 设备操作
 
 (sec:device-types-i2c-adapter-device-device-operation-request-queue)=
-### Device Operation: Request Queue
+### 设备操作：请求队列
 
-The driver enqueues requests to the virtqueue, and they are used by the
-device. The request is the representation of segments of an I2C
-transaction. Each request is of the form:
+驱动把请求排入 virtqueue，由设备取用。一个请求代表一次 I2C 事务中的若干段，其形式如下：
 
 ```c
 struct virtio_i2c_out_hdr {
@@ -78,14 +68,12 @@ struct virtio_i2c_req {
 };
 ```
 
-The `addr` of the request is the address of the I2C controlled device.
-For 7-bit address mode (A0 ... A6) and 10-bit address mode (A0 ... A9),
-the format of `addr` is defined as follows:
+请求中的 `addr` 是受 I2C 控制的设备地址。对 7 位地址模式（A0 … A6）和 10 位地址模式（A0 … A9），`addr` 的格式规定如下：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Bits
+* - 位
   - 15
   - 14
   - 13
@@ -102,7 +90,7 @@ the format of `addr` is defined as follows:
   - 2
   - 1
   - 0
-* - 7-bit address
+* - 7 位地址
   - 0
   - 0
   - 0
@@ -119,7 +107,7 @@ the format of `addr` is defined as follows:
   - A1
   - A0
   - 0
-* - 10-bit address
+* - 10 位地址
   - A7
   - A6
   - A5
@@ -138,119 +126,79 @@ the format of `addr` is defined as follows:
   - 0
 ::::
 
-The `padding` is used to pad to full dword.
+`padding` 用于补齐到一个双字。
 
-The `flags` of the request is defined as follows:
+请求中的 `flags` 定义如下：
 
 VIRTIO_I2C_FLAGS_FAIL_NEXT(0)
-: is used to group the requests.
-      For a group requests, a driver clears this bit on the final request
-      and sets it on the other requests. If this bit is set and a device fails
-      to process the current request, it needs to fail the next request instead
-      of attempting to execute it.
+: 用于把若干请求分成一组。对一组请求，驱动在最后一个请求上清掉该位，
+      其余请求都置起该位。若该位置起，而设备处理当前请求失败，设备应当
+      让下一个请求失败，而不是去执行它。
 
 VIRTIO_I2C_FLAGS_M_RD(1)
-: is used to mark the request as READ or WRITE.
-      If `VIRTIO_I2C_FLAGS_M_RD` bit is set in the `flags`, then the
-      request is called a read request. If `VIRTIO_I2C_FLAGS_M_RD` bit is
-      unset in the `flags`, then the request is called a write request.
+: 用于标明该请求是读还是写。若 `flags` 中的 `VIRTIO_I2C_FLAGS_M_RD`
+      位置起，该请求称为读请求；若该位未置起，则该请求称为写请求。
 
-Other bits of `flags` are currently reserved as zero for future feature
-extensibility.
+`flags` 的其余位目前保留为零，供将来扩展特性使用。
 
-The `buf` is optional and will not be present for a zero-length request,
-like the SMBus "Quick" command. The `buf` contains one segment of an I2C
-transaction being read from or written to the device, based on the value of the
-`VIRTIO_I2C_FLAGS_M_RD` bit in the `flags` field.
+`buf` 是可选的，零长度请求（例如 SMBus 的 "Quick" 命令）中没有它。`buf` 存放一次 I2C 事务中的一段数据，方向取决于 `flags` 字段中 `VIRTIO_I2C_FLAGS_M_RD` 位的取值：读请求时由设备写入，写请求时由设备读出。
 
-The final `status` byte of the request is written by the device: either
-VIRTIO_I2C_MSG_OK for success or VIRTIO_I2C_MSG_ERR for error.
+请求末尾的 `status` 字节由设备写入：成功为 VIRTIO_I2C_MSG_OK，出错为 VIRTIO_I2C_MSG_ERR。
 
 ```c
 #define VIRTIO_I2C_MSG_OK     0
 #define VIRTIO_I2C_MSG_ERR    1
 ```
 
-The virtio I2C protocol supports write-read requests, i.e. an I2C write segment
-followed by a read segment (usually, the write segment provides the number of an
-I2C controlled device register to be read), by grouping a list of requests
-together using the `VIRTIO_I2C_FLAGS_FAIL_NEXT` flag.
+virtio I2C 协议支持“先写后读”的请求，即先一个 I2C 写段、随后一个读段（通常写段给出要读取的受控设备寄存器号），做法是用 `VIRTIO_I2C_FLAGS_FAIL_NEXT` 标志把一组请求串起来。
 
 (sec:device-types-i2c-adapter-device-device-operation-operation-status)=
-### Device Operation: Operation Status
+### 设备操作：操作状态
 
-`addr`, `flags`, and “length of `buf`” are determined by the
-driver, while `status` is determined by the processing of the device.  A
-driver, for a write request, puts the data to be written to the device into the
-`buf`, while a device, for a read request, puts the data read from device
-into the `buf` according to the request from the driver.
+`addr`、`flags` 以及“`buf` 的长度”由驱动决定，`status` 则由设备的处理结果决定。写请求中，驱动把要写给设备的数据放进 `buf`；读请求中，设备按驱动的要求把从设备读到的数据放进 `buf`。
 
-A driver may send one request or multiple requests to the device at a time.
-The requests in the virtqueue are both queued and processed in order.
+驱动一次可以只发一个请求，也可以发多个请求。virtqueue 中的请求按顺序排队，也按顺序处理。
 
-If a driver sends multiple requests at a time and a device fails to process
-some of them, then a device needs to set the `status` of the first failed request
-to be VIRTIO_I2C_MSG_ERR. For the remaining requests in the same group with
-the first failed one, a driver needs to treat them as VIRTIO_I2C_MSG_ERR, no matter
-what `status` of them, a device needs to fail them instead of attempting to
-execute them according to the VIRTIO_I2C_FLAGS_FAIL_NEXT bit.
+如果驱动一次发了多个请求，而设备处理其中一些时失败，那么设备需要把第一个失败请求的 `status` 置为 VIRTIO_I2C_MSG_ERR。对与第一个失败请求同组的其余请求，驱动需要一律按 VIRTIO_I2C_MSG_ERR 对待，不管它们的 `status` 是什么；设备则要按 VIRTIO_I2C_FLAGS_FAIL_NEXT 位把它们判为失败，而不是去执行它们。
 
 (drivernormative:device-types-i2c-adapter-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Operation
+### 驱动要求：设备操作
 
-A driver MUST accept the `VIRTIO_I2C_F_ZERO_LENGTH_REQUEST` feature and
-MUST abort negotiation with the device, if the device doesn't offer this
-feature.
+驱动**必须**接受 `VIRTIO_I2C_F_ZERO_LENGTH_REQUEST` 特性；如果设备不提供这一特性，驱动**必须**中止与设备的协商。
 
-A driver MUST set `addr` and `flags` before sending the request.
+发送请求之前，驱动**必须**先设置 `addr` 和 `flags`。
 
-A driver MUST set the reserved bits of `flags` to be zero.
+驱动**必须**把 `flags` 的保留位设为零。
 
-A driver MUST NOT send the `buf`, for a zero-length request.
+对零长度请求，驱动**不得**发送 `buf`。
 
-A driver MUST NOT use `buf`, for a read request, if the final
-`status` returned from the device is VIRTIO_I2C_MSG_ERR.
+对读请求，如果设备返回的最终 `status` 是 VIRTIO_I2C_MSG_ERR，驱动**不得**使用 `buf`。
 
-A driver MUST set the `VIRTIO_I2C_FLAGS_M_RD` flag for a read operation,
-where the buffer is write-only for the device.
+读操作时缓冲区对设备是只写的，驱动**必须**设置 `VIRTIO_I2C_FLAGS_M_RD` 标志。
 
-A driver MUST NOT set the `VIRTIO_I2C_FLAGS_M_RD` flag for a write
-operation, where the buffer is read-only for the device.
+写操作时缓冲区对设备是只读的，驱动**不得**设置 `VIRTIO_I2C_FLAGS_M_RD` 标志。
 
-A driver MUST queue the requests in order if multiple requests are going to
-be sent at a time.
+一次要发多个请求时，驱动**必须**按顺序把它们排队。
 
-If multiple requests are sent at a time and some of them returned from the
-device have the `status` being VIRTIO_I2C_MSG_ERR, a driver MUST treat
-the first failed request and the remaining requests in the same group with
-the first failed one as VIRTIO_I2C_MSG_ERR.
+一次发送多个请求，而设备返回的 `status` 中有 VIRTIO_I2C_MSG_ERR 时，驱动**必须**把第一个失败的请求，以及与它同组的其余请求，一律按 VIRTIO_I2C_MSG_ERR 对待。
 
 (devicenormative:device-types-i2c-adapter-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation
+### 设备要求：设备操作
 
-A device MUST offer the `VIRTIO_I2C_F_ZERO_LENGTH_REQUEST` feature and
-MUST reject any driver that doesn't negotiate this feature.
+设备**必须**提供 `VIRTIO_I2C_F_ZERO_LENGTH_REQUEST` 特性，并**必须**拒绝任何未协商该特性的驱动。
 
-A device SHOULD keep consistent behaviors with the hardware as described in
-{ref}`I2C <intro:i2c>`.
+设备**应当**与 {ref}`I2C <intro:i2c>` 所述的硬件行为保持一致。
 
-A device MUST NOT change the value of `addr`, and reserved bits of
-`flags`.
+设备**不得**改变 `addr` 的取值，也**不得**改变 `flags` 的保留位。
 
-A device MUST not change the value of the `buf` for a write request.
+对写请求，设备**不得**改变 `buf` 的取值。
 
-A device MUST place one I2C segment of the “length of `buf`”, for the
-read request, into the `buf` according the driver's request.
+对读请求，设备**必须**按驱动的要求，把长度为“`buf` 的长度”的一段 I2C 数据放进 `buf`。
 
-A device MUST guarantee the requests in the virtqueue being processed in order
-if multiple requests are received at a time.
+一次收到多个请求时，设备**必须**保证 virtqueue 中的请求按顺序处理。
 
-If multiple requests are received at a time and processing of some of the
-requests fails, a device MUST set the `status` of the first failed
-request to be VIRTIO_I2C_MSG_ERR and MAY set the `status` of the
-remaining requests in the same group with the first failed one
-to be VIRTIO_I2C_MSG_ERR.
+一次收到多个请求，而其中一些处理失败时，设备**必须**把第一个失败请求的 `status` 置为 VIRTIO_I2C_MSG_ERR，并且**可以**把与它同组的其余请求的 `status` 也置为 VIRTIO_I2C_MSG_ERR。

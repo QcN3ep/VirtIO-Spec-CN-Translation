@@ -1,38 +1,32 @@
 (sec:device-types-spi-controller-device)=
-# SPI Controller Device
+# SPI 控制器设备
 
-The Virtio SPI (Serial Peripheral Interface) device is a virtual SPI controller that
-allows the driver to operate and use the SPI controller under the control of the host,
-either a physical SPI controller, or an emulated one.
+Virtio SPI（串行外设接口）设备是一个虚拟 SPI 控制器，让驱动能够操作和使用受主机控制的 SPI 控制器——这个控制器可以是物理的，也可以是模拟出来的。
 
-The Virtio SPI device has a single virtqueue. SPI transfer requests are placed into
-the virtqueue by the driver, and are serviced by the device.
+Virtio SPI 设备只有一个 virtqueue。驱动把 SPI 传输请求放进该 virtqueue，由设备处理。
 
-In a typical host and guest architecture with the Virtio SPI device, the Virtio SPI driver
-is the front-end running in the guest, and the Virtio SPI device is the back-end
-in the host.
+在采用 Virtio SPI 设备的典型主机/客户机架构中，Virtio SPI 驱动是运行在客户机里的前端，Virtio SPI 设备是主机里的后端。
 
 (sec:device-types-spi-controller-device-device-id)=
-## Device ID
+## 设备 ID
 
 45
 
 (sec:device-types-spi-controller-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : requestq
 
 (sec:device-types-spi-controller-device-feature-bits)=
-## Feature bits
+## 特性位
 
-None
+无
 
 (sec:device-types-spi-controller-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-All fields of this configuration are mandatory and read-only for the driver.
-The config space shows the features and settings supported by the device.
+该配置中的所有字段都是必需的，并且对驱动只读。配置空间反映设备支持哪些特性和设置。
 
 ```c
 struct virtio_spi_config {
@@ -50,107 +44,86 @@ struct virtio_spi_config {
 };
 ```
 
-`cs_max_number` is the maximum number of chipselect the device supports.
+`cs_max_number` 是设备支持的片选（chipselect）数量上限。
 
-Note: chipselect is an electrical signal, which is used to select the SPI peripherals connected
-to the controller.
+注意：片选是一根电信号线，用来选中挂在控制器上的 SPI 外设。
 
-`cs_change_supported` indicates if the device supports to toggle chipselect
-after each transfer in one message:
-        0: unsupported, chipselect will be kept in active state throughout the message transaction;
-        1: supported.
+`cs_change_supported` 表示设备是否支持在一条消息内的每次传输之后翻转片选：
+        0：不支持，片选在整条消息的事务期间保持有效；
+        1：支持。
 
-Note: Message here contains a sequence of SPI transfers.
+注意：这里的“消息”包含一串 SPI 传输。
 
-`tx_nbits_supported` and `rx_nbits_supported` indicate the different n-bit transfer
-modes supported by the device, for writing and reading respectively. SINGLE is always supported.
-A set bit here indicates that the corresponding n-bit transfer is supported, otherwise not:
-        bit 0: DUAL;
-        bit 1: QUAD;
-        bit 2: OCTAL;
-        other bits are reserved and must be set as 0 by the device.
+`tx_nbits_supported` 和 `rx_nbits_supported` 分别表示设备在写和读方向上支持的 n 位传输模式。SINGLE 总是支持。某位置起表示支持对应的 n 位传输，否则不支持：
+        bit 0：DUAL；
+        bit 1：QUAD；
+        bit 2：OCTAL；
+        其他位保留，设备必须把它们置为 0。
 
-Note: The commonly used SPI n-bit transfer options are:
+注意：常用的 SPI n 位传输方式有：
 
-- SINGLE: 1-bit transfer
+- SINGLE：1 位传输
 
-- DUAL: 2-bit transfer
+- DUAL：2 位传输
 
-- QUAD: 4-bit transfer
+- QUAD：4 位传输
 
-- OCTAL: 8-bit transfer
+- OCTAL：8 位传输
 
-`bits_per_word_mask` is a mask indicating which values of bits_per_word are supported.
-If bit n of `bits_per_word_mask` is set, the bits_per_word with value (n+1) is supported.
-If `bits_per_word_mask` is 0, there is no limitation for bits_per_word.
+`bits_per_word_mask` 是一个掩码，表示支持哪些 bits_per_word 取值。若 `bits_per_word_mask` 的第 n 位置起，则支持取值为 (n+1) 的 bits_per_word。若 `bits_per_word_mask` 为 0，则 bits_per_word 不受限制。
 
-Note: bits_per_word corresponds to `bits_per_word` in `struct virtio_spi_transfer_head`.
+注意：bits_per_word 对应 `struct virtio_spi_transfer_head` 中的 `bits_per_word`。
 
-`mode_func_supported` indicates whether the following features are supported or not:
-        bit 0-1: CPHA feature,
-            0b00: invalid, must support as least one CPHA setting.
-            0b01: supports CPHA=0 only;
-            0b10: supports CPHA=1 only;
-            0b11: supports CPHA=0 and CPHA=1;
+`mode_func_supported` 表示是否支持下列特性：
+        bit 0-1：CPHA 特性，
+            0b00：非法，至少必须支持一种 CPHA 设置；
+            0b01：只支持 CPHA=0；
+            0b10：只支持 CPHA=1；
+            0b11：CPHA=0 和 CPHA=1 都支持；
 
-        bit 2-3: CPOL feature,
-            0b00: invalid, must support as least one CPOL setting.
-            0b01: supports CPOL=0 only;
-            0b10: supports CPOL=1 only;
-            0b11: supports CPOL=0 and CPOL=1;
+        bit 2-3：CPOL 特性，
+            0b00：非法，至少必须支持一种 CPOL 设置；
+            0b01：只支持 CPOL=0；
+            0b10：只支持 CPOL=1；
+            0b11：CPOL=0 和 CPOL=1 都支持；
 
-        bit 4: chipselect active high feature, 0 for unsupported and 1 for supported,
-            chipselect active low must always be supported.
+        bit 4：片选高有效特性，0 为不支持，1 为支持，
+            片选低有效必须始终支持。
 
-        bit 5: LSB first feature, 0 for unsupported and 1 for supported, MSB first must always be
-            supported.
+        bit 5：LSB 在前特性，0 为不支持，1 为支持，MSB 在前
+            必须始终支持。
 
-        bit 6: loopback mode feature, 0 for unsupported and 1 for supported, normal mode
-            must always be supported.
+        bit 6：回环模式特性，0 为不支持，1 为支持，普通模式
+            必须始终支持。
 
-Note: CPOL is clock polarity and CPHA is clock phase. If CPOL is 0, the clock idles at the logical
-low voltage, otherwise it idles at the logical high voltage. CPHA determines how data is outputted
-and sampled. If CPHA is 0, the first bit is outputted immediately when chipselect is active and
-subsequent bits are outputted on the clock edges when the clock transitions from active level to idle
-level. Data is sampled on the clock edges when the clock transitions from idle level to active level.
-If CPHA is 1, the first bit is outputted on the fist clock edge after chipselect is active, subsequent
-bits are outputted on the clock edges when the clock transitions from idle level to active level.
-Data is sampled on the clock edges when the clock transitions from active level to idle level.
+注意：CPOL 是时钟极性，CPHA 是时钟相位。CPOL 为 0 时，时钟在空闲时处于逻辑低电平，否则处于逻辑高电平。CPHA 决定数据如何输出和采样。CPHA 为 0 时，片选有效后立即输出第一位，后续各位在时钟从有效电平跳变到空闲电平的边沿输出；数据在时钟从空闲电平跳变到有效电平的边沿采样。CPHA 为 1 时，片选有效后的第一个时钟边沿输出第一位，后续各位在时钟从空闲电平跳变到有效电平的边沿输出；数据在时钟从有效电平跳变到空闲电平的边沿采样。
 
-Note: LSB first indicates that data is transferred least significant bit first, and MSB first
-indicates that data is transferred most significant bit first.
+注意：LSB 在前表示先传最低位，MSB 在前表示先传最高位。
 
-`max_freq_hz` is the maximum clock rate supported in Hz unit, 0 means no limitation
-for transfer speed.
+`max_freq_hz` 是支持的最高时钟频率，单位 Hz；为 0 表示传输速度不受限制。
 
-`max_word_delay_ns` is the maximum word delay supported in ns unit, 0 means word delay
-feature is unsupported.
+`max_word_delay_ns` 是支持的最大字间延时，单位 ns；为 0 表示不支持字间延时特性。
 
-Note: Just as one message contains a sequence of transfers, one transfer may contain
-a sequence of words.
+注意：正如一条消息包含一串传输，一次传输也可能包含一串字。
 
-`max_cs_setup_ns` is the maximum delay supported after chipselect is asserted, in ns unit,
-0 means delay is not supported to introduce after chipselect is asserted.
+`max_cs_setup_ns` 是片选有效之后可引入的最大延时，单位 ns；为 0 表示片选有效之后不支持引入延时。
 
-`max_cs_hold_ns` is the maximum delay supported before chipselect is deasserted, in ns unit,
-0 means delay is not supported to introduce before chipselect is deasserted.
+`max_cs_hold_ns` 是片选撤销之前可引入的最大延时，单位 ns；为 0 表示片选撤销之前不支持引入延时。
 
-`max_cs_incative_ns` is the maximum delay supported after chipselect is deasserted, in ns unit,
-0 means delay is not supported to introduce after chipselect is deasserted.
+`max_cs_incative_ns` 是片选撤销之后可引入的最大延时，单位 ns；为 0 表示片选撤销之后不支持引入延时。
 
 (sec:device-types-spi-controller-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-1. The Virtio SPI driver configures and initializes the virtqueue.
+1. Virtio SPI 驱动配置并初始化 virtqueue。
 
 (sec:device-types-spi-controller-device-device-operation)=
-## Device Operation
+## 设备操作
 
 (sec:device-types-spi-controller-device-device-operation-request-queue)=
-### Device Operation: Request Queue
+### 设备操作：请求队列
 
-The Virtio SPI driver enqueues requests to the virtqueue, and they are used by the Virtio SPI device.
-Each request represents one SPI transfer and is of the form:
+Virtio SPI 驱动把请求排入 virtqueue，由 Virtio SPI 设备取用。每个请求代表一次 SPI 传输，形式如下：
 
 ```c
 struct virtio_spi_transfer_head {
@@ -184,48 +157,43 @@ struct virtio_spi_transfer_req {
 };
 ```
 
-`chip_select_id` indicates the chipselect index to use for the SPI transfer.
+`chip_select_id` 表示本次 SPI 传输要使用的片选编号。
 
-`bits_per_word` indicates the number of bits in each SPI transfer word.
+`bits_per_word` 表示每个 SPI 传输字包含多少位。
 
-`cs_change` indicates whether to deselect device before starting the next SPI transfer,
-0 means chipselect keep asserted and 1 means chipselect deasserted then asserted again.
+`cs_change` 表示是否在开始下一次 SPI 传输之前先取消片选：0 表示片选保持有效，1 表示先撤销片选、随后重新置为有效。
 
-`tx_nbits` and `rx_nbits` indicate n-bit transfer mode for writing and reading:
-        0,1: SINGLE;
-        2  : DUAL;
-        4  : QUAD;
-        8  : OCTAL;
-        other values are invalid.
+`tx_nbits` 和 `rx_nbits` 分别表示写和读的 n 位传输模式：
+        0, 1：SINGLE；
+        2   ：DUAL；
+        4   ：QUAD；
+        8   ：OCTAL；
+        其他取值非法。
 
-`reserved` is currently unused and might be used for further extensions in the future.
+`reserved` 目前未使用，将来可能用于扩展。
 
-`mode` indicates some transfer settings. Bit definitions as follows:
-        bit 0: CPHA, determines the timing (i.e. phase) of the data bits relative to the
-	       clock pulses.
-        bit 1: CPOL, determines the polarity of the clock.
-        bit 2: CS_HIGH, if 1, chipselect active high, else active low.
-        bit 3: LSB_FIRST, determines per-word bits-on-wire, if 0, MSB first, else LSB first.
-        bit 4: LOOP, if 1, device is in loopback mode, else normal mode.
+`mode` 表示若干传输设置，各位定义如下：
+        bit 0：CPHA，决定数据位相对于时钟脉冲的时序（即相位）。
+        bit 1：CPOL，决定时钟极性。
+        bit 2：CS_HIGH，为 1 时片选高有效，否则低有效。
+        bit 3：LSB_FIRST，决定每个字在线上先传哪一位，为 0 时 MSB 在前，否则 LSB 在前。
+        bit 4：LOOP，为 1 时设备处于回环模式，否则为普通模式。
 
-`freq` indicates the SPI transfer speed in Hz.
+`freq` 表示 SPI 传输速度，单位 Hz。
 
-`word_delay_ns` indicates delay to be inserted between consecutive words of a transfer,
-in ns unit.
+`word_delay_ns` 表示一次传输中相邻两个字之间要插入的延时，单位 ns。
 
-`cs_setup_ns` indicates delay to be introduced after chipselect is asserted, in ns unit.
+`cs_setup_ns` 表示片选有效之后要引入的延时，单位 ns。
 
-`cs_delay_hold_ns` indicates delay to be introduced before chipselect is deasserted,
-in ns unit.
+`cs_delay_hold_ns` 表示片选撤销之前要引入的延时，单位 ns。
 
-`cs_change_delay_inactive_ns` indicates delay to be introduced after chipselect is
-deasserted and before next asserted, in ns unit.
+`cs_change_delay_inactive_ns` 表示片选撤销之后、下次置为有效之前要引入的延时，单位 ns。
 
-`tx_buf` is the buffer for data sent to the device.
+`tx_buf` 是存放发往设备的数据的缓冲区。
 
-`rx_buf` is the buffer for data received from the device.
+`rx_buf` 是存放从设备收到的数据的缓冲区。
 
-`result` is the transfer result, it may be one of the following values:
+`result` 是传输结果，可能取下列值之一：
 
 ```c
 #define VIRTIO_SPI_TRANS_OK     0
@@ -233,70 +201,51 @@ deasserted and before next asserted, in ns unit.
 #define VIRTIO_SPI_TRANS_ERR    2
 ```
 
-VIRTIO_SPI_TRANS_OK indicates successful completion of the transfer.
+VIRTIO_SPI_TRANS_OK 表示传输成功完成。
 
-VIRTIO_SPI_PARAM_ERR indicates a parameter error, which means the parameters in
-`struct virtio_spi_transfer_head` are not all valid, or some fields are set as
-non-zero values but the corresponding features are not supported by device.
-In particular, for full-duplex transfer, VIRTIO_SPI_PARAM_ERR can also indicate that
-`tx_buf` and `rx_buf` are not of the same length.
+VIRTIO_SPI_PARAM_ERR 表示参数错误，即 `struct virtio_spi_transfer_head` 中的参数并非全都合法，或者某些字段被设成了非零值而设备并不支持对应特性。具体到全双工传输，VIRTIO_SPI_PARAM_ERR 也可以表示 `tx_buf` 与 `rx_buf` 长度不一致。
 
-VIRTIO_SPI_TRANS_ERR indicates a transfer error, which means that the parameters are all
-valid but the transfer process failed.
+VIRTIO_SPI_TRANS_ERR 表示传输错误，即参数全部合法，但传输过程失败。
 
 (sec:device-types-spi-controller-device-device-operation-operation-status)=
-### Device Operation: Operation Status
+### 设备操作：操作状态
 
-Fields in `struct virtio_spi_transfer_head` are written by the Virtio SPI driver, while
-`result` in `struct virtio_spi_transfer_result` is written by the Virtio SPI device.
+`struct virtio_spi_transfer_head` 中的字段由 Virtio SPI 驱动写入，`struct virtio_spi_transfer_result` 中的 `result` 由 Virtio SPI 设备写入。
 
-virtio-spi supports three transfer types:
+virtio-spi 支持三种传输类型：
 
-- half-duplex read;
+- 半双工读；
 
-- half-duplex write;
+- 半双工写；
 
-- full-duplex transfer.
+- 全双工传输。
 
-For half-duplex read and full-duplex transfer, `rx_buf` is filled by the Virtio SPI device
-and consumed by the Virtio SPI driver. For half-duplex write and full-duplex transfer, `tx_buf`
-is filled by the Virtio SPI driver and consumed by the Virtio SPI device.
+半双工读和全双工传输中，`rx_buf` 由 Virtio SPI 设备填充，由 Virtio SPI 驱动消费。半双工写和全双工传输中，`tx_buf` 由 Virtio SPI 驱动填充，由 Virtio SPI 设备消费。
 
 (drivernormative:device-types-spi-controller-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Operation
+### 驱动要求：设备操作
 
-For half-duplex read, the Virtio SPI driver MUST send `struct virtio_spi_transfer_head`,
-`rx_buf` and `struct virtio_spi_transfer_result` to the SPI Virtio Device in that order.
+半双工读时，Virtio SPI 驱动**必须**按 `struct virtio_spi_transfer_head`、`rx_buf`、`struct virtio_spi_transfer_result` 的顺序把它们发给 SPI Virtio 设备。
 
-For half-duplex write, the Virtio SPI driver MUST send `struct virtio_spi_transfer_head`,
-`tx_buf` and `struct virtio_spi_transfer_result` to the SPI Virtio Device in that order.
+半双工写时，Virtio SPI 驱动**必须**按 `struct virtio_spi_transfer_head`、`tx_buf`、`struct virtio_spi_transfer_result` 的顺序把它们发给 SPI Virtio 设备。
 
-For full-duplex transfer, the Virtio SPI driver MUST send `struct virtio_spi_transfer_head`,
-`tx_buf`, `rx_buf` and `struct virtio_spi_transfer_result` to the SPI Virtio Device
-in that order.
+全双工传输时，Virtio SPI 驱动**必须**按 `struct virtio_spi_transfer_head`、`tx_buf`、`rx_buf`、`struct virtio_spi_transfer_result` 的顺序把它们发给 SPI Virtio 设备。
 
-For full-duplex transfer, the Virtio SPI driver MUST guarantee that the buffer size of `tx_buf`
-and `rx_buf` is the same.
+全双工传输时，Virtio SPI 驱动**必须**保证 `tx_buf` 与 `rx_buf` 的缓冲区大小相同。
 
-The Virtio SPI driver MUST not use `rx_buf` if the `result` returned from the Virtio SPI device is
-not VIRTIO_SPI_TRANS_OK.
+如果 Virtio SPI 设备返回的 `result` 不是 VIRTIO_SPI_TRANS_OK，Virtio SPI 驱动**不得**使用 `rx_buf`。
 
 (devicenormative:device-types-spi-controller-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation
+### 设备要求：设备操作
 
-The Virtio SPI device MUST set all the fields of `struct virtio_spi_config` before they are
-read by the Virtio SPI driver.
+在被 Virtio SPI 驱动读取之前，Virtio SPI 设备**必须**把 `struct virtio_spi_config` 的所有字段都设置好。
 
-The Virtio SPI device MUST NOT change the data in `tx_buf`.
+Virtio SPI 设备**不得**改动 `tx_buf` 中的数据。
 
-The Virtio SPI device MUST verify the parameters in `struct virtio_spi_transfer_head` after receiving
-the request, and MUST set `struct virtio_spi_transfer_result` as VIRTIO_SPI_PARAM_ERR if not all
-parameters are valid or some device unsupported features are set.
+收到请求后，Virtio SPI 设备**必须**校验 `struct virtio_spi_transfer_head` 中的参数；若参数并非全部合法，或设置了设备不支持的某些特性，**必须**把 `struct virtio_spi_transfer_result` 置为 VIRTIO_SPI_PARAM_ERR。
 
-For full-duplex transfer, the Virtio SPI device MUST verify that the buffer size of `tx_buf` is equal to
-that of `rx_buf`. If not, the Virtio SPI device MUST set `struct virtio_spi_transfer_result`
-as VIRTIO_SPI_PARAM_ERR.
+全双工传输时，Virtio SPI 设备**必须**校验 `tx_buf` 与 `rx_buf` 的大小是否相等；若不相等，**必须**把 `struct virtio_spi_transfer_result` 置为 VIRTIO_SPI_PARAM_ERR。

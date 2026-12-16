@@ -1,122 +1,114 @@
 (sec:device-types)=
-# Device Types
+# 设备类型
 
-On top of the queues, config space and feature negotiation facilities
-built into virtio, several devices are defined.
+virtio 自身提供了队列、配置空间和特性协商这些基础设施，在此之上还定义了不少具体设备。
 
-The following device IDs are used to identify different types of virtio
-devices.  Some device IDs are reserved for devices which are not currently
-defined in this standard.
+下面这些设备 ID 用来区分不同类型的 virtio 设备。有些设备 ID 保留给本规范尚未定义的设备使用。
 
-Discovering what devices are available and their type is bus-dependent.
+设备有哪些、分别是什么类型，要靠总线来发现。
 
 ::::{list-table}
 :header-rows: 1
 
-* - Device ID
-  - Virtio Device
+* - 设备 ID
+  - Virtio 设备
 * - 0
-  - reserved (invalid)
+  - 保留（无效）
 * - 1
-  - network device
+  - 网络设备
 * - 2
-  - block device
+  - 块设备
 * - 3
-  - console
+  - 控制台
 * - 4
-  - entropy source
+  - 熵源
 * - 5
-  - memory ballooning (traditional)
+  - 内存气球（传统）
 * - 6
   - ioMemory
 * - 7
   - rpmsg
 * - 8
-  - SCSI host
+  - SCSI 主机
 * - 9
-  - 9P transport
+  - 9P 传输
 * - 10
-  - mac80211 wlan
+  - mac80211 WLAN
 * - 11
-  - rproc serial
+  - rproc 串口
 * - 12
   - virtio CAIF
 * - 13
-  - memory balloon
+  - 内存气球
 * - 16
-  - GPU device
+  - GPU 设备
 * - 17
-  - RTC (Real Time Clock) device
+  - RTC（实时时钟）设备
 * - 18
-  - Input device
+  - 输入设备
 * - 19
-  - Socket device
+  - Socket 设备
 * - 20
-  - Crypto device
+  - 加密设备
 * - 21
-  - Signal Distribution Module
+  - 信号分发模块
 * - 22
-  - pstore device
+  - pstore 设备
 * - 23
-  - IOMMU device
+  - IOMMU 设备
 * - 24
-  - Memory device
+  - 内存设备
 * - 25
-  - Sound device
+  - 声音设备
 * - 26
-  - file system device
+  - 文件系统设备
 * - 27
-  - PMEM device
+  - PMEM 设备
 * - 28
-  - RPMB device
+  - RPMB 设备
 * - 29
-  - mac80211 hwsim wireless simulation device
+  - mac80211 hwsim 无线模拟设备
 * - 30
-  - Video encoder device
+  - 视频编码器设备
 * - 31
-  - Video decoder device
+  - 视频解码器设备
 * - 32
-  - SCMI device
+  - SCMI 设备
 * - 33
   - NitroSecureModule
 * - 34
-  - I2C adapter
+  - I2C 适配器
 * - 35
-  - Watchdog
+  - 看门狗
 * - 36
-  - CAN device
+  - CAN 设备
 * - 38
-  - Parameter Server
+  - 参数服务器
 * - 39
-  - Audio policy device
+  - 音频策略设备
 * - 40
-  - Bluetooth device
+  - 蓝牙设备
 * - 41
-  - GPIO device
+  - GPIO 设备
 * - 42
-  - RDMA device
+  - RDMA 设备
 * - 43
-  - Camera device
+  - 摄像头设备
 * - 44
-  - ISM device
+  - ISM 设备
 * - 45
-  - SPI controller
+  - SPI 控制器
 * - 46
-  - TEE device
+  - TEE 设备
 * - 47
-  - CPU balloon device
+  - CPU 气球设备
 * - 48
-  - Media device
+  - 媒体设备
 * - 49
-  - USB controller
+  - USB 控制器
 ::::
 
-Some of the devices above are unspecified by this document,
-because they are seen as immature or especially niche.  Be warned
-that some are only specified by the sole existing implementation;
-they could become part of a future specification, be abandoned
-entirely, or live on outside this standard.  We shall speak of
-them no further.
+上面有些设备本规范并未规定，因为它们要么还不够成熟，要么过于小众。要提醒的是，其中有些设备只有唯一一个实现、且仅由该实现定义；它们将来可能进入规范，也可能被彻底放弃，或者在标准之外继续存在。这里就不再展开。
 
 ```{toctree}
 :maxdepth: 1

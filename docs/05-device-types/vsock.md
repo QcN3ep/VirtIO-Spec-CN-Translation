@@ -1,17 +1,15 @@
 (sec:device-types-socket-device)=
-# Socket Device
+# Socket 设备
 
-The virtio socket device is a zero-configuration socket communications device.
-It facilitates data transfer between the guest and device without using the
-Ethernet or IP protocols.
+virtio socket 设备是一种零配置的套接字通信设备，它让客户机与设备之间可以直接传输数据，不必经过以太网或 IP 协议。
 
 (sec:device-types-socket-device-device-id)=
-## Device ID
+## 设备 ID
 
   19
 
 (sec:device-types-socket-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : rx
@@ -23,50 +21,43 @@ Ethernet or IP protocols.
 : event
 
 (sec:device-types-socket-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_VSOCK_F_STREAM (0)
-: stream socket type is supported.
+: 支持流式套接字类型。
 
 VIRTIO_VSOCK_F_SEQPACKET (1)
-: seqpacket socket type is supported.
+: 支持顺序包（seqpacket）套接字类型。
 
 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM (2)
-: stream socket type is not implied.
+: 不隐含流式套接字类型。
 
 (drivernormative:device-types-socket-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Feature bits
+### 驱动要求：特性位
 
-The driver SHOULD accept the VIRTIO_VSOCK_F_NO_IMPLIED_STREAM feature if
-offered by the device.
+如果设备提供 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM 特性，驱动**应当**接受它。
 
-If no feature bit has been negotiated, the driver SHOULD act as if
-VIRTIO_VSOCK_F_STREAM has been negotiated.
+如果一个特性位都没协商，驱动**应当**按已协商 VIRTIO_VSOCK_F_STREAM 处理。
 
-If VIRTIO_VSOCK_F_SEQPACKET has been negotiated, but not
-VIRTIO_VSOCK_F_NO_IMPLIED_STREAM, the driver MAY act as if
-VIRTIO_VSOCK_F_STREAM has also been negotiated.
+如果协商了 VIRTIO_VSOCK_F_SEQPACKET 但没有协商 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM，驱动**可以**按 VIRTIO_VSOCK_F_STREAM 也已协商来处理。
 
 (devicenormative:device-types-socket-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Feature bits
+### 设备要求：特性位
 
-The device SHOULD offer the VIRTIO_VSOCK_F_NO_IMPLIED_STREAM feature.
+设备**应当**提供 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM 特性。
 
-If no feature bit has been negotiated, the device SHOULD act as if
-VIRTIO_VSOCK_F_STREAM has been negotiated.
+如果一个特性位都没协商，设备**应当**按已协商 VIRTIO_VSOCK_F_STREAM 处理。
 
-If VIRTIO_VSOCK_F_SEQPACKET has been negotiated, but not
-VIRTIO_VSOCK_F_NO_IMPLIED_STREAM, the device MAY act as if
-VIRTIO_VSOCK_F_STREAM has also been negotiated.
+如果协商了 VIRTIO_VSOCK_F_SEQPACKET 但没有协商 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM，设备**可以**按 VIRTIO_VSOCK_F_STREAM 也已协商来处理。
 
 (sec:device-types-socket-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-Socket device configuration uses the following layout structure:
+Socket 设备的配置使用下面的布局结构：
 
 ```c
 struct virtio_vsock_config {
@@ -74,42 +65,40 @@ struct virtio_vsock_config {
 };
 ```
 
-The `guest_cid` field contains the guest's context ID, which uniquely
-identifies the device for its lifetime.  The upper 32 bits of the CID are
-reserved and zeroed.
+`guest_cid` 字段存放客户机的上下文 ID（CID），它在设备生命周期内唯一标识该设备。CID 的高 32 位是保留位，取值为零。
 
-The following CIDs are reserved and cannot be used as the guest's context ID:
+以下 CID 保留，不能用作客户机的上下文 ID：
 
 ::::{list-table}
 :header-rows: 1
 
 * - CID
-  - Notes
+  - 说明
 * - 0
-  - Reserved
+  - 保留
 * - 1
-  - Reserved
+  - 保留
 * - 2
-  - Well-known CID for the host
+  - 主机的众所周知的 CID
 * - 0xffffffff
-  - Reserved
+  - 保留
 * - 0xffffffffffffffff
-  - Reserved
+  - 保留
 ::::
 
 (sec:device-types-socket-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-1. The guest's cid is read from `guest_cid`.
+1. 从 `guest_cid` 读出客户机的 CID。
 
-2. Buffers are added to the event virtqueue to receive events from the device.
+2. 在 event virtqueue 中放入缓冲区，用于接收设备发来的事件。
 
-3. Buffers are added to the rx virtqueue to start receiving packets.
+3. 在 rx virtqueue 中放入缓冲区，开始接收数据包。
 
 (sec:device-types-socket-device-device-operation)=
-## Device Operation
+## 设备操作
 
-Packets transmitted or received contain a header before the payload:
+无论发送还是接收，数据包在载荷之前都有一个头部：
 
 ```c
 struct virtio_vsock_hdr {
@@ -126,11 +115,9 @@ struct virtio_vsock_hdr {
 };
 ```
 
-The upper 32 bits of src_cid and dst_cid are reserved and zeroed.
+src_cid 和 dst_cid 的高 32 位是保留位，取值为零。
 
-Most packets simply transfer data but control packets are also used for
-connection and buffer space management.  `op` is one of the following
-operation constants:
+大多数据包只用来传数据，不过连接管理和缓冲区空间管理也要用到控制包。`op` 的取值为下列操作常量之一：
 
 ```c
 #define VIRTIO_VSOCK_OP_INVALID        0
@@ -147,119 +134,83 @@ operation constants:
 #define VIRTIO_VSOCK_OP_CREDIT_REQUEST 7
 ```
 
-`len` is the size of the payload, in bytes. However, the driver may
-provide buffer(s) for the payload that have a total size longer than
-`len`, in which case only the first `len` bytes will be used for
-the actual data.
+`len` 是载荷的字节数。不过驱动为载荷提供的缓冲区总长度可以大于 `len`，这种情况下只有前 `len` 个字节用于存放实际数据。
 
 (sec:device-types-socket-device-device-operation-virtqueue-flow-control)=
-### Virtqueue Flow Control
+### virtqueue 流控
 
-The tx virtqueue carries packets initiated by applications and replies to
-received packets.  The rx virtqueue carries packets initiated by the device and
-replies to previously transmitted packets.
+tx virtqueue 承载应用发起的包，以及对收到包的回复。rx virtqueue 承载设备发起的包，以及对先前所发包的回复。
 
-If both rx and tx virtqueues are filled by the driver and device at the same
-time then it appears that a deadlock is reached.  The driver has no free tx
-descriptors to send replies.  The device has no free rx descriptors to send
-replies either.  Therefore neither device nor driver can process virtqueues
-since that may involve sending new replies.
+如果驱动和设备同时把 rx、tx 两个 virtqueue 都塞满，看起来就会死锁：驱动没有空闲的 tx 描述符来发回复，设备也没有空闲的 rx 描述符来发回复。于是双方都无法继续处理 virtqueue，而处理 virtqueue 本身又可能牵扯到发新的回复。
 
-This is solved using additional resources outside the virtqueue to hold
-packets.  With additional resources, it becomes possible to process incoming
-packets even when outgoing packets cannot be sent.
+解决办法是在 virtqueue 之外另备一些资源来暂存数据包。有了这些额外资源，即使发不出去包，也能处理进来的包。
 
-Eventually even the additional resources will be exhausted and further
-processing is not possible until the other side processes the virtqueue that
-it has neglected.  This stop to processing prevents one side from causing
-unbounded resource consumption in the other side.
+这些额外资源最终也会耗尽，这时如果对方一直不去处理被它忽略的 virtqueue，本方就无法继续处理。这种“停下来”的机制，可以防止一方把另一方的资源无限制地耗光。
 
 (drivernormative:device-types-socket-device-device-operation-virtqueue-flow-control)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: Virtqueue Flow Control
+#### 驱动要求：设备操作：virtqueue 流控
 
-The rx virtqueue MUST be processed even when the tx virtqueue is full so long as there are additional resources available to hold packets outside the tx virtqueue.
+只要 tx virtqueue 之外还有额外资源可以暂存数据包，即使 tx virtqueue 已满，也**必须**继续处理 rx virtqueue。
 
 (devicenormative:device-types-socket-device-device-operation-virtqueue-flow-control)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Device Operation: Virtqueue Flow Control
+#### 设备要求：设备操作：virtqueue 流控
 
-The tx virtqueue MUST be processed even when the rx virtqueue is full so long as there are additional resources available to hold packets outside the rx virtqueue.
+只要 rx virtqueue 之外还有额外资源可以暂存数据包，即使 rx virtqueue 已满，也**必须**继续处理 tx virtqueue。
 
 (sec:device-types-socket-device-device-operation-addressing)=
-### Addressing
+### 地址
 
-Flows are identified by a (source, destination) address tuple.  An address
-consists of a (cid, port number) tuple. The header fields used for this are
-`src_cid`, `src_port`, `dst_cid`, and `dst_port`.
+一条流由（源、目的）地址二元组标识。地址由（CID、端口号）二元组构成，用到的头部字段是 `src_cid`、`src_port`、`dst_cid` 和 `dst_port`。
 
-Currently stream and seqpacket sockets are supported. `type` is 1 (VIRTIO_VSOCK_TYPE_STREAM)
-for stream socket types, and 2 (VIRTIO_VSOCK_TYPE_SEQPACKET) for seqpacket socket types.
+目前支持流式套接字和顺序包套接字。`type` 为 1（VIRTIO_VSOCK_TYPE_STREAM）时是流式套接字，为 2（VIRTIO_VSOCK_TYPE_SEQPACKET）时是顺序包套接字。
 
 ```c
 #define VIRTIO_VSOCK_TYPE_STREAM    1
 #define VIRTIO_VSOCK_TYPE_SEQPACKET 2
 ```
 
-Stream sockets provide in-order, guaranteed, connection-oriented delivery
-without message boundaries. Seqpacket sockets provide in-order, guaranteed,
-connection-oriented delivery with message and record boundaries.
+流式套接字提供有序、可靠、面向连接的投递，不保留消息边界。顺序包套接字提供有序、可靠、面向连接的投递，并保留消息边界和记录边界。
 
 (sec:device-types-socket-device-device-operation-buffer-space-management)=
-### Buffer Space Management
+### 缓冲区空间管理
 
-`buf_alloc` and `fwd_cnt` are used for buffer space management of
-stream sockets. The guest and the device publish how much buffer space is
-available per socket. Only payload bytes are counted and header bytes are not
-included. This facilitates flow control so data is never dropped.
+`buf_alloc` 和 `fwd_cnt` 用于流式套接字的缓冲区空间管理。客户机和设备都会公布每个套接字可用多少缓冲区空间。这里只统计载荷字节，不含头部字节。有了这套机制，流控得以实现，数据不会丢失。
 
-`buf_alloc` is the total receive buffer space, in bytes, for this socket.
-This includes both free and in-use buffers. `fwd_cnt` is the free-running
-bytes received counter. The sender calculates the amount of free receive buffer
-space as follows:
+`buf_alloc` 是该套接字接收缓冲区的总大小（字节），包含空闲和已占用的部分。`fwd_cnt` 是已接收字节数的自由递增计数器。发送方按下面的方式算出对方还有多少空闲接收缓冲区：
 
 ```c
 /* tx_cnt is the sender's free-running bytes transmitted counter */
 u32 peer_free = peer_buf_alloc - (tx_cnt - peer_fwd_cnt);
 ```
 
-If there is insufficient buffer space, the sender waits until virtqueue buffers
-are returned and checks `buf_alloc` and `fwd_cnt` again. Sending
-the VIRTIO_VSOCK_OP_CREDIT_REQUEST packet queries how much buffer space is
-available. The reply to this query is a VIRTIO_VSOCK_OP_CREDIT_UPDATE packet.
-It is also valid to send a VIRTIO_VSOCK_OP_CREDIT_UPDATE packet without
-previously receiving a VIRTIO_VSOCK_OP_CREDIT_REQUEST packet. This allows
-communicating updates any time a change in buffer space occurs.
+缓冲区空间不足时，发送方就等 virtqueue 缓冲区被归还，然后再查一次 `buf_alloc` 和 `fwd_cnt`。发送 VIRTIO_VSOCK_OP_CREDIT_REQUEST 包可以查询还剩多少缓冲区空间，对该查询的回复是 VIRTIO_VSOCK_OP_CREDIT_UPDATE 包。在没有收到 VIRTIO_VSOCK_OP_CREDIT_REQUEST 包的情况下主动发送 VIRTIO_VSOCK_OP_CREDIT_UPDATE 包也是允许的，这样就可以在缓冲区空间一有变化时就把更新告诉对方。
 
 (drivernormative:device-types-socket-device-device-operation-buffer-space-management)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: Buffer Space Management
+#### 驱动要求：设备操作：缓冲区空间管理
 
-VIRTIO_VSOCK_OP_RW data packets MUST only be transmitted when the peer has
-sufficient free buffer space for the payload.
+只有当对端有足够的空闲缓冲区空间容纳载荷时，才**必须**发送 VIRTIO_VSOCK_OP_RW 数据包。
 
-All packets associated with a stream flow MUST contain valid information in
-`buf_alloc` and `fwd_cnt` fields.
+同一条流上的所有包，其 `buf_alloc` 和 `fwd_cnt` 字段**必须**携带有效信息。
 
 (devicenormative:device-types-socket-device-device-operation-buffer-space-management)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Device Operation: Buffer Space Management
+#### 设备要求：设备操作：缓冲区空间管理
 
-VIRTIO_VSOCK_OP_RW data packets MUST only be transmitted when the peer has
-sufficient free buffer space for the payload.
+只有当对端有足够的空闲缓冲区空间容纳载荷时，才**必须**发送 VIRTIO_VSOCK_OP_RW 数据包。
 
-All packets associated with a stream flow MUST contain valid information in
-`buf_alloc` and `fwd_cnt` fields.
+同一条流上的所有包，其 `buf_alloc` 和 `fwd_cnt` 字段**必须**携带有效信息。
 
 (sec:device-types-socket-device-device-operation-receive-and-transmit)=
-### Receive and Transmit
+### 接收与发送
 
-The driver enqueues outgoing packets to the tx virtqueue and incoming packet
-receive buffers on the rx virtqueue. Packets are of the following form:
+驱动把要发出的包排入 tx virtqueue，把接收用的缓冲区排入 rx virtqueue。包的格式如下：
 
 ```c
 struct virtio_vsock_packet {
@@ -268,81 +219,55 @@ struct virtio_vsock_packet {
 };
 ```
 
-Virtqueue buffers for outgoing packets are read-only. Virtqueue buffers for
-incoming packets are write-only.
+用于发出包的 virtqueue 缓冲区是只读的，用于接收包的 virtqueue 缓冲区是只写的。
 
 (drivernormative:device-types-socket-device-device-operation-receive-and-transmit)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: Receive and Transmit
+#### 驱动要求：设备操作：接收与发送
 
-The `guest_cid` configuration field MUST be used as the source CID when
-sending outgoing packets.
+发送外发包时，**必须**把 `guest_cid` 配置字段作为源 CID。
 
-A VIRTIO_VSOCK_OP_RST reply MUST be sent if a packet is received with an
-unknown `type` value.
+如果收到的包带有未知的 `type` 值，**必须**回一条 VIRTIO_VSOCK_OP_RST。
 
 (devicenormative:device-types-socket-device-device-operation-receive-and-transmit)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Device Operation: Receive and Transmit
+#### 设备要求：设备操作：接收与发送
 
-The `guest_cid` configuration field MUST NOT contain a reserved CID as listed in {numref}`{number} <sec:device-types-socket-device-device-configuration-layout>`.
+`guest_cid` 配置字段**不得**包含 {numref}`{number} <sec:device-types-socket-device-device-configuration-layout>` 中列出的保留 CID。
 
-A VIRTIO_VSOCK_OP_RST reply MUST be sent if a packet is received with an
-unknown `type` value.
+如果收到的包带有未知的 `type` 值，**必须**回一条 VIRTIO_VSOCK_OP_RST。
 
 (sec:device-types-socket-device-device-operation-stream-sockets)=
-### Stream Sockets
+### 流式套接字
 
-Connections are established by sending a VIRTIO_VSOCK_OP_REQUEST packet. If a
-listening socket exists on the destination a VIRTIO_VSOCK_OP_RESPONSE reply is
-sent and the connection is established.  A VIRTIO_VSOCK_OP_RST reply is sent if
-a listening socket does not exist on the destination or the destination has
-insufficient resources to establish the connection.
+连接通过发送 VIRTIO_VSOCK_OP_REQUEST 包建立。目的端存在监听套接字时，会回一条 VIRTIO_VSOCK_OP_RESPONSE，连接就此建立。目的端没有监听套接字，或者目的端资源不足、建不了连接，则回一条 VIRTIO_VSOCK_OP_RST。
 
-When a connected socket receives VIRTIO_VSOCK_OP_SHUTDOWN the header
-`flags` field bit VIRTIO_VSOCK_SHUTDOWN_F_RECEIVE (bit 0) set indicates
-that the peer will not receive any more data and bit VIRTIO_VSOCK_SHUTDOWN_F_SEND
-(bit 1) set indicates that the peer will not send any more data.  These hints are
-permanent once sent and successive packets with bits clear do not reset them.
+已连接的套接字收到 VIRTIO_VSOCK_OP_SHUTDOWN 时，头部 `flags` 字段中的 VIRTIO_VSOCK_SHUTDOWN_F_RECEIVE 位（位 0）置起表示对端不会再接收数据，VIRTIO_VSOCK_SHUTDOWN_F_SEND 位（位 1）置起表示对端不会再发送数据。这些提示一经发出就是永久的，之后收到把这些位清掉的包也不会撤销它们。
 
 ```c
 #define VIRTIO_VSOCK_SHUTDOWN_F_RECEIVE 0
 #define VIRTIO_VSOCK_SHUTDOWN_F_SEND    1
 ```
 
-The VIRTIO_VSOCK_OP_RST packet aborts the connection process or forcibly
-disconnects a connected socket.
+VIRTIO_VSOCK_OP_RST 包用于中止连接建立过程，或者强制断开一个已连接的套接字。
 
-Clean disconnect is achieved by one or more VIRTIO_VSOCK_OP_SHUTDOWN packets
-that indicate no more data will be sent and received, followed by a
-VIRTIO_VSOCK_OP_RST response from the peer.  If no VIRTIO_VSOCK_OP_RST response
-is received within an implementation-specific amount of time, a
-VIRTIO_VSOCK_OP_RST packet is sent to forcibly disconnect the socket.
+正常断开靠一个或多个 VIRTIO_VSOCK_OP_SHUTDOWN 包完成：先表明不再收发数据，再由对端回一条 VIRTIO_VSOCK_OP_RST。如果在实现相关的时限内没有收到 VIRTIO_VSOCK_OP_RST，就发一条 VIRTIO_VSOCK_OP_RST 包强制断开。
 
-The clean disconnect process ensures that neither peer reuses the (source,
-destination) address tuple for a new connection while the other peer is still
-processing the old connection.
+这套正常断开流程保证：一方还在处理旧连接时，另一方的（源、目的）地址二元组不会被新连接复用。
 
 (sec:device-types-socket-device-device-operation-seqpacket-sockets)=
-### Seqpacket Sockets
+### 顺序包套接字
 
 (sec:device-types-socket-device-device-operation-seqpacket-sockets-boundaries)=
-#### Message and record boundaries
+#### 消息边界与记录边界
 
-Two types of boundaries are supported: message and record boundaries.
+支持两种边界：消息边界和记录边界。
 
-A message contains data sent in a single operation. A single message can be
-split into multiple RW packets.
-To provide message boundaries, last RW packet of each message has
-VIRTIO_VSOCK_SEQ_EOM bit (bit 0) set in the `flags` of packet's header.
+一条消息就是一次操作中发出的数据。一条消息可以拆成多个 RW 包。为了标出消息边界，每条消息的最后一个 RW 包要把包头 `flags` 中的 VIRTIO_VSOCK_SEQ_EOM 位（位 0）置起。
 
-Record is any number of subsequent messages, where last message is sent with POSIX
-MSG_EOR flag set. Record boundary means that receiver gets MSG_EOR flag set
-in the corresponding message where sender set it.
-To provide record boundaries, last RW packet of each record has VIRTIO_VSOCK_SEQ_EOR
-bit (bit 1) set in the `flags` of packet's header.
+一条记录是若干个连续的消息，其中最后一条消息发送时带 POSIX 的 MSG_EOR 标志。记录边界意味着：发送方在哪个消息上置了 MSG_EOR，接收方就在对应的消息上得到置起的 MSG_EOR。为了标出记录边界，每条记录的最后一个 RW 包要把包头 `flags` 中的 VIRTIO_VSOCK_SEQ_EOR 位（位 1）置起。
 
 ```c
 #define VIRTIO_VSOCK_SEQ_EOM (1 << 0)
@@ -350,12 +275,11 @@ bit (bit 1) set in the `flags` of packet's header.
 ```
 
 (sec:device-types-socket-device-device-operation-device-events)=
-### Device Events
+### 设备事件
 
-Certain events are communicated by the device to the driver using the event
-virtqueue.
+某些事件由设备通过 event virtqueue 告知驱动。
 
-The event buffer is as follows:
+事件缓冲区的格式如下：
 
 ```c
 #define VIRTIO_VSOCK_EVENT_TRANSPORT_RESET 0
@@ -365,26 +289,17 @@ struct virtio_vsock_event {
 };
 ```
 
-The VIRTIO_VSOCK_EVENT_TRANSPORT_RESET event indicates that communication has
-been interrupted.  This usually occurs if the guest has been physically
-migrated.  The driver shuts down established connections and the
-`guest_cid` configuration field is fetched again.  Existing listen
-sockets remain but their CID is updated to reflect the current
-`guest_cid`.
+VIRTIO_VSOCK_EVENT_TRANSPORT_RESET 事件表示通信被中断，通常发生在客户机被物理迁移之后。驱动会关掉已建立的连接，并重新读取 `guest_cid` 配置字段。原有的监听套接字仍然保留，但其 CID 会更新为当前的 `guest_cid`。
 
 (drivernormative:device-types-socket-device-device-operation-device-events)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: Device Events
+#### 驱动要求：设备操作：设备事件
 
-Event virtqueue buffers SHOULD be replenished quickly so that no events are
-missed.
+event virtqueue 的缓冲区**应当**尽快补上，以免漏掉事件。
 
-The `guest_cid` configuration field MUST be fetched to determine the
-current CID when a VIRTIO_VSOCK_EVENT_TRANSPORT_RESET event is received.
+收到 VIRTIO_VSOCK_EVENT_TRANSPORT_RESET 事件时，**必须**读取 `guest_cid` 配置字段以确定当前 CID。
 
-Existing connections MUST be shut down when a
-VIRTIO_VSOCK_EVENT_TRANSPORT_RESET event is received.
+收到 VIRTIO_VSOCK_EVENT_TRANSPORT_RESET 事件时，**必须**关闭已有的连接。
 
-Listen connections MUST remain operational with the current CID when a
-VIRTIO_VSOCK_EVENT_TRANSPORT_RESET event is received.
+收到 VIRTIO_VSOCK_EVENT_TRANSPORT_RESET 事件时，监听连接**必须**以当前 CID 继续正常工作。

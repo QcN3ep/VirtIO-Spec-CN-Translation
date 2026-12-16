@@ -1,25 +1,17 @@
 (sec:device-types-memory-balloon-device)=
-# Traditional Memory Balloon Device
+# 传统内存气球设备
 
-This is the traditional balloon device.  The device number 13 is
-reserved for a new memory balloon interface, with different
-semantics, which is expected in a future version of the standard.
+这是传统的内存气球设备。设备号 13 预留给一种新的内存气球接口，其语义有所不同，预计会出现在本标准的后续版本中。
 
-The traditional virtio memory balloon device is a primitive device for
-managing guest memory: the device asks for a certain amount of
-memory, and the driver supplies it (or withdraws it, if the device
-has more than it asks for). This allows the guest to adapt to
-changes in allowance of underlying physical memory. If the
-feature is negotiated, the device can also be used to communicate
-guest memory statistics to the host.
+传统 virtio 内存气球设备是一个管理客户机内存的简单设备：设备索要一定数量的内存，驱动如数交出（如果设备占用的比索要的多，就收回一部分）。这样一来，客户机就能适应底层物理内存配额的变动。如果协商了相应特性，设备还可以用来把客户机的内存统计信息传给主机。
 
 (sec:device-types-memory-balloon-device-device-id)=
-## Device ID
+## 设备 ID
 
   5
 
 (sec:device-types-memory-balloon-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : inflateq
@@ -36,88 +28,67 @@ guest memory statistics to the host.
 4
 : reporting_vq
 
-  statsq only exists if VIRTIO_BALLOON_F_STATS_VQ is set.
+  只有设置了 VIRTIO_BALLOON_F_STATS_VQ，statsq 才存在。
 
-  free_page_vq only exists if VIRTIO_BALLOON_F_FREE_PAGE_HINT is set.
+  只有设置了 VIRTIO_BALLOON_F_FREE_PAGE_HINT，free_page_vq 才存在。
 
-  reporting_vq only exists if VIRTIO_BALLOON_F_PAGE_REPORTING is set.
+  只有设置了 VIRTIO_BALLOON_F_PAGE_REPORTING，reporting_vq 才存在。
 
 (sec:device-types-memory-balloon-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_BALLOON_F_MUST_TELL_HOST (0)
-: Host has to be told before
-      pages from the balloon are used.
+: 使用气球中的页之前，必须先知会主机。
 
 VIRTIO_BALLOON_F_STATS_VQ (1)
-: A virtqueue for reporting guest
-      memory statistics is present.
+: 有一个用于上报客户机内存统计信息的 virtqueue。
 
 VIRTIO_BALLOON_F_DEFLATE_ON_OOM (2)
-: Deflate balloon on
-      guest out of memory condition.
+: 客户机内存不足时对气球放气。
 
 VIRTIO_BALLOON_F_FREE_PAGE_HINT(3)
-: The device has support for free
-      page hinting. A virtqueue for providing hints as to what memory is
-      currently free is present. Configuration field `free_page_hint_cmd_id`
-      is valid.
+: 设备支持空闲页提示。有一个 virtqueue 用来提示当前哪些内存
+      是空闲的。配置字段 `free_page_hint_cmd_id` 有效。
 
 VIRTIO_BALLOON_F_PAGE_POISON(4)
-: A hint to the device, that the driver
-      will immediately write `poison_val` to pages after deflating them.
-      Configuration field `poison_val` is valid.
+: 用于告知设备：驱动在给页放气之后会立即向其中写入 `poison_val`。
+      配置字段 `poison_val` 有效。
 
 VIRTIO_BALLOON_F_PAGE_REPORTING(5)
-: The device has support for free
-      page reporting. A virtqueue for reporting free guest memory is present.
+: 设备支持空闲页上报。有一个 virtqueue 用来上报客户机的空闲内存。
 
 (drivernormative:device-types-memory-balloon-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Feature bits
+### 驱动要求：特性位
 
-The driver SHOULD accept the VIRTIO_BALLOON_F_MUST_TELL_HOST
-feature if offered by the device.
+如果设备提供 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性，驱动**应当**接受它。
 
-The driver SHOULD clear the VIRTIO_BALLOON_F_PAGE_POISON flag if it will
-not immediately write `poison_val` to deflated pages (e.g., to
-initialize them, or fill them with a poison value).
+如果驱动不打算在放气后立即向页中写入 `poison_val`（例如为了初始化它们，或填入毒化值），**应当**清掉 VIRTIO_BALLOON_F_PAGE_POISON 标志。
 
-If the driver is expecting the pages to retain some initialized value,
-it MUST NOT accept VIRTIO_BALLOON_F_PAGE_REPORTING unless it also
-negotiates VIRTIO_BALLOON_F_PAGE_POISON.
+如果驱动期望这些页保留某个已初始化的值，那么除非同时协商 VIRTIO_BALLOON_F_PAGE_POISON，否则**不得**接受 VIRTIO_BALLOON_F_PAGE_REPORTING。
 
 (devicenormative:device-types-memory-balloon-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Feature bits
+### 设备要求：特性位
 
-If the device offers the VIRTIO_BALLOON_F_MUST_TELL_HOST feature
-bit, and if the driver did not accept this feature bit, the
-device MAY signal failure by failing to set FEATURES_OK
-`device status` bit when the driver writes it.
+如果设备提供了 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性位，而驱动没有接受，那么驱动写入 FEATURES_OK `device status` 位时，设备**可以**不置起该位，以此表示失败。
 
 (sec:device-types-memory-balloon-device-feature-bits-legacy-interface-feature-bits)=
-#### Legacy Interface: Feature bits
+#### 传统接口：特性位
 
-As the legacy interface does not have a way to gracefully report feature
-negotiation failure, when using the legacy interface,
-transitional devices MUST support guests which do not negotiate
-VIRTIO_BALLOON_F_MUST_TELL_HOST feature, and SHOULD
-allow guest to use memory before notifying host if
-VIRTIO_BALLOON_F_MUST_TELL_HOST is not negotiated.
+传统接口没有优雅报告特性协商失败的手段，因此使用传统接口时，过渡设备**必须**支持不协商 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性的客户机；若未协商该特性，**应当**允许客户机在通知主机之前就使用内存。
 
 (sec:device-types-memory-balloon-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-  `num_pages` and `actual` are always available.
+  `num_pages` 和 `actual` 始终可用。
 
-  `free_page_hint_cmd_id` is available if
-    VIRTIO_BALLOON_F_FREE_PAGE_HINT has been negotiated. The field is
-    read-only by the driver.
-  `poison_val` is available if VIRTIO_BALLOON_F_PAGE_POISON has been
-    negotiated.
+  如果协商了 VIRTIO_BALLOON_F_FREE_PAGE_HINT，`free_page_hint_cmd_id`
+    可用。该字段对驱动只读。
+
+  如果协商了 VIRTIO_BALLOON_F_PAGE_POISON，`poison_val` 可用。
 
 ```c
 struct virtio_balloon_config {
@@ -129,211 +100,148 @@ struct virtio_balloon_config {
 ```
 
 (sec:device-types-memory-balloon-device-device-configuration-layout-legacy-interface-device-configuration-layout)=
-### Legacy Interface: Device configuration layout
+### 传统接口：设备配置布局
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in struct virtio_balloon_config
-according to the little-endian format.
+使用传统接口时，过渡设备和驱动**必须**按小端格式排列 struct virtio_balloon_config 中的字段。
 
 ::::{note}
-This is unlike the usual convention that legacy device fields are guest endian.
+这与“传统设备字段用客户机字节序”的惯例不同。
 ::::
 
 (sec:device-types-memory-balloon-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-The device initialization process is outlined below:
+设备初始化流程如下：
 
-1. The inflate and deflate virtqueues are identified.
+1. 识别 inflate 和 deflate 两个 virtqueue。
 
-2. If the VIRTIO_BALLOON_F_STATS_VQ feature bit is negotiated:
+2. 如果协商了 VIRTIO_BALLOON_F_STATS_VQ 特性位：
 
-   1. Identify the stats virtqueue.
+   1. 识别 stats virtqueue。
 
-   2. Add one empty buffer to the stats virtqueue.
+   2. 向 stats virtqueue 中添加一个空缓冲区。
 
-3. If the VIRTIO_BALLOON_F_FREE_PAGE_HINT feature bit is negotiated,
-     identify the free_page_vq.
+3. 如果协商了 VIRTIO_BALLOON_F_FREE_PAGE_HINT 特性位，
+     识别 free_page_vq。
 
-4. If the VIRTIO_BALLOON_F_PAGE_POISON feature bit is negotiated, update
-     the `poison_val` configuration field.
+4. 如果协商了 VIRTIO_BALLOON_F_PAGE_POISON 特性位，更新
+     `poison_val` 配置字段。
 
-5. If the VIRTIO_BALLOON_F_PAGE_REPORTING feature bit is negotiated,
-     identify the reporting_vq.
+5. 如果协商了 VIRTIO_BALLOON_F_PAGE_REPORTING 特性位，
+     识别 reporting_vq。
 
-6. DRIVER_OK is set: device operation begins.
+6. 置起 DRIVER_OK：设备操作开始。
 
-7. If the VIRTIO_BALLOON_F_STATS_VQ feature bit is negotiated, then
-     notify the device about the stats virtqueue buffer.
+7. 如果协商了 VIRTIO_BALLOON_F_STATS_VQ 特性位，通知设备
+     stats virtqueue 上有缓冲区。
 
-8. If the VIRTIO_BALLOON_F_PAGE_REPORTING feature bit is negotiated, then
-     begin reporting free pages to the device.
+8. 如果协商了 VIRTIO_BALLOON_F_PAGE_REPORTING 特性位，
+     开始向设备上报空闲页。
 
 (sec:device-types-memory-balloon-device-device-operation)=
-## Device Operation
+## 设备操作
 
-The device is driven either by the receipt of a configuration
-change notification, or by changing guest memory needs, such as
-performing memory compaction or responding to out of memory
-conditions.
+设备要么由配置变更通知驱动，要么由客户机内存需求的变化驱动，例如做内存规整，或应对内存不足。
 
-1. `num_pages` configuration field is examined. If this is
-     greater than the `actual` number of pages, the balloon wants
-     more memory from the guest.  If it is less than `actual`,
-     the balloon doesn't need it all.
+1. 查看 `num_pages` 配置字段。若它大于实际的页数
+     `actual`，说明气球想要更多客户机内存；若小于 `actual`，
+    说明气球用不了这么多。
 
-2. To supply memory to the balloon (aka. inflate):
+2. 向气球提供内存（即“充气”）：
 
-   1. The driver constructs an array of addresses of unused memory
-          pages. These addresses are divided by 4096[^fn1] and the descriptor
-          describing the resulting 32-bit array is added to the inflateq.
+   1. 驱动构造一个数组，存放未使用内存页的地址。这些地址除以
+          4096[^fn1]，描述所得 32 位数组的描述符被加入 inflateq。
 
-3. To remove memory from the balloon (aka. deflate):
+3. 从气球收回内存（即“放气”）：
 
-   1. The driver constructs an array of addresses of memory pages
-          it has previously given to the balloon, as described above.
-          This descriptor is added to the deflateq.
+   1. 驱动构造一个数组，存放此前已交给气球的内存页地址，
+          做法同上。该描述符被加入 deflateq。
 
-   2. If the VIRTIO_BALLOON_F_MUST_TELL_HOST feature is negotiated, the
-          guest informs the device of pages before it uses them.
+   2. 如果协商了 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性，客户机
+          在使用这些页之前先告知设备。
 
-   3. Otherwise, the guest is allowed to re-use pages previously
-          given to the balloon before the device has acknowledged their
-          withdrawal[^fn2].
+   3. 否则，客户机可以在设备确认收回之前，就重新使用此前交给
+          气球的页[^fn2]。
 
-4. In either case, the device acknowledges inflate and deflate
-   requests by using the descriptor.
+4. 无论哪种情况，设备都通过该描述符确认充气或放气请求。
 
-5. Once the device has acknowledged the inflation or
-     deflation, the driver updates `actual` to reflect the new number of pages in the balloon.
+5. 设备确认充气或放气之后，驱动更新 `actual`，以反映气球中新的页数。
 
 (drivernormative:device-types-memory-balloon-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Operation
+### 驱动要求：设备操作
 
-The driver SHOULD supply pages to the balloon when `num_pages` is
-greater than the actual number of pages in the balloon.
+当 `num_pages` 大于气球中的实际页数时，驱动**应当**向气球提供页。
 
-The driver MAY use pages from the balloon when `num_pages` is
-less than the actual number of pages in the balloon.
+当 `num_pages` 小于气球中的实际页数时，驱动**可以**使用气球中的页。
 
-The driver MAY supply pages to the balloon when `num_pages` is
-greater than or equal to the actual number of pages in the balloon.
+当 `num_pages` 大于或等于气球中的实际页数时，驱动**可以**向气球提供页。
 
-If VIRTIO_BALLOON_F_DEFLATE_ON_OOM has not been negotiated, the
-driver MUST NOT use pages from the balloon when `num_pages`
-is less than or equal to the actual number of pages in the
-balloon.
+如果未协商 VIRTIO_BALLOON_F_DEFLATE_ON_OOM，则当 `num_pages` 小于或等于气球中的实际页数时，驱动**不得**使用气球中的页。
 
-If VIRTIO_BALLOON_F_DEFLATE_ON_OOM has been negotiated, the
-driver MAY use pages from the balloon when `num_pages`
-is less than or equal to the actual number of pages in the
-balloon if this is required for system stability
-(e.g. if memory is required by applications running within
- the guest).
+如果协商了 VIRTIO_BALLOON_F_DEFLATE_ON_OOM，则当 `num_pages` 小于或等于气球中的实际页数时，若出于系统稳定性的需要（例如客户机中运行的应用需要内存），驱动**可以**使用气球中的页。
 
-The driver MUST use the deflateq to inform the device of pages that it
-wants to use from the balloon.
+对于想从气球中取用的页，驱动**必须**通过 deflateq 告知设备。
 
-If the VIRTIO_BALLOON_F_MUST_TELL_HOST feature is negotiated, the
-driver MUST NOT use pages from the balloon until
-the device has acknowledged the deflate request.
+如果协商了 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性，在设备确认放气请求之前，驱动**不得**使用气球中的页。
 
-Otherwise, if the VIRTIO_BALLOON_F_MUST_TELL_HOST feature is not
-negotiated, the driver MAY begin to re-use pages previously
-given to the balloon before the device has acknowledged the
-deflate request.
+反之，如果未协商 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性，驱动可以在设备确认放气请求之前，就开始重新使用此前交给气球的页。
 
-In any case, the driver MUST NOT use pages from the balloon
-after adding the pages to the balloon, but before the device has
-acknowledged the inflate request.
+无论哪种情况，把页加入气球之后、设备确认充气请求之前，驱动**不得**使用气球中的页。
 
-The driver MUST NOT request deflation of pages in
-the balloon before the device has acknowledged the inflate
-request.
+在设备确认充气请求之前，驱动**不得**请求对这些页放气。
 
-The driver MUST update `actual` after changing the number
-of pages in the balloon.
+改变气球中的页数之后，驱动**必须**更新 `actual`。
 
-The driver MAY update `actual` once after multiple
-inflate and deflate operations.
+在多次充气、放气操作之后，驱动**可以**只更新一次 `actual`。
 
 (devicenormative:device-types-memory-balloon-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation
+### 设备要求：设备操作
 
-The device MAY modify the contents of a page in the balloon
-after detecting its physical number in an inflate request
-and before acknowledging the inflate request by using the inflateq
-descriptor.
+设备在充气请求中识别出某个页的物理页号之后、通过 inflateq 描述符确认该请求之前，**可以**修改该页的内容。
 
-If the VIRTIO_BALLOON_F_MUST_TELL_HOST feature is negotiated, the
-device MAY modify the contents of a page in the balloon
-after detecting its physical number in an inflate request
-and before detecting its physical number in a deflate request
-and acknowledging the deflate request.
+如果协商了 VIRTIO_BALLOON_F_MUST_TELL_HOST 特性，设备在充气请求中识别出某页的物理页号之后，直到在放气请求中识别出该页号并确认放气请求这段期间，**可以**修改该页的内容。
 
 (sec:device-types-memory-balloon-device-device-operation-legacy-interface-device-operation)=
-#### Legacy Interface: Device Operation
+#### 传统接口：设备操作
 
-When using the legacy interface, the driver SHOULD ignore the
-used length values.
+使用传统接口时，驱动**应当**忽略已用长度值。
 
 ::::{note}
-Historically, some devices put the total descriptor length there,
-even though no data was actually written.
+过去有些设备会把描述符总长度写在那里，尽管实际上并没有写入数据。
 ::::
 
-When using the legacy interface, the driver MUST write out all
-4 bytes each time it updates the `actual` value in the
-configuration space, using a single atomic operation.
+使用传统接口时，驱动每次更新配置空间中的 `actual` 值，都**必须**用一次原子操作把 4 个字节全部写出。
 
-When using the legacy interface, the device SHOULD NOT use the
-`actual` value written by the driver in the configuration
-space, until the last, most-significant byte of the value has been
-written.
+使用传统接口时，在该值的最后一个、也是最高位的字节写出之前，设备**不应当**使用驱动写入配置空间的 `actual` 值。
 
 ::::{note}
-Historically, devices used the `actual` value, even though
-when using Virtio Over PCI Bus the device-specific configuration
-space was not guaranteed to be atomic. Using intermediate
-values during update by driver is best avoided, except for
-debugging.
+过去有些设备会使用 `actual` 值，哪怕通过 PCI 总线上的 Virtio 访问时，设备专属配置空间并不保证原子性。除调试之外，最好避免使用驱动更新过程中的中间值。
 
-Historically, drivers using Virtio Over PCI Bus wrote the
-`actual` value by using multiple single-byte writes in
-order, from the least-significant to the most-significant value.
+过去，通过 PCI 总线上的 Virtio 访问的驱动会按从最低字节到最高字节的顺序，用多次单字节写入来写 `actual` 值。
 ::::
 
 (sec:device-types-memory-balloon-device-device-operation-memory-statistics)=
-### Memory Statistics
+### 内存统计
 
-The stats virtqueue is atypical because communication is driven
-by the device (not the driver). The channel becomes active at
-driver initialization time when the driver adds an empty buffer
-and notifies the device. A request for memory statistics proceeds
-as follows:
+stats virtqueue 比较特殊，因为通信是由设备（而不是驱动）驱动的。驱动初始化时加入一个空缓冲区并通知设备，这条通道就活跃起来。内存统计请求的流程如下：
 
-1. The device uses the buffer and sends a used buffer notification.
+1. 设备使用该缓冲区，并发出已用缓冲区通知。
 
-2. The driver pops the used buffer and discards it.
+2. 驱动弹出该已用缓冲区并丢弃。
 
-3. The driver collects memory statistics and writes them into a
-     new buffer.
+3. 驱动收集内存统计信息，写入一个新缓冲区。
 
-4. The driver adds the buffer to the virtqueue and notifies the
-     device.
+4. 驱动把缓冲区加入 virtqueue 并通知设备。
 
-5. The device pops the buffer (retaining it to initiate a
-     subsequent request) and consumes the statistics.
+5. 设备弹出该缓冲区（保留它以便发起下一次请求），消费其中的统计信息。
 
-  Within the buffer, statistics are an array of 10-byte entries.
-  Each statistic consists of a 16 bit
-  tag and a 64 bit value. All statistics are optional and the
-  driver chooses which ones to supply. To guarantee backwards
-  compatibility, devices omit unsupported statistics.
+  缓冲区中的统计信息是一个由 10 字节表项组成的数组。每个统计项
+  包含一个 16 位标签和一个 64 位值。所有统计项都是可选的，由驱动
+  决定提供哪些。为保证向后兼容，设备会忽略不支持的统计项。
 
 ```c
 struct virtio_balloon_stat {
@@ -355,360 +263,254 @@ struct virtio_balloon_stat {
 (drivernormative:device-types-memory-balloon-device-device-operation-memory-statistics)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Memory Statistics
+#### 驱动要求：内存统计
 
-Normative statements in this section apply if and only if the
-VIRTIO_BALLOON_F_STATS_VQ feature has been negotiated.
+本节中的规范性要求，当且仅当协商了 VIRTIO_BALLOON_F_STATS_VQ 特性时适用。
 
-The driver MUST make at most one buffer available to the device
-in the statsq, at all times.
+任何时刻，驱动在 statsq 中**必须**最多只向设备提供一个可用缓冲区。
 
-After initializing the device, the driver MUST make an output
-buffer available in the statsq.
+初始化设备之后，驱动**必须**在 statsq 中提供一个输出缓冲区。
 
-Upon detecting that device has used a buffer in the statsq, the
-driver MUST make an output buffer available in the statsq.
+一旦发现设备用掉了 statsq 中的缓冲区，驱动**必须**在 statsq 中再提供一个输出缓冲区。
 
-Before making an output buffer available in the statsq, the
-driver MUST initialize it, including one struct
-virtio_balloon_stat entry for each statistic that it supports.
+在 statsq 中提供输出缓冲区之前，驱动**必须**先初始化它，为它所支持的每一项统计各写入一个 struct virtio_balloon_stat 表项。
 
-Driver MUST use an output buffer size which is a multiple of 6
-bytes for all buffers submitted to the statsq.
+提交给 statsq 的所有缓冲区，驱动**必须**使用 6 字节整数倍的输出缓冲区大小。
 
-Driver MAY supply struct virtio_balloon_stat entries in the
-output buffer submitted to the statsq in any order, without
-regard to `tag` values.
+提交给 statsq 的输出缓冲区中，struct virtio_balloon_stat 表项的排列顺序不限，驱动**可以**不考虑 `tag` 取值。
 
-Driver MAY supply a subset of all statistics in the output buffer
-submitted to the statsq.
+提交给 statsq 的输出缓冲区中，驱动**可以**只提供全部统计项的一个子集。
 
-Driver MUST supply the same subset of statistics in all buffers
-submitted to the statsq.
+提交给 statsq 的所有缓冲区中，驱动**必须**提供相同的统计项子集。
 
 (devicenormative:device-types-memory-balloon-device-device-operation-memory-statistics)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Memory Statistics
+#### 设备要求：内存统计
 
-Normative statements in this section apply if and only if  the
-VIRTIO_BALLOON_F_STATS_VQ feature has been negotiated.
+本节中的规范性要求，当且仅当协商了 VIRTIO_BALLOON_F_STATS_VQ 特性时适用。
 
-Within an output buffer submitted to the statsq,
-the device MUST ignore entries with `tag` values that it does not recognize.
+在提交给 statsq 的输出缓冲区中，对于 `tag` 取值不认识的表项，设备**必须**忽略。
 
-Within an output buffer submitted to the statsq,
-the device MUST accept struct virtio_balloon_stat entries in any
-order without regard to `tag` values.
+在提交给 statsq 的输出缓冲区中，无论 `tag` 顺序如何，设备**必须**接受 struct virtio_balloon_stat 表项。
 
 (sec:device-types-memory-balloon-device-device-operation-memory-statistics-legacy-interface-memory-statistics)=
-#### Legacy Interface: Memory Statistics
+#### 传统接口：内存统计
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in struct virtio_balloon_stat
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_balloon_stat 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-When using the legacy interface,
-the device SHOULD ignore all values in the first buffer in the
-statsq supplied by the driver after device initialization.
+使用传统接口时，设备**应当**忽略设备初始化之后驱动在 statsq 中提供的第一个缓冲区里的所有值。
 
 ::::{note}
-Historically, drivers supplied an uninitialized buffer in the
-first buffer.
+过去驱动会在这个首缓冲区中提供一块未初始化的缓冲区。
 ::::
 
 (sec:device-types-memory-balloon-device-device-operation-memory-statistics-tags)=
-### Memory Statistics Tags
+### 内存统计标签
 
 VIRTIO_BALLOON_S_SWAP_IN (0)
-: The amount of memory that has been
-    swapped in (in bytes).
+: 换入的内存总量（字节）。
 
 VIRTIO_BALLOON_S_SWAP_OUT (1)
-: The amount of memory that has been
-    swapped out to disk (in bytes).
+: 换出到磁盘的内存总量（字节）。
 
 VIRTIO_BALLOON_S_MAJFLT (2)
-: The number of major page faults that
-    have occurred.
+: 已发生的主缺页次数。
 
 VIRTIO_BALLOON_S_MINFLT (3)
-: The number of minor page faults that
-    have occurred.
+: 已发生的次缺页次数。
 
 VIRTIO_BALLOON_S_MEMFREE (4)
-: The amount of memory not being used
-    for any purpose (in bytes).
+: 未被任何用途占用的内存量（字节）。
 
 VIRTIO_BALLOON_S_MEMTOT (5)
-: The total amount of memory available
-    (in bytes).
+: 可用内存总量（字节）。
 
 VIRTIO_BALLOON_S_AVAIL (6)
-: An estimate of how much memory is available
-    (in bytes) for starting new applications, without pushing the system to swap.
+: 在不迫使系统换页的前提下，可用于启动新应用的内存量估计值（字节）。
 
 VIRTIO_BALLOON_S_CACHES (7)
-: The amount of memory, in bytes, that can be
-    quickly reclaimed without additional I/O. Typically these pages are used for
-    caching files from disk.
+: 无需额外 I/O 即可快速回收的内存量（字节）。这些页通常是用于缓存
+    磁盘文件的。
 
 VIRTIO_BALLOON_S_HTLB_PGALLOC (8)
-: The number of successful hugetlb page
-    allocations in the guest.
+: 客户机中大页（hugetlb）分配成功的次数。
 
 VIRTIO_BALLOON_S_HTLB_PGFAIL (9)
-: The number of failed hugetlb page
-    allocations in the guest.
+: 客户机中大页（hugetlb）分配失败的次数。
 
 (sec:device-types-memory-balloon-device-device-operation-free-page-hinting)=
-### Free Page Hinting
+### 空闲页提示
 
-Free page hinting is designed to be used during migration to determine what
-pages within the guest are currently unused so that they can be skipped over
-while migrating the guest. The device will indicate that it is ready to start
-performing hinting by setting the `free_page_hint_cmd_id` to one of the
-non-reserved values that can be used as a command ID. The following values
-are reserved:
+空闲页提示的设计用途是在迁移过程中判断客户机里哪些页当前未被使用，从而在迁移时跳过它们。设备把 `free_page_hint_cmd_id` 设为一个可用作命令 ID 的非保留值，就表示它准备好开始接收提示了。保留值有：
 
 VIRTIO_BALLOON_CMD_ID_STOP (0)
-: Any command ID previously supplied by
-    the device is invalid. The driver should stop hinting free pages until a
-    new command ID is supplied, but should not release any hinted pages for
-    use by the guest.
+: 设备此前给出的命令 ID 全部作废。驱动应停止提示空闲页，
+    直到设备给出新的命令 ID，但不应把已提示的页释放给客户机使用。
 
 VIRTIO_BALLOON_CMD_ID_DONE (1)
-: Any command ID previously supplied by
-    the device is invalid. The driver should stop hinting free pages, and
-    should release all hinted pages for use by the guest.
+: 设备此前给出的命令 ID 全部作废。驱动应停止提示空闲页，
+    并把所有已提示的页释放给客户机使用。
 
-When a hint is provided by the driver it indicates that the data contained
-in the given page is no longer needed and can be discarded. If the driver
-writes to the page this overrides the hint and the data will be retained.
-The contents of any stale pages that have not been written to since the
-page was hinted may be lost, and if read the contents of such pages will
-be uninitialized memory.
+驱动给出提示，即表示该页中的数据已不再需要，可以丢弃。若驱动之后又写这个页，则覆盖了该提示，数据将被保留。自提示之后从未被写过的页，其内容可能已经丢失；若去读，得到的是未初始化的内存。
 
-A request for free page hinting proceeds as follows:
+空闲页提示请求的流程如下：
 
-1. The driver examines the `free_page_hint_cmd_id` configuration field.
-     If it contains a non-reserved value then free page hinting will begin.
+1. 驱动查看 `free_page_hint_cmd_id` 配置字段。若其中是非保留值，
+     就开始空闲页提示。
 
-2. To supply free page hints:
+2. 提供空闲页提示：
 
-   1. The driver constructs an output buffer containing the new value from
-          the `free_page_hint_cmd_id` configuration field and adds it to the
-          free_page_vq.
+   1. 驱动构造一个输出缓冲区，放入 `free_page_hint_cmd_id`
+          配置字段中的新值，并把它加入 free_page_vq。
 
-   2. The driver maps a series of pages and adds them to the
-          free_page_vq as individual scatter-gather input buffer entries.
+   2. 驱动映射若干页，作为独立的分散-聚集输入缓冲区表项加入
+          free_page_vq。
 
-   3. When the driver is no longer able to fetch additional pages to add
-          to the free_page_vq, it will construct an output buffer containing the
-          command ID VIRTIO_BALLOON_CMD_ID_STOP.
+   3. 驱动找不到更多可加入 free_page_vq 的页时，就构造一个
+          包含命令 ID VIRTIO_BALLOON_CMD_ID_STOP 的输出缓冲区。
 
-3. A round of hinting ends either when the driver is no longer able to
-     supply more pages for hinting as described above, or when the device
-     updates `free_page_hint_cmd_id` configuration field to contain either
-     VIRTIO_BALLOON_CMD_ID_STOP or VIRTIO_BALLOON_CMD_ID_DONE.
+3. 一轮提示在下列情况下结束：驱动按上述方式无法再提供更多页；
+     或者设备把 `free_page_hint_cmd_id` 配置字段更新为
+     VIRTIO_BALLOON_CMD_ID_STOP 或 VIRTIO_BALLOON_CMD_ID_DONE。
 
-4. The device may follow VIRTIO_BALLOON_CMD_ID_STOP with a new
-     non-reserved value for the `free_page_hint_cmd_id` configuration
-     field in which case it will resume supplying free page hints.
+4. 设备可以在 VIRTIO_BALLOON_CMD_ID_STOP 之后给
+     `free_page_hint_cmd_id` 配置字段一个新的非保留值，这种情况下
+     会重新开始接收空闲页提示。
 
-5. Otherwise, if the device provides VIRTIO_BALLOON_CMD_ID_DONE then
-     hinting is complete and the driver may release all previously hinted
-     pages for use by the guest.
+5. 否则，如果设备给出 VIRTIO_BALLOON_CMD_ID_DONE，说明提示结束，
+     驱动可以把此前提示过的所有页释放给客户机使用。
 
 (drivernormative:device-types-memory-balloon-device-device-operation-free-page-hinting)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Free Page Hinting
+#### 驱动要求：空闲页提示
 
-Normative statements in this section apply if the
-VIRTIO_BALLOON_F_FREE_PAGE_HINT feature has been negotiated.
+本节中的规范性要求，当协商了 VIRTIO_BALLOON_F_FREE_PAGE_HINT 特性时适用。
 
-The driver MUST use an output buffer size of 4 bytes for all output
-buffers submitted to the free_page_vq.
+提交给 free_page_vq 的所有输出缓冲区，驱动**必须**使用 4 字节的输出缓冲区大小。
 
-The driver MUST start hinting by providing an output buffer containing
-the current command ID for the given block of pages.
+驱动**必须**以一个含当前命令 ID 的输出缓冲区开始提示，该 ID 对应给定的这组页。
 
-The driver MUST NOT provide more than one output buffer containing the
-current command ID.
+驱动**不得**提供多于一个含当前命令 ID 的输出缓冲区。
 
-The driver SHOULD supply pages to the free_page_vq as input buffers when
-`free_page_hint_cmd_id` specifies a value of 2 or greater.
+当 `free_page_hint_cmd_id` 的值为 2 或更大时，驱动**应当**把页作为输入缓冲区提供给 free_page_vq。
 
-The driver SHOULD stop supplying pages for hinting when
-`free_page_hint_cmd_id` specifies a value of VIRTIO_BALLOON_CMD_ID_STOP
-or VIRTIO_BALLOON_CMD_ID_DONE.
+当 `free_page_hint_cmd_id` 的值为 VIRTIO_BALLOON_CMD_ID_STOP 或 VIRTIO_BALLOON_CMD_ID_DONE 时，驱动**应当**停止提供用于提示的页。
 
-If the driver is unable to supply pages, it MUST complete hinting by adding
-an output buffer containing the command ID VIRTIO_BALLOON_CMD_ID_STOP.
+如果驱动无法继续提供页，**必须**通过加入一个含命令 ID VIRTIO_BALLOON_CMD_ID_STOP 的输出缓冲区来结束本轮提示。
 
-The driver MAY release hinted pages for use by the guest including when the
-device has not yet used the descriptor containing the hinting request.
+驱动**可以**把已提示的页释放给客户机使用，即使设备还没有用完那个承载提示请求的描述符。
 
-The driver MUST treat the content of all hinted pages as uninitialized
-memory.
+驱动**必须**把所有已提示页的内容视为未初始化内存。
 
-The driver MUST initialize the contents of any previously hinted page
-released before `free_page_hint_cmd_id` specifies a value of
-VIRTIO_BALLOON_CMD_ID_DONE.
+在 `free_page_hint_cmd_id` 变为 VIRTIO_BALLOON_CMD_ID_DONE 之前释放的已提示页，驱动**必须**先初始化其内容。
 
-The driver SHOULD release all previously hinted pages once
-`free_page_hint_cmd_id` specifies a value of
-VIRTIO_BALLOON_CMD_ID_DONE.
+一旦 `free_page_hint_cmd_id` 变为 VIRTIO_BALLOON_CMD_ID_DONE，驱动**应当**释放此前提示过的所有页。
 
 (devicenormative:device-types-memory-balloon-device-device-operation-free-page-hinting)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Free Page Hinting
+#### 设备要求：空闲页提示
 
-Normative statements in this section apply if the
-VIRTIO_BALLOON_F_FREE_PAGE_HINT feature has been negotiated.
+本节中的规范性要求，当协商了 VIRTIO_BALLOON_F_FREE_PAGE_HINT 特性时适用。
 
-The device SHOULD set `free_page_hint_cmd_id` to
-VIRTIO_BALLOON_CMD_ID_STOP any time that it will not be able to make use
-of the hints provided by the driver.
+只要设备将来无法利用驱动给出的提示，**应当**把 `free_page_hint_cmd_id` 设为 VIRTIO_BALLOON_CMD_ID_STOP。
 
-The device MUST NOT reuse a command ID until it has received an output
-buffer containing VIRTIO_BALLOON_CMD_ID_STOP from the driver.
+在收到驱动含 VIRTIO_BALLOON_CMD_ID_STOP 的输出缓冲区之前，设备**不得**复用某个命令 ID。
 
-The device MUST ignore pages that are provided with a command ID that does
-not match the current value in `free_page_hint_cmd_id`.
+对于所用命令 ID 与 `free_page_hint_cmd_id` 当前值不一致的页，设备**必须**忽略。
 
-If the content of a previously hinted page has not been modified by the
-guest since the device issued the `free_page_hint_cmd_id` associated
-with the hint, the device MAY modify the contents of the page.
+如果自设备发出与该提示关联的 `free_page_hint_cmd_id` 以来，客户机没有修改过某个已提示页的内容，设备**可以**修改该页的内容。
 
-The device MUST NOT modify the content of a previously hinted page after
-`free_page_hint_cmd_id` is set to VIRTIO_BALLOON_CMD_ID_DONE.
+`free_page_hint_cmd_id` 被置为 VIRTIO_BALLOON_CMD_ID_DONE 之后，设备**不得**再修改此前已提示页的内容。
 
-The device MUST report a value of VIRTIO_BALLOON_CMD_ID_DONE in
-`free_page_hint_cmd_id` when it no longer has need for the
-previously hinted pages.
+当设备不再需要此前提示的页时，**必须**在 `free_page_hint_cmd_id` 中报告 VIRTIO_BALLOON_CMD_ID_DONE。
 
 (sec:device-types-memory-balloon-device-device-operation-free-page-hinting-legacy-interface-free-page-hinting)=
-#### Legacy Interface: Free Page Hinting
+#### 传统接口：空闲页提示
 
-When using the legacy interface, transitional devices and drivers MUST
-format the command ID field in output buffers according to the native
-endian of the guest rather than (necessarily when not using the legacy
-interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列输出缓冲区中的命令 ID 字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-memory-balloon-device-device-operation-page-poison)=
-### Page Poison
+### 页毒化
 
-Page Poison provides a way to notify the host that the guest is initializing
-free pages with `poison_val`. When the feature is enabled, pages will
-be immediately written to by the driver after deflating, and pages reported
-by free page reporting will retain the value indicated by `poison_val`.
+页毒化提供了一种途径，让客户机告知主机：它正在用 `poison_val` 初始化空闲页。启用该特性后，驱动在放气之后会立即写入页，而空闲页上报所报告的页会保留 `poison_val` 指定的值。
 
-If the guest is not initializing freed pages, the driver should reject the
-VIRTIO_BALLOON_F_PAGE_POISON feature.
+如果客户机并不初始化被释放的页，驱动应当拒绝 VIRTIO_BALLOON_F_PAGE_POISON 特性。
 
-If VIRTIO_BALLOON_F_PAGE_POISON feature has been negotiated, the driver
-will place the initialization value into the `poison_val`
-configuration field data.
+如果协商了 VIRTIO_BALLOON_F_PAGE_POISON 特性，驱动会把初始化值写入 `poison_val` 配置字段。
 
 (drivernormative:device-types-memory-balloon-device-device-operation-page-poison)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Page Poison
+#### 驱动要求：页毒化
 
-Normative statements in this section apply if the
-VIRTIO_BALLOON_F_PAGE_POISON feature has been negotiated.
+本节中的规范性要求，当协商了 VIRTIO_BALLOON_F_PAGE_POISON 特性时适用。
 
-The driver MUST initialize the deflated pages with `poison_val` when
-they are reused by the driver.
+驱动重新使用已放气的页时，**必须**用 `poison_val` 初始化它们。
 
-The driver MUST populate the `poison_val` configuration data before
-setting the DRIVER_OK bit.
+在置起 DRIVER_OK 位之前，驱动**必须**填好 `poison_val` 配置数据。
 
-The driver MUST NOT modify `poison_val` while the DRIVER_OK bit is set.
+DRIVER_OK 位置起期间，驱动**不得**修改 `poison_val`。
 
 (devicenormative:device-types-memory-balloon-device-device-operation-page-poison)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Page Poison
+#### 设备要求：页毒化
 
-Normative statements in this section apply if the
-VIRTIO_BALLOON_F_PAGE_POISON feature has been negotiated.
+本节中的规范性要求，当协商了 VIRTIO_BALLOON_F_PAGE_POISON 特性时适用。
 
-The device MAY use the content of `poison_val` as a hint to guest
-behavior.
+设备**可以**把 `poison_val` 的内容作为判断客户机行为的线索。
 
 (sec:device-types-memory-balloon-device-device-operation-free-page-reporting)=
-### Free Page Reporting
+### 空闲页上报
 
-Free Page Reporting provides a mechanism similar to balloon inflation,
-however it does not provide a deflation queue. Reported free pages can
-be reused by the driver after the reporting request has been acknowledged
-without notifying the device.
+空闲页上报提供了一套类似气球充气的机制，但没有放气队列。上报请求被确认之后，被上报的空闲页即可由驱动复用，无需再通知设备。
 
-The driver will begin reporting free pages. When exactly and which free
-pages are reported is up to the driver.
+驱动会开始上报空闲页。具体何时上报、上报哪些空闲页，由驱动自行决定。
 
-1. The driver determines it has enough pages available to begin
-     reporting free pages.
+1. 驱动判断自己手头有足够多的页，可以开始上报空闲页。
 
-2. The driver gathers free pages into a scatter-gather list and adds
-     them to the reporting_vq.
+2. 驱动把空闲页集中成一个分散-聚集列表，加入 reporting_vq。
 
-3. The device acknowledges the reporting request by using the
-     reporting_vq descriptor.
+3. 设备通过 reporting_vq 描述符确认该上报请求。
 
-4. Once the device has acknowledged the report, the driver can reuse the
-     reported free pages when needed (e.g., by putting them back to free page
-     lists in the guest operating system).
+4. 设备确认之后，驱动在需要时就可以复用这些被上报的空闲页（例如
+     把它们放回客户机操作系统的空闲页链表）。
 
-5. The driver can then continue to gather and report free pages until it
-     has determined it has reported a sufficient quantity of pages.
+5. 驱动随后可以继续收集并上报空闲页，直到认为已上报足够多的页。
 
 (drivernormative:device-types-memory-balloon-device-device-operation-free-page-reporting)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Free Page Reporting
+#### 驱动要求：空闲页上报
 
-Normative statements in this section apply if the
-VIRTIO_BALLOON_F_PAGE_REPORTING feature has been negotiated.
+本节中的规范性要求，当协商了 VIRTIO_BALLOON_F_PAGE_REPORTING 特性时适用。
 
-If the VIRTIO_BALLOON_F_PAGE_POISON feature has not been negotiated, then
-the driver MUST treat all reported pages as uninitialized memory.
+如果未协商 VIRTIO_BALLOON_F_PAGE_POISON 特性，驱动**必须**把所有被上报的页视为未初始化内存。
 
-If the VIRTIO_BALLOON_F_PAGE_POISON feature has been negotiated, the
-driver MUST initialize all free pages with `poison_val` before
-reporting them.
+如果协商了 VIRTIO_BALLOON_F_PAGE_POISON 特性，驱动在上报空闲页之前，**必须**用 `poison_val` 初始化它们。
 
-The driver MUST NOT use the reported pages until the device has
-acknowledged the reporting request.
+在设备确认上报请求之前，驱动**不得**使用被上报的页。
 
-The driver MAY report free pages any time after DRIVER_OK is set.
+DRIVER_OK 置起之后，驱动随时**可以**上报空闲页。
 
-The driver SHOULD attempt to report large pages rather than smaller ones.
+驱动**应当**尽量上报大页，而不是小页。
 
-The driver SHOULD avoid reading/writing reported pages if
-not strictly necessary.
+若非确有必要，驱动**应当**避免读写被上报的页。
 
 (devicenormative:device-types-memory-balloon-device-device-operation-free-page-reporting)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Free Page Reporting
+#### 设备要求：空闲页上报
 
-Normative statements in this section apply if the
-VIRTIO_BALLOON_F_PAGE_REPORTING feature has been negotiated.
+本节中的规范性要求，当协商了 VIRTIO_BALLOON_F_PAGE_REPORTING 特性时适用。
 
-If the VIRTIO_BALLOON_F_PAGE_POISON feature has not been negotiated, the
-device MAY modify the contents of any page supplied in a report request
-before acknowledging that request by using the reporting_vq descriptor.
+如果未协商 VIRTIO_BALLOON_F_PAGE_POISON 特性，设备在通过 reporting_vq 描述符确认上报请求之前，**可以**修改该请求中所提供页的内容。
 
-If the VIRTIO_BALLOON_F_PAGE_POISON feature has been negotiated, the device
-MUST NOT modify the the content of a reported page to a value other than
-`poison_val`.
+如果协商了 VIRTIO_BALLOON_F_PAGE_POISON 特性，设备**不得**把被上报页的内容改成 `poison_val` 之外的值。
 
-[^fn1]: This is historical, and independent of the guest page size.
+[^fn1]: 这是历史做法，与客户机页大小无关。
 
-[^fn2]: In this case, deflation advice is merely a courtesy.
+[^fn2]: 这种情况下，放气通知只是出于礼节。

@@ -1,25 +1,15 @@
 (sec:device-types-network-device)=
-# Network Device
+# 网络设备
 
-The virtio network device is a virtual network interface controller.
-It consists of a virtual Ethernet link which connects the device
-to the Ethernet network. The device has transmit and receive
-queues. The driver adds empty buffers to the receive virtqueue.
-The device receives incoming packets from the link; the device
-places these incoming packets in the receive virtqueue buffers.
-The driver adds outgoing packets to the transmit virtqueue. The device
-removes these packets from the transmit virtqueue and sends them to
-the link. The device may have a control virtqueue. The driver
-uses the control virtqueue to dynamically manipulate various
-features of the initialized device.
+virtio 网络设备是一个虚拟网络接口控制器。它由一条虚拟以太网链路构成，把设备接到以太网上。设备有发送队列和接收队列。驱动向接收 virtqueue 中加入空缓冲区，设备从链路上收到报文后，把这些报文放进接收 virtqueue 的缓冲区。驱动把待发出的报文加入发送 virtqueue，设备从发送 virtqueue 取出这些报文发到链路上。设备可以有一条控制 virtqueue，驱动用它动态调整已初始化设备的各种特性。
 
 (sec:device-types-network-device-device-id)=
-## Device ID
+## 设备 ID
 
  1
 
 (sec:device-types-network-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : receiveq1
@@ -39,280 +29,258 @@ features of the initialized device.
 2N
 : controlq
 
- N=1 if neither VIRTIO_NET_F_MQ nor VIRTIO_NET_F_RSS are negotiated, otherwise N is set by
- `max_virtqueue_pairs`.
+ VIRTIO_NET_F_MQ 和 VIRTIO_NET_F_RSS 都没有协商时 N=1，否则 N 由
+ `max_virtqueue_pairs` 决定。
 
-controlq is optional; it only exists if VIRTIO_NET_F_CTRL_VQ is
-negotiated.
+controlq 是可选的，只有在协商了 VIRTIO_NET_F_CTRL_VQ 时才存在。
 
 (sec:device-types-network-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_NET_F_CSUM (0)
-: Device handles packets with partial checksum offload.
+: 设备能处理带部分校验和卸载的报文。
 
 VIRTIO_NET_F_GUEST_CSUM (1)
-: Driver handles packets with partial checksum.
+: 驱动能处理带部分校验和的报文。
 
 VIRTIO_NET_F_CTRL_GUEST_OFFLOADS (2)
-: Control channel offloads
-          reconfiguration support.
+: 支持通过控制通道重新配置卸载。
 
 VIRTIO_NET_F_MTU(3)
-: Device maximum MTU reporting is supported. If
-      offered by the device, device advises driver about the value of
-      its maximum MTU. If negotiated, the driver uses `mtu` as
-      the maximum MTU value.
+: 支持报告设备最大 MTU。如果设备提供该特性，它会把最大 MTU
+      告知驱动。如果协商了该特性，驱动就把 `mtu` 当作最大 MTU 值。
 
 VIRTIO_NET_F_MAC (5)
-: Device has given MAC address.
+: 设备已给出 MAC 地址。
 
 VIRTIO_NET_F_GUEST_TSO4 (7)
-: Driver can receive TSOv4.
+: 驱动能接收 TSOv4。
 
 VIRTIO_NET_F_GUEST_TSO6 (8)
-: Driver can receive TSOv6.
+: 驱动能接收 TSOv6。
 
 VIRTIO_NET_F_GUEST_ECN (9)
-: Driver can receive TSO with ECN.
+: 驱动能接收带 ECN 的 TSO。
 
 VIRTIO_NET_F_GUEST_UFO (10)
-: Driver can receive UFO.
+: 驱动能接收 UFO。
 
 VIRTIO_NET_F_HOST_TSO4 (11)
-: Device can receive TSOv4.
+: 设备能接收 TSOv4。
 
 VIRTIO_NET_F_HOST_TSO6 (12)
-: Device can receive TSOv6.
+: 设备能接收 TSOv6。
 
 VIRTIO_NET_F_HOST_ECN (13)
-: Device can receive TSO with ECN.
+: 设备能接收带 ECN 的 TSO。
 
 VIRTIO_NET_F_HOST_UFO (14)
-: Device can receive UFO.
+: 设备能接收 UFO。
 
 VIRTIO_NET_F_MRG_RXBUF (15)
-: Driver can merge receive buffers.
+: 驱动可以合并接收缓冲区。
 
 VIRTIO_NET_F_STATUS (16)
-: Configuration status field is
-      available.
+: 配置中的 status 字段可用。
 
 VIRTIO_NET_F_CTRL_VQ (17)
-: Control channel is available.
+: 控制通道可用。
 
 VIRTIO_NET_F_CTRL_RX (18)
-: Control channel RX mode support.
+: 控制通道支持 RX 模式设置。
 
 VIRTIO_NET_F_CTRL_VLAN (19)
-: Control channel VLAN filtering.
+: 控制通道支持 VLAN 过滤。
 
 VIRTIO_NET_F_CTRL_RX_EXTRA (20)
-: Control channel RX extra mode support.
+: 控制通道支持额外的 RX 模式。
 
 VIRTIO_NET_F_GUEST_ANNOUNCE(21)
-: Driver can send gratuitous
-      packets.
+: 驱动可以发送免费（gratuitous）报文。
 
 VIRTIO_NET_F_MQ(22)
-: Device supports multiqueue with automatic
-      receive steering.
+: 设备支持多队列，并自动完成接收分流。
 
 VIRTIO_NET_F_CTRL_MAC_ADDR(23)
-: Set MAC address through control
-      channel.
+: 可通过控制通道设置 MAC 地址。
 
 VIRTIO_NET_F_DEVICE_STATS(50)
-: Device can provide device-level statistics
-      to the driver through the control virtqueue.
+: 设备可以通过控制 virtqueue 向驱动提供设备级统计信息。
 
 VIRTIO_NET_F_HASH_TUNNEL(51)
-: Device supports inner header hash for encapsulated packets.
+: 设备支持对封装报文做内层头哈希。
 
 VIRTIO_NET_F_VQ_NOTF_COAL(52)
-: Device supports virtqueue notification coalescing.
+: 设备支持 virtqueue 通知合并。
 
 VIRTIO_NET_F_NOTF_COAL(53)
-: Device supports notifications coalescing.
+: 设备支持通知合并。
 
 VIRTIO_NET_F_GUEST_USO4 (54)
-: Driver can receive USOv4 packets.
+: 驱动能接收 USOv4 报文。
 
 VIRTIO_NET_F_GUEST_USO6 (55)
-: Driver can receive USOv6 packets.
+: 驱动能接收 USOv6 报文。
 
 VIRTIO_NET_F_HOST_USO (56)
-: Device can receive USO packets. Unlike UFO
-   (fragmenting the packet) the USO splits large UDP packet
-   to several segments when each of these smaller packets has UDP header.
+: 设备能接收 USO 报文。与 UFO（把报文分片）不同，
+   USO 把大的 UDP 报文切成若干段，每一小段都带 UDP 头。
 
 VIRTIO_NET_F_HASH_REPORT(57)
-: Device can report per-packet hash
-      value and a type of calculated hash.
+: 设备可以按报文报告哈希值以及所算哈希的类型。
 
 VIRTIO_NET_F_GUEST_HDRLEN(59)
-: Driver can provide the exact `hdr_len`
-      value. Device benefits from knowing the exact header length.
+: 驱动可以提供准确的 `hdr_len` 值。设备知道准确的头部长度是有好处的。
 
 VIRTIO_NET_F_RSS(60)
-: Device supports RSS (receive-side scaling)
-      with Toeplitz hash calculation and configurable hash
-      parameters for receive steering.
+: 设备支持 RSS（接收端缩放），用 Toeplitz 哈希计算，并可为接收分流
+      配置哈希参数。
 
 VIRTIO_NET_F_RSC_EXT(61)
-: Device can process duplicated ACKs
-      and report number of coalesced segments and duplicated ACKs.
+: 设备能处理重复 ACK，并报告合并的分段数和重复 ACK 数。
 
 VIRTIO_NET_F_STANDBY(62)
-: Device may act as a standby for a primary
-      device with the same MAC address.
+: 设备可以作为同 MAC 地址主设备的备用设备。
 
 VIRTIO_NET_F_SPEED_DUPLEX(63)
-: Device reports speed and duplex.
+: 设备报告速率和双工状态。
 
 VIRTIO_NET_F_RSS_CONTEXT(64)
-: Device supports multiple RSS contexts.
+: 设备支持多个 RSS 上下文。
 
 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO (65)
-: Driver can receive GSO packets
-    carried by a UDP tunnel.
+: 驱动能接收由 UDP 隧道承载的 GSO 报文。
 
 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM (66)
-: Driver handles packets
-    carried by a UDP tunnel with partial csum for the outer header.
+: 驱动能处理由 UDP 隧道承载、且外层头带部分校验和的报文。
 
 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO (67)
-: Device can receive GSO packets
-    carried by a UDP tunnel.
+: 设备能接收由 UDP 隧道承载的 GSO 报文。
 
 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM (68)
-: Device handles packets
-    carried by a UDP tunnel with partial csum for the outer header.
+: 设备能处理由 UDP 隧道承载、且外层头带部分校验和的报文。
 
 VIRTIO_NET_F_OUT_NET_HEADER(69)
-: Driver can provide the start of
-   `outer_nh_offset` value. Device gains advantage by not reading packet
-    to calculate outer network header offset.
+: 驱动可以提供 `outer_nh_offset` 值。这样设备不必读报文就能算出
+   外层网络头偏移。
 
 VIRTIO_NET_F_IPSEC(70)
-: Device supports inline IPsec processing.
-   `struct virtio_net_hdr` size expands upto field `sturct ipsec_resource_hdr`
-   when VIRTIO_NET_F_IPSEC is negotiated. When a device offers IPsec feature, it SHOULD
-   also offer the VIRTIO_NET_F_OUT_NET_HEADER feature.
+: 设备支持内联 IPsec 处理。协商 VIRTIO_NET_F_IPSEC 后，
+   `struct virtio_net_hdr` 的大小会扩展到包含 `sturct ipsec_resource_hdr`
+   字段。设备提供 IPsec 特性时，**应当**同时提供
+   VIRTIO_NET_F_OUT_NET_HEADER 特性。
 
 (sec:device-types-network-device-feature-bits-feature-bit-requirements)=
-### Feature bit requirements
+### 特性位之间的依赖
 
-Some networking feature bits require other networking feature bits
-(see {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-feature-bits>`):
+有些网络特性位依赖其他网络特性位（见 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-feature-bits>`）：
 
 VIRTIO_NET_F_GUEST_TSO4
-: Requires VIRTIO_NET_F_GUEST_CSUM.
+: 依赖 VIRTIO_NET_F_GUEST_CSUM。
 
 VIRTIO_NET_F_GUEST_TSO6
-: Requires VIRTIO_NET_F_GUEST_CSUM.
+: 依赖 VIRTIO_NET_F_GUEST_CSUM。
 
 VIRTIO_NET_F_GUEST_ECN
-: Requires VIRTIO_NET_F_GUEST_TSO4 or VIRTIO_NET_F_GUEST_TSO6.
+: 依赖 VIRTIO_NET_F_GUEST_TSO4 或 VIRTIO_NET_F_GUEST_TSO6。
 
 VIRTIO_NET_F_GUEST_UFO
-: Requires VIRTIO_NET_F_GUEST_CSUM.
+: 依赖 VIRTIO_NET_F_GUEST_CSUM。
 
 VIRTIO_NET_F_GUEST_USO4
-: Requires VIRTIO_NET_F_GUEST_CSUM.
+: 依赖 VIRTIO_NET_F_GUEST_CSUM。
 
 VIRTIO_NET_F_GUEST_USO6
-: Requires VIRTIO_NET_F_GUEST_CSUM.
+: 依赖 VIRTIO_NET_F_GUEST_CSUM。
 
 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO
-: Requires VIRTIO_NET_F_GUEST_TSO4, VIRTIO_NET_F_GUEST_TSO6,
-     VIRTIO_NET_F_GUEST_USO4 and VIRTIO_NET_F_GUEST_USO6.
+: 依赖 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、
+     VIRTIO_NET_F_GUEST_USO4 和 VIRTIO_NET_F_GUEST_USO6。
 
 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM
-: Requires VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO
+: 依赖 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO。
 
 VIRTIO_NET_F_HOST_TSO4
-: Requires VIRTIO_NET_F_CSUM.
+: 依赖 VIRTIO_NET_F_CSUM。
 
 VIRTIO_NET_F_HOST_TSO6
-: Requires VIRTIO_NET_F_CSUM.
+: 依赖 VIRTIO_NET_F_CSUM。
 
 VIRTIO_NET_F_HOST_ECN
-: Requires VIRTIO_NET_F_HOST_TSO4 or VIRTIO_NET_F_HOST_TSO6.
+: 依赖 VIRTIO_NET_F_HOST_TSO4 或 VIRTIO_NET_F_HOST_TSO6。
 
 VIRTIO_NET_F_HOST_UFO
-: Requires VIRTIO_NET_F_CSUM.
+: 依赖 VIRTIO_NET_F_CSUM。
 
 VIRTIO_NET_F_HOST_USO
-: Requires VIRTIO_NET_F_CSUM.
+: 依赖 VIRTIO_NET_F_CSUM。
 
 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO
-: Requires VIRTIO_NET_F_HOST_TSO4, VIRTIO_NET_F_HOST_TSO6
-     and VIRTIO_NET_F_HOST_USO.
+: 依赖 VIRTIO_NET_F_HOST_TSO4、VIRTIO_NET_F_HOST_TSO6
+     和 VIRTIO_NET_F_HOST_USO。
 
 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM
-: Requires VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO
+: 依赖 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO。
 
 VIRTIO_NET_F_CTRL_RX
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_CTRL_VLAN
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_GUEST_ANNOUNCE
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_MQ
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_CTRL_MAC_ADDR
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_NOTF_COAL
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_RSC_EXT
-: Requires VIRTIO_NET_F_HOST_TSO4 or VIRTIO_NET_F_HOST_TSO6.
+: 依赖 VIRTIO_NET_F_HOST_TSO4 或 VIRTIO_NET_F_HOST_TSO6。
 
 VIRTIO_NET_F_RSS
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_VQ_NOTF_COAL
-: Requires VIRTIO_NET_F_CTRL_VQ.
+: 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_HASH_TUNNEL
-: Requires VIRTIO_NET_F_CTRL_VQ along with VIRTIO_NET_F_RSS or VIRTIO_NET_F_HASH_REPORT.
+: 依赖 VIRTIO_NET_F_CTRL_VQ，同时还需要 VIRTIO_NET_F_RSS 或
+     VIRTIO_NET_F_HASH_REPORT。
 
 VIRTIO_NET_F_RSS_CONTEXT
-: Requires VIRTIO_NET_F_CTRL_VQ and VIRTIO_NET_F_RSS.
+: 依赖 VIRTIO_NET_F_CTRL_VQ 和 VIRTIO_NET_F_RSS。
 
 ::::{note}
-The dependency between UDP_TUNNEL_GSO_CSUM and UDP_TUNNEL_GSO is intentionally
-in the opposite direction with respect to the plain GSO features and the plain
-checksum offload because UDP tunnel checksum offload gives very little gain
-for non GSO packets and is quite complex to implement in H/W.
+UDP_TUNNEL_GSO_CSUM 与 UDP_TUNNEL_GSO 之间的依赖方向，故意与普通 GSO
+特性同普通校验和卸载之间的关系相反。原因是 UDP 隧道校验和卸载对非 GSO
+报文几乎没有收益，而在硬件里实现起来又相当复杂。
 ::::
 
 (sec:device-types-network-device-feature-bits-legacy-interface-feature-bits)=
-### Legacy Interface: Feature bits
+### 传统接口：特性位
 
 VIRTIO_NET_F_GSO (6)
-: Device handles packets with any GSO type. This was supposed to indicate segmentation offload support, but
-  upon further investigation it became clear that multiple bits were needed.
+: 设备能处理任何 GSO 类型的报文。这个位本来是想表示分段卸载支持，
+  但后来的研究表明需要多个位才能表达清楚。
 
 VIRTIO_NET_F_GUEST_RSC4 (41)
-: Device coalesces TCPIP v4 packets. This was implemented by hypervisor patch for certification
-  purposes and current Windows driver depends on it. It will not function if virtio-net device reports this feature.
+: 设备合并 TCP/IP v4 报文。这是某个 hypervisor 补丁为认证目的实现的，
+  目前的 Windows 驱动依赖它。如果 virtio-net 设备报告该特性，它反而不工作。
 
 VIRTIO_NET_F_GUEST_RSC6 (42)
-: Device coalesces TCPIP v6 packets. Similar to VIRTIO_NET_F_GUEST_RSC4.
+: 设备合并 TCP/IP v6 报文。与 VIRTIO_NET_F_GUEST_RSC4 类似。
 
 (sec:device-types-network-device-device-configuration-layout)=
 (sec:device-types-block-device-feature-bits-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-The network device has the following device configuration layout.
-All of the device configuration fields are read-only for the driver.
+网络设备使用下面的设备配置布局。所有设备配置字段对驱动都是只读的。
 
 ```c
 struct virtio_net_config {
@@ -329,322 +297,240 @@ struct virtio_net_config {
 };
 ```
 
-The `mac` address field always exists (although it is only
-valid if VIRTIO_NET_F_MAC is set).
+`mac` 地址字段总是存在（不过只有设置了 VIRTIO_NET_F_MAC 时才有效）。
 
-The `status` only exists if VIRTIO_NET_F_STATUS is set.
-Two bits are currently defined for the status field: VIRTIO_NET_S_LINK_UP
-and VIRTIO_NET_S_ANNOUNCE.
+只有设置了 VIRTIO_NET_F_STATUS，`status` 才存在。目前为 status 字段定义了两个位：VIRTIO_NET_S_LINK_UP 和 VIRTIO_NET_S_ANNOUNCE。
 
 ```c
 #define VIRTIO_NET_S_LINK_UP     1
 #define VIRTIO_NET_S_ANNOUNCE    2
 ```
 
-The following field, `max_virtqueue_pairs` only exists if
-VIRTIO_NET_F_MQ or VIRTIO_NET_F_RSS is set. This field specifies the maximum number
-of each of transmit and receive virtqueues (receiveq1... receiveqN
-and transmitq1... transmitqN respectively) that can be configured once at least one of these features
-is negotiated.
+下一个字段 `max_virtqueue_pairs` 只在设置了 VIRTIO_NET_F_MQ 或 VIRTIO_NET_F_RSS 时存在。只要协商了其中至少一个特性，该字段就给出可配置的发送 virtqueue 和接收 virtqueue 各自的个数上限（分别是 receiveq1……receiveqN 和 transmitq1……transmitqN）。
 
-The following field, `mtu` only exists if VIRTIO_NET_F_MTU
-is set. This field specifies the maximum MTU for the driver to
-use.
+再下一个字段 `mtu` 只在设置了 VIRTIO_NET_F_MTU 时存在，给出驱动可使用的最大 MTU。
 
-The following two fields, `speed` and `duplex`, only
-exist if VIRTIO_NET_F_SPEED_DUPLEX is set.
+接下来两个字段 `speed` 和 `duplex` 只在设置了 VIRTIO_NET_F_SPEED_DUPLEX 时存在。
 
-`speed` contains the device speed, in units of 1 MBit per
-second, 0 to 0x7fffffff, or 0xffffffff for unknown speed.
+`speed` 是设备速率，单位 1 Mbit/s，取值 0 到 0x7fffffff；速率未知时为 0xffffffff。
 
-`duplex` has the values of 0x01 for full duplex, 0x00 for
-half duplex and 0xff for unknown duplex state.
+`duplex` 取值 0x01 表示全双工，0x00 表示半双工，0xff 表示双工状态未知。
 
-Both `speed` and `duplex` can change, thus the driver
-is expected to re-read these values after receiving a
-configuration change notification.
+`speed` 和 `duplex` 都可能变化，因此驱动收到配置变更通知后应当重新读取这两个值。
 
-The following field, `rss_max_key_size` only exists if VIRTIO_NET_F_RSS or VIRTIO_NET_F_HASH_REPORT is set.
-It specifies the maximum supported length of RSS key in bytes.
+下一个字段 `rss_max_key_size` 只在设置了 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT 时存在，给出支持的 RSS 密钥最大长度（字节）。
 
-The following field, `rss_max_indirection_table_length` only exists if VIRTIO_NET_F_RSS is set.
-It specifies the maximum number of 16-bit entries in RSS indirection table.
+下一个字段 `rss_max_indirection_table_length` 只在设置了 VIRTIO_NET_F_RSS 时存在，给出 RSS 间接表最多可以有多少个 16 位表项。
 
-The next field, `supported_hash_types` only exists if the device supports hash calculation,
-i.e. if VIRTIO_NET_F_RSS or VIRTIO_NET_F_HASH_REPORT is set.
+再下一个字段 `supported_hash_types` 只在设备支持哈希计算时存在，即设置了 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT 时。
 
-Field `supported_hash_types` contains the bitmask of supported hash types.
-See {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>` for details of supported hash types.
+`supported_hash_types` 字段包含所支持哈希类型的位掩码，各类哈希的细节见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。
 
-Field `supported_tunnel_types` only exists if the device supports inner header hash, i.e. if VIRTIO_NET_F_HASH_TUNNEL is set.
+字段 `supported_tunnel_types` 只在设备支持内层头哈希时存在，即设置了 VIRTIO_NET_F_HASH_TUNNEL 时。
 
-Field `supported_tunnel_types` contains the bitmask of encapsulation types supported by the device for inner header hash.
-Encapsulation types are defined in {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`.
+`supported_tunnel_types` 字段包含设备支持做内层头哈希的封装类型的位掩码。封装类型见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`。
 
 (devicenormative:device-types-network-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device configuration layout
+### 设备要求：设备配置布局
 
-The device MUST set `max_virtqueue_pairs` to between 1 and 0x8000 inclusive,
-if it offers VIRTIO_NET_F_MQ.
+如果设备提供 VIRTIO_NET_F_MQ，**必须**把 `max_virtqueue_pairs` 设为 1 到 0x8000 之间（含两端）。
 
-The device MUST set `mtu` to between 68 and 65535 inclusive,
-if it offers VIRTIO_NET_F_MTU.
+如果设备提供 VIRTIO_NET_F_MTU，**必须**把 `mtu` 设为 68 到 65535 之间（含两端）。
 
-The device SHOULD set `mtu` to at least 1280, if it offers
-VIRTIO_NET_F_MTU.
+如果设备提供 VIRTIO_NET_F_MTU，**应当**把 `mtu` 设为至少 1280。
 
-The device MUST NOT modify `mtu` once it has been set.
+`mtu` 一旦设定，设备**不得**再修改。
 
-The device MUST NOT pass received packets that exceed `mtu` (plus low
-level ethernet header length) size with `gso_type` NONE or ECN
-after VIRTIO_NET_F_MTU has been successfully negotiated.
+VIRTIO_NET_F_MTU 成功协商之后，设备**不得**把 `gso_type` 为 NONE 或 ECN、且大小超过 `mtu`（加上底层以太网头长度）的接收报文交给驱动。
 
-The device MUST forward transmitted packets of up to `mtu` (plus low
-level ethernet header length) size with `gso_type` NONE or ECN, and do
-so without fragmentation, after VIRTIO_NET_F_MTU has been successfully
-negotiated.
+VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE 或 ECN、大小不超过 `mtu`（加上底层以太网头长度）的发送报文，且不得分片。
 
-The device MUST set `rss_max_key_size` to at least 40, if it offers
-VIRTIO_NET_F_RSS or VIRTIO_NET_F_HASH_REPORT.
+如果设备提供 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT，**必须**把 `rss_max_key_size` 设为至少 40。
 
-The device MUST set `rss_max_indirection_table_length` to at least 128, if it offers
-VIRTIO_NET_F_RSS.
+如果设备提供 VIRTIO_NET_F_RSS，**必须**把 `rss_max_indirection_table_length` 设为至少 128。
 
-If the driver negotiates the VIRTIO_NET_F_STANDBY feature, the device MAY act
-as a standby device for a primary device with the same MAC address.
+如果驱动协商了 VIRTIO_NET_F_STANDBY 特性，设备**可以**充当同 MAC 地址主设备的备用设备。
 
-If VIRTIO_NET_F_SPEED_DUPLEX has been negotiated, `speed`
-MUST contain the device speed, in units of 1 MBit per second, 0 to
-0x7ffffffff, or 0xfffffffff for unknown.
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`speed` **必须**是设备速率，单位 1 Mbit/s，取值 0 到 0x7ffffffff；未知时为 0xfffffffff。
 
-If VIRTIO_NET_F_SPEED_DUPLEX has been negotiated, `duplex`
-MUST have the values of 0x00 for full duplex, 0x01 for half
-duplex, or 0xff for unknown.
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`duplex` **必须**取 0x00 表示全双工、0x01 表示半双工、0xff 表示未知。
 
-If VIRTIO_NET_F_SPEED_DUPLEX and VIRTIO_NET_F_STATUS have both
-been negotiated, the device SHOULD NOT change the `speed` and
-`duplex` fields as long as VIRTIO_NET_S_LINK_UP is set in
-the `status`.
+如果 VIRTIO_NET_F_SPEED_DUPLEX 和 VIRTIO_NET_F_STATUS 都已协商，那么只要 `status` 中置着 VIRTIO_NET_S_LINK_UP，设备**不应当**改变 `speed` 和 `duplex` 字段。
 
-The device SHOULD NOT offer VIRTIO_NET_F_HASH_REPORT if it
-does not offer VIRTIO_NET_F_CTRL_VQ.
+如果设备不提供 VIRTIO_NET_F_CTRL_VQ，**不应当**提供 VIRTIO_NET_F_HASH_REPORT。
 
-The device SHOULD NOT offer VIRTIO_NET_F_CTRL_RX_EXTRA if it
-does not offer VIRTIO_NET_F_CTRL_VQ.
+如果设备不提供 VIRTIO_NET_F_CTRL_VQ，**不应当**提供 VIRTIO_NET_F_CTRL_RX_EXTRA。
 
 (drivernormative:device-types-network-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device configuration layout
+### 驱动要求：设备配置布局
 
-The driver MUST NOT write to any of the device configuration fields.
+驱动**不得**写任何设备配置字段。
 
-A driver SHOULD negotiate VIRTIO_NET_F_MAC if the device offers it.
-If the driver negotiates the VIRTIO_NET_F_MAC feature, the driver MUST set
-the physical address of the NIC to `mac`.  Otherwise, it SHOULD
-use a locally-administered MAC address (see {ref}`IEEE 802 <intro:ieee-802>`,
-“9.2 48-bit universal LAN MAC addresses”).
+如果设备提供 VIRTIO_NET_F_MAC，驱动**应当**协商它。协商了 VIRTIO_NET_F_MAC 特性后，驱动**必须**把网卡的物理地址设为 `mac`；否则**应当**使用本地管理（locally-administered）的 MAC 地址（见 {ref}`IEEE 802 <intro:ieee-802>` 的“9.2 48-bit universal LAN MAC addresses”）。
 
-If the driver does not negotiate the VIRTIO_NET_F_STATUS feature, it SHOULD
-assume the link is active, otherwise it SHOULD read the link status from
-the bottom bit of `status`.
+如果驱动没有协商 VIRTIO_NET_F_STATUS 特性，**应当**认为链路是通的；否则**应当**从 `status` 的最低位读取链路状态。
 
-A driver SHOULD negotiate VIRTIO_NET_F_MTU if the device offers it.
+如果设备提供 VIRTIO_NET_F_MTU，驱动**应当**协商它。
 
-If the driver negotiates VIRTIO_NET_F_MTU, it MUST supply enough receive
-buffers to receive at least one receive packet of size `mtu` (plus low
-level ethernet header length) with `gso_type` NONE or ECN.
+如果驱动协商了 VIRTIO_NET_F_MTU，**必须**提供足够的接收缓冲区，至少能接收一个大小为 `mtu`（加上底层以太网头长度）、`gso_type` 为 NONE 或 ECN 的接收报文。
 
-If the driver negotiates VIRTIO_NET_F_MTU, it MUST NOT transmit packets of
-size exceeding the value of `mtu` (plus low level ethernet header length)
-with `gso_type` NONE or ECN.
+如果驱动协商了 VIRTIO_NET_F_MTU，**不得**发送大小超过 `mtu`（加上底层以太网头长度）、`gso_type` 为 NONE 或 ECN 的报文。
 
-A driver SHOULD negotiate the VIRTIO_NET_F_STANDBY feature if the device offers it.
+如果设备提供 VIRTIO_NET_F_STANDBY 特性，驱动**应当**协商。
 
-If VIRTIO_NET_F_SPEED_DUPLEX has been negotiated,
-the driver MUST treat any value of `speed` above
-0x7fffffff as well as any value of `duplex` not
-matching 0x00 or 0x01 as an unknown value.
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，驱动**必须**把大于 0x7fffffff 的任何 `speed` 取值，以及不匹配 0x00 或 0x01 的任何 `duplex` 取值，都视为未知值。
 
-If VIRTIO_NET_F_SPEED_DUPLEX has been negotiated, the driver
-SHOULD re-read `speed` and `duplex` after a
-configuration change notification.
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，驱动**应当**在配置变更通知之后重新读取 `speed` 和 `duplex`。
 
-A driver SHOULD NOT negotiate VIRTIO_NET_F_HASH_REPORT if it
-does not negotiate VIRTIO_NET_F_CTRL_VQ.
+如果驱动不协商 VIRTIO_NET_F_CTRL_VQ，就**不应当**协商 VIRTIO_NET_F_HASH_REPORT。
 
-A driver SHOULD NOT negotiate VIRTIO_NET_F_CTRL_RX_EXTRA if it
-does not negotiate VIRTIO_NET_F_CTRL_VQ.
+如果驱动不协商 VIRTIO_NET_F_CTRL_VQ，就**不应当**协商 VIRTIO_NET_F_CTRL_RX_EXTRA。
 
 (sec:device-types-network-device-device-configuration-layout-legacy-interface-device-configuration-layout)=
 (sec:device-types-block-device-feature-bits-device-configuration-layout-legacy-interface-device-configuration-layout)=
-### Legacy Interface: Device configuration layout
+### 传统接口：设备配置布局
 
-When using the legacy interface, transitional devices and drivers
-MUST format `status` and
-`max_virtqueue_pairs` in struct virtio_net_config
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_net_config 中的 `status` 和 `max_virtqueue_pairs`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-When using the legacy interface, `mac` is driver-writable
-which provided a way for drivers to update the MAC without
-negotiating VIRTIO_NET_F_CTRL_MAC_ADDR.
+使用传统接口时，`mac` 对驱动可写，这给驱动提供了一种不协商 VIRTIO_NET_F_CTRL_MAC_ADDR 就能更新 MAC 的途径。
 
 (sec:device-types-network-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-A driver would perform a typical initialization routine like so:
+驱动一般会这样完成初始化：
 
-1. Identify and initialize the receive and
-     transmission virtqueues, up to N of each kind. If
-     VIRTIO_NET_F_MQ feature bit is negotiated,
-     N=`max_virtqueue_pairs`, otherwise identify N=1.
+1. 发现并初始化接收、发送 virtqueue，每种最多 N 条。如果协商了
+     VIRTIO_NET_F_MQ 特性位，N=`max_virtqueue_pairs`，否则 N=1。
 
-2. If the VIRTIO_NET_F_CTRL_VQ feature bit is negotiated,
-     identify the control virtqueue.
+2. 如果协商了 VIRTIO_NET_F_CTRL_VQ 特性位，发现控制 virtqueue。
 
-3. Fill the receive queues with buffers: see {numref}`{number} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>`.
+3. 在接收队列中放入缓冲区：见 {numref}`{number} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>`。
 
-4. Even with VIRTIO_NET_F_MQ, only receiveq1, transmitq1 and
-     controlq are used by default.  The driver would send the
-     VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command specifying the
-     number of the transmit and receive queues to use.
+4. 即使有 VIRTIO_NET_F_MQ，默认也只用到 receiveq1、transmitq1 和
+     controlq。驱动要发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令，
+     指明要使用多少对发送、接收队列。
 
-5. If the VIRTIO_NET_F_MAC feature bit is set, the configuration
-     space `mac` entry indicates the “physical” address of the
-     device, otherwise the driver would typically generate a random
-     local MAC address.
+5. 如果设置了 VIRTIO_NET_F_MAC 特性位，配置空间的 `mac` 项给出
+     设备的“物理”地址，否则驱动通常会生成一个随机的本地 MAC 地址。
 
-6. If the VIRTIO_NET_F_STATUS feature bit is negotiated, the link
-     status comes from the bottom bit of `status`.
-     Otherwise, the driver assumes it's active.
+6. 如果协商了 VIRTIO_NET_F_STATUS 特性位，链路状态取自 `status`
+     的最低位；否则驱动认为链路是通的。
 
-7. A performant driver would indicate that it will generate checksumless
-     packets by negotiating the VIRTIO_NET_F_CSUM feature.
+7. 注重性能的驱动会协商 VIRTIO_NET_F_CSUM 特性，表示它可以发送
+     不带校验和的报文。
 
-8. If that feature is negotiated, a driver can use TCP segmentation or UDP
-     segmentation/fragmentation offload by negotiating the VIRTIO_NET_F_HOST_TSO4 (IPv4
-     TCP), VIRTIO_NET_F_HOST_TSO6 (IPv6 TCP), VIRTIO_NET_F_HOST_UFO
-     (UDP fragmentation) and VIRTIO_NET_F_HOST_USO (UDP segmentation) features.
+8. 如果协商了该特性，驱动还可以协商 VIRTIO_NET_F_HOST_TSO4（IPv4
+     TCP）、VIRTIO_NET_F_HOST_TSO6（IPv6 TCP）、VIRTIO_NET_F_HOST_UFO
+     （UDP 分片）和 VIRTIO_NET_F_HOST_USO（UDP 分段）特性，使用
+     TCP 分段或 UDP 分段/分片卸载。
 
-9. If the VIRTIO_NET_F_HOST_TSO6, VIRTIO_NET_F_HOST_TSO4 and VIRTIO_NET_F_HOST_USO
-     segmentation features are negotiated, a driver can
-     use TCP segmentation or UDP segmentation on top of UDP encapsulation
-     offload, when the outer header does not require checksumming - e.g.
-     the outer UDP checksum is zero - by negotiating the
-     VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO feature.
-     GSO over UDP tunnels packets carry two sets of headers: the outer ones
-     and the inner ones. The outer transport protocol is UDP, the inner
-     could be either TCP or UDP. Only a single level of encapsulation
-     offload is supported.
+9. 如果协商了 VIRTIO_NET_F_HOST_TSO6、VIRTIO_NET_F_HOST_TSO4 和
+     VIRTIO_NET_F_HOST_USO 这几个分段特性，驱动还可以在 UDP 封装之上
+     使用 TCP 分段或 UDP 分段卸载——前提是外层头不需要校验和，例如外层
+     UDP 校验和为零——办法是协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 特性。
+     UDP 隧道上的 GSO 报文带两套头部：外层一套，内层一套。外层传输协议
+     是 UDP，内层可以是 TCP 也可以是 UDP。只支持一层封装卸载。
 
-10. If VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO is negotiated, a driver can
-      additionally use TCP segmentation or UDP segmentation on top of UDP
-      encapsulation with the outer header requiring checksum offload,
-      negotiating the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM feature.
+10. 如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO，驱动还可以在
+      外层头需要校验和卸载的 UDP 封装之上使用 TCP 或 UDP 分段，
+      办法是协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性。
 
-11. The converse features are also available: a driver can save
-      the virtual device some work by negotiating these features.For example, a network packet transported between two guests on
-    the same system might not need checksumming at all, nor segmentation,
-    if both guests are amenable.
-       The VIRTIO_NET_F_GUEST_CSUM feature indicates that partially
-      checksummed packets can be received, and if it can do that then
-      the VIRTIO_NET_F_GUEST_TSO4, VIRTIO_NET_F_GUEST_TSO6,
-      VIRTIO_NET_F_GUEST_UFO, VIRTIO_NET_F_GUEST_ECN, VIRTIO_NET_F_GUEST_USO4,
-      VIRTIO_NET_F_GUEST_USO6 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO and
-      VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM are the input equivalents of
-      the features described above.
-      See {numref}`{number} {name} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>` and
-    {numref}`{number} {name} <sec:device-types-network-device-device-operation-processing-of-incoming-packets>` below.
+11. 反向的特性也有：驱动可以通过协商这些特性来减轻虚拟设备的工作量。
+    例如同一系统上两台客户机之间传输的网络报文，如果双方都接受，
+    根本就不需要校验和，也不需要分段。
+     VIRTIO_NET_F_GUEST_CSUM 特性表示可以接收带部分校验和的报文；
+    如果可以，那么 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、
+     VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_ECN、VIRTIO_NET_F_GUEST_USO4、
+     VIRTIO_NET_F_GUEST_USO6、VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 和
+     VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 就是上述各特性的输入侧对应项。
+     见下文 {numref}`{number} {name} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>` 和
+    {numref}`{number} {name} <sec:device-types-network-device-device-operation-processing-of-incoming-packets>`。
 
-A truly minimal driver would only accept VIRTIO_NET_F_MAC and ignore
-everything else.
+真正最简的驱动只会接受 VIRTIO_NET_F_MAC，其余一概不管。
 
 (sec:device-types-network-device-device-and-driver-capabilities)=
-## Device and driver capabilities
+## 设备与驱动的 capabilities
 
-The network device has the following capabilities.
+网络设备有以下 capabilities。
 
 ::::{list-table}
 :header-rows: 1
 
-* - Identifier
-  - Name
-  - Description
+* - 标识符
+  - 名称
+  - 说明
 * - 0x0800
   - {ref}`VIRTIO_NET_FF_RESOURCE_CAP <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap>`
-  - Flow filter resource capability
+  - 流过滤器资源 capability
 * - 0x0801
   - {ref}`VIRTIO_NET_FF_SELECTOR_CAP <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap>`
-  - Flow filter classifier capability
+  - 流过滤器分类器 capability
 * - 0x0802
   - {ref}`VIRTIO_NET_FF_ACTION_CAP <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap>`
-  - Flow filter action capability
+  - 流过滤器动作 capability
 * - 0x0803
   - {ref}`VIRTIO_NET_IPSEC_RESOURCE_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap>`
-  - IPsec resource capability
+  - IPsec 资源 capability
 * - 0x0804
   - {ref}`VIRTIO_NET_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>`
-  - IPsec Security Association(SA) capability
+  - IPsec 安全关联（SA）capability
 ::::
 
 (sec:device-types-network-device-device-resource-objects)=
-## Device resource objects
+## 设备资源对象
 
-The network device has the following resource objects.
+网络设备有以下资源对象。
 
 ::::{list-table}
 :header-rows: 1
 
-* - type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 说明
 * - 0x0200
   - {ref}`VIRTIO_NET_RESOURCE_OBJ_FF_GROUP <par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-group>`
-  - Flow filter group resource object
+  - 流过滤器组资源对象
 * - 0x0201
   - {ref}`VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER <par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-classifier>`
-  - Flow filter mask object
+  - 流过滤器掩码对象
 * - 0x0202
   - {ref}`VIRTIO_NET_RESOURCE_OBJ_FF_RULE <par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-rule>`
-  - Flow filter rule object
+  - 流过滤器规则对象
 * - 0x0203
   - {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`
-  - IPsec outbound SA resource object
+  - IPsec 出方向 SA 资源对象
 * - 0x0204
   - {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-inbound-sa>`
-  - IPsec inbound SA resource object
+  - IPsec 入方向 SA 资源对象
 ::::
 
 (sec:device-types-network-device-device-parts)=
-## Device parts
+## 设备部件
 
-Network device parts represent the configuration done by the driver using control
-virtqueue commands. Network device part is in the format of
-`struct virtio_dev_part`.
+网络设备部件表示驱动通过控制 virtqueue 命令所做的配置。网络设备部件的格式为 `struct virtio_dev_part`。
 
 ::::{list-table}
 :header-rows: 1
 
-* - Type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 说明
 * - 0x200
   - VIRTIO_NET_DEV_PART_CVQ_CFG_PART
-  - Represents device configuration done through a control virtqueue command, see {numref}`{number} <sec:device-types-network-device-device-parts-virtio-net-dev-part-cvq-cfg-part>`
+  - 表示通过控制 virtqueue 命令完成的设备配置，见 {numref}`{number} <sec:device-types-network-device-device-parts-virtio-net-dev-part-cvq-cfg-part>`
 * - 0x201 - 0x5FF
   - -
-  - reserved for future
+  - 保留备将来使用
 ::::
 
 (sec:device-types-network-device-device-parts-virtio-net-dev-part-cvq-cfg-part)=
 ### VIRTIO_NET_DEV_PART_CVQ_CFG_PART
 
-For VIRTIO_NET_DEV_PART_CVQ_CFG_PART, `part_type` is set to 0x200. The
-VIRTIO_NET_DEV_PART_CVQ_CFG_PART part indicates configuration performed by the
-driver using a control virtqueue command.
+对于 VIRTIO_NET_DEV_PART_CVQ_CFG_PART，`part_type` 设为 0x200。VIRTIO_NET_DEV_PART_CVQ_CFG_PART 部件表示驱动通过控制 virtqueue 命令所做的配置。
 
 ```c
 struct virtio_net_dev_part_cvq_selector {
@@ -654,32 +540,21 @@ struct virtio_net_dev_part_cvq_selector {
 };
 ```
 
-There is one device part of type VIRTIO_NET_DEV_PART_CVQ_CFG_PART for each
-individual configuration. Each part is identified by a unique selector value.
-The selector, `device_type_raw`, is in the format
-`struct virtio_net_dev_part_cvq_selector`.
+每一项具体配置都对应一个 VIRTIO_NET_DEV_PART_CVQ_CFG_PART 类型的设备部件，每个部件由唯一的选择器值标识。选择器 `device_type_raw` 的格式为 `struct virtio_net_dev_part_cvq_selector`。
 
-The selector consists of two fields: `class` and `command`. These
-fields correspond to the `class` and `command` defined in
-`struct virtio_net_ctrl`, as described in the relevant sections of
-{numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>`.
+选择器由 `class` 和 `command` 两个字段组成，分别对应 `struct virtio_net_ctrl` 中定义的 `class` 和 `command`，详见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>` 的相关各节。
 
-The value corresponding to each part’s selector follows the same format as the
-respective `command-specific-data` described in the relevant sections of
-{numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>`.
+每个部件选择器对应的取值，格式与该节所述相应的 `command-specific-data` 相同。
 
-For example, when the `class` is VIRTIO_NET_CTRL_MAC, the `command`
-can be either VIRTIO_NET_CTRL_MAC_TABLE_SET or VIRTIO_NET_CTRL_MAC_ADDR_SET;
-when `command` is set to VIRTIO_NET_CTRL_MAC_TABLE_SET, `value`
-is in the format of `struct virtio_net_ctrl_mac`.
+例如 `class` 为 VIRTIO_NET_CTRL_MAC 时，`command` 可以是 VIRTIO_NET_CTRL_MAC_TABLE_SET 或 VIRTIO_NET_CTRL_MAC_ADDR_SET；当 `command` 为 VIRTIO_NET_CTRL_MAC_TABLE_SET 时，`value` 的格式为 `struct virtio_net_ctrl_mac`。
 
-Supported selectors are listed in the table:
+支持的选择器见下表：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Class selector
-  - Command selector
+* - class 选择器
+  - command 选择器
 * - VIRTIO_NET_CTRL_RX
   - VIRTIO_NET_CTRL_RX_PROMISC
 * - VIRTIO_NET_CTRL_RX
@@ -708,18 +583,14 @@ Supported selectors are listed in the table:
   - VIRTIO_NET_CTRL_MQ_HASH_CONFIG
 ::::
 
-For command selector VIRTIO_NET_CTRL_VLAN_ADD, device part consists of a whole
-VLAN table.
+对于命令选择器 VIRTIO_NET_CTRL_VLAN_ADD，设备部件是一整张 VLAN 表。
 
-`reserved` is reserved and set to zero.
+`reserved` 为保留字段，置为零。
 
 (sec:device-types-network-device-device-operation)=
-## Device Operation
+## 设备操作
 
-Packets are transmitted by placing them in the
-transmitq1... transmitqN, and buffers for incoming packets are
-placed in the receiveq1... receiveqN. In each case, the packet
-itself is preceded by a header:
+报文通过放入 transmitq1……transmitqN 来发送，接收报文用的缓冲区则放入 receiveq1……receiveqN。无论哪种情况，报文本身前面都有一个头部：
 
 ```c
 struct virtio_net_hdr {
@@ -762,875 +633,557 @@ struct virtio_net_hdr {
 };
 ```
 
-The controlq is used to control various device features described further in
-section {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>`.
+controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>` 节。
 
 (sec:device-types-network-device-device-operation-legacy-interface-device-operation)=
-### Legacy Interface: Device Operation
+### 传统接口：设备操作
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in `struct virtio_net_hdr`
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 `struct virtio_net_hdr` 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-The legacy driver only presented `num_buffers` in the `struct virtio_net_hdr`
-when VIRTIO_NET_F_MRG_RXBUF was negotiated; without that feature the
-structure was 2 bytes shorter.
+传统驱动只在协商了 VIRTIO_NET_F_MRG_RXBUF 时，才在 `struct virtio_net_hdr` 中给出 `num_buffers`；没有该特性时，结构要短 2 字节。
 
-When using the legacy interface, the driver SHOULD ignore the
-used length for the transmit queues
-and the controlq queue.
+使用传统接口时，驱动**应当**忽略发送队列和 controlq 的已用长度值。
 
 ::::{note}
-Historically, some devices put
-the total descriptor length there, even though no data was
-actually written.
+过去有些设备会把描述符总长度写在那里，哪怕实际上并没有写入数据。
 ::::
 
 (sec:device-types-network-device-device-operation-packet-transmission)=
-### Packet Transmission
+### 报文发送
 
-Transmitting a single packet is simple, but varies depending on
-the different features the driver negotiated.
+发送单个报文很简单，但会因驱动协商的特性不同而不同。
 
-1. The driver can send a completely checksummed packet.  In this case,
-     `flags` will be zero, and `gso_type` will be VIRTIO_NET_HDR_GSO_NONE.
+1. 驱动可以发送校验和完整的报文。这种情况下 `flags` 为零，
+     `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE。
 
-2. When VIRTIO_NET_F_OUT_NET_HEADER is negotiated, the driver MAY optionally provide
-      the `outer_nh_offset` value. A nonzero value of `outer_nh_offset` indicates
-      a valid outer network header with in the packet, and specifies the offset in bytes from
-      the beginning of the packet. Otherwise `outer_nh_offset` MUST not be used.
+2. 协商了 VIRTIO_NET_F_OUT_NET_HEADER 时，驱动**可以**视情况给出
+      `outer_nh_offset` 值。`outer_nh_offset` 非零表示报文中有一个合法的
+      外层网络头，并给出它相对报文起始处的字节偏移；否则**不得**使用
+      `outer_nh_offset`。
 
-3. If the driver negotiated VIRTIO_NET_F_CSUM, it can skip
-     checksumming the packet:
+3. 如果驱动协商了 VIRTIO_NET_F_CSUM，它可以跳过报文校验和的计算：
 
-   - `flags` has the VIRTIO_NET_HDR_F_NEEDS_CSUM set,
+   - `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM；
 
-   - `csum_start` is set to the offset within the packet to begin checksumming,
-         and
+   - `csum_start` 设为报文中开始计算校验和的偏移；
 
-   - `csum_offset` indicates how many bytes after the csum_start the
-         new (16 bit ones' complement) checksum is placed by the device.
+   - `csum_offset` 表示从 csum_start 起多少字节之后，由设备放入新的
+         （16 位反码）校验和；
 
-   - The TCP checksum field in the packet is set to the sum
-         of the TCP pseudo header, so that replacing it by the ones'
-         complement checksum of the TCP header and body will give the
-         correct result.
+   - 报文中的 TCP 校验和字段设为 TCP 伪头的和，这样把它替换成
+         TCP 头与正文的反码校验和之后，就能得到正确结果。
 
    ::::{note}
-   For example, consider a partially checksummed TCP (IPv4) packet.
-   It will have a 14 byte ethernet header and 20 byte IP header
-   followed by the TCP header (with the TCP checksum field 16 bytes
-   into that header). `csum_start` will be 14+20 = 34 (the TCP
-   checksum includes the header), and `csum_offset` will be 16.
-   If the given packet has the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit set,
-   the above checksum fields refer to the inner header checksum, see
-   the example below.
+   例如一个带部分校验和的 TCP（IPv4）报文：它有一个 14 字节的以太网头、
+   20 字节的 IP 头，随后是 TCP 头（TCP 校验和字段位于该头内偏移 16 字节处）。
+   `csum_start` 为 14+20 = 34（TCP 校验和包含 TCP 头自身），`csum_offset`
+   为 16。如果该报文置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
+   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则上述校验和字段指的是内层头的
+   校验和，见下面的例子。
    ::::
 
-4. If the driver negotiated
-     VIRTIO_NET_F_HOST_TSO4, TSO6, USO or UFO, and the packet requires
-     TCP segmentation, UDP segmentation or fragmentation, then `gso_type`
-     is set to VIRTIO_NET_HDR_GSO_TCPV4, TCPV6, UDP_L4 or UDP.
-     (Otherwise, it is set to VIRTIO_NET_HDR_GSO_NONE). In this
-     case, packets larger than 1514 bytes can be transmitted: the
-     metadata indicates how to replicate the packet header to cut it
-     into smaller packets. The other gso fields are set:
+4. 如果驱动协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 或 UFO，而报文需要
+     TCP 分段、UDP 分段或分片，则 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4、
+     TCPV6、UDP_L4 或 UDP（否则置为 VIRTIO_NET_HDR_GSO_NONE）。这种情况下
+     可以发送大于 1514 字节的报文：元数据说明了如何复制报文头，把报文切成
+     更小的报文。其余 gso 字段的设置如下：
 
-   - If the VIRTIO_NET_F_GUEST_HDRLEN feature has been negotiated,
-         `hdr_len` indicates the header length that needs to be replicated
-         for each packet. It's the number of bytes from the beginning of the packet
-         to the beginning of the transport payload.
-         If the `gso_type` has the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or
-         VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit set, `hdr_len` accounts for
-         all the headers up to and including the inner transport.
-         Otherwise, if the VIRTIO_NET_F_GUEST_HDRLEN feature has not been negotiated,
-         `hdr_len` is a hint to the device as to how much of the header
-         needs to be kept to copy into each packet, usually set to the
-         length of the headers, including the transport header[^fn1].
+   - 如果协商了 VIRTIO_NET_F_GUEST_HDRLEN 特性，`hdr_len` 表示每个报文
+         需要复制的头部长度，即从报文起始处到传输层载荷起始处的字节数。
+         若 `gso_type` 置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
+         VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 涵盖一直到内层
+         传输层（含）的所有头部。否则，如果未协商 VIRTIO_NET_F_GUEST_HDRLEN
+         特性，`hdr_len` 只是给设备的提示，说明需要保留多少字节的头部复制到
+         每个报文中，通常取包含传输层头在内的头部长度[^fn1]。
 
      ::::{note}
-     Some devices benefit from knowledge of the exact header length.
+     有些设备知道准确的头部长度会更好。
      ::::
 
-   - `gso_size` is the maximum size of each packet beyond that
-         header (ie. MSS).
+   - `gso_size` 是每个报文在该头部之后的最大长度（也就是 MSS）。
 
-   - If the driver negotiated the VIRTIO_NET_F_HOST_ECN feature,
-         the VIRTIO_NET_HDR_GSO_ECN bit in `gso_type`
-         indicates that the TCP packet has the ECN bit set[^fn2].
+   - 如果驱动协商了 VIRTIO_NET_F_HOST_ECN 特性，`gso_type` 中的
+         VIRTIO_NET_HDR_GSO_ECN 位表示该 TCP 报文置起了 ECN 位[^fn2]。
 
-5. If the driver negotiated the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO feature and the
-     `gso_type` has the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or
-     VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit set, the GSO protocol is encapsulated
-     in a UDP tunnel.
-     If the outer UDP header requires checksumming, the driver must have
-     additionally negotiated the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM feature
-     and offloaded the outer checksum accordingly, otherwise
-     the outer UDP header must not require checksum validation, i.e. the outer
-     UDP checksum must be positive zero (0x0) as defined in UDP RFC 768.
-     The other tunnel-related fields indicate how to replicate the packet
-     headers to cut it into smaller packets:
+5. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 特性，且 `gso_type`
+     置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
+     VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 GSO 协议封装在 UDP 隧道中。
+     如果外层 UDP 头需要校验和，驱动必须额外协商
+     VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性并相应卸载外层校验和；
+     否则外层 UDP 头不得要求校验和校验，即外层 UDP 校验和必须是 UDP RFC 768
+     定义的 0（0x0）。其余与隧道相关的字段说明如何复制报文头、把报文切成
+     更小的报文：
 
-   - `outer_th_offset` field indicates the outer transport header within
-           the packet. This field differs from `csum_start` as the latter
-           points to the inner transport header within the packet.
+   - `outer_th_offset` 字段表示报文中的外层传输头。它不同于 `csum_start`，
+         后者指向报文中的内层传输头。
 
-   - `inner_nh_offset` field indicates the inner network header within
-           the packet.
+   - `inner_nh_offset` 字段表示报文中的内层网络头。
 
    ::::{note}
-   For example, consider a partially checksummed TCP (IPv4) packet carried over a
-   Geneve UDP tunnel (again IPv4) with no tunnel options. The
-   only relevant variable related to the tunnel type is the tunnel header length.
-   The packet will have a 14 byte outer ethernet header, 20 byte outer IP header
-   followed by the 8 byte UDP header (with a 0 checksum value), 8 byte Geneve header,
-   14 byte inner ethernet header, 20 byte inner IP header
-   and the TCP header (with the TCP checksum field 16 bytes
-   into that header). `csum_start` will be 14+20+8+8+14+20 = 84 (the TCP
-   checksum includes the header), `csum_offset` will be 16.
-   `inner_nh_offset` will be 14+20+8+8+14 = 62, `outer_th_offset` will be
-   14+20+8 = 42 and `gso_type` will be
-   VIRTIO_NET_HDR_GSO_TCPV4 | VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 = 0x21
+   例如一个带部分校验和的 TCP（IPv4）报文，走 Geneve UDP 隧道（外层也是
+   IPv4），没有隧道选项。与隧道类型相关的唯一变量就是隧道头长度。该报文有
+   14 字节外层以太网头、20 字节外层 IP 头、8 字节 UDP 头（校验和为 0）、
+   8 字节 Geneve 头、14 字节内层以太网头、20 字节内层 IP 头，然后是 TCP 头
+   （TCP 校验和字段位于该头内偏移 16 字节处）。`csum_start` 为
+   14+20+8+8+14+20 = 84（TCP 校验和包含 TCP 头），`csum_offset` 为 16。
+   `inner_nh_offset` 为 14+20+8+8+14 = 62，`outer_th_offset` 为 14+20+8 = 42，
+   `gso_type` 为 VIRTIO_NET_HDR_GSO_TCPV4 | VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 = 0x21。
    ::::
 
-6. If the driver negotiated the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM feature,
-     the transmitted packet is a GSO one encapsulated in a UDP tunnel, and
-     the outer UDP header requires checksumming, the driver can skip checksumming
-     the outer header:
+6. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，所发报文是
+     封装在 UDP 隧道中的 GSO 报文，且外层 UDP 头需要校验和，驱动可以跳过
+     外层头的校验和计算：
 
-   - `flags` has the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM set,
+   - `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM；
 
-   - The outer UDP checksum field in the packet is set to the sum
-         of the UDP pseudo header, so that replacing it by the ones'
-         complement checksum of the outer UDP header and payload will give the
-         correct result.
+   - 报文中的外层 UDP 校验和字段设为 UDP 伪头的和，这样把它替换成外层
+         UDP 头与载荷的反码校验和之后，就能得到正确结果。
 
-7. `num_buffers` is set to zero.  This field is unused on transmitted packets.
+7. `num_buffers` 设为零。发送的报文中不使用该字段。
 
-8. The header and packet are added as one output descriptor to the
-     transmitq, and the device is notified of the new entry
-     (see {numref}`{number} {name} <sec:device-types-network-device-device-initialization>`).
+8. 头部和报文作为一个输出描述符加入 transmitq，并通知设备有新表项
+     （见 {numref}`{number} {name} <sec:device-types-network-device-device-initialization>`）。
 
 (drivernormative:device-types-network-device-device-operation-packet-transmission)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Packet Transmission
+#### 驱动要求：报文发送
 
-For the transmit packet buffer, the driver MUST use the size of the
-structure `struct virtio_net_hdr` same as the receive packet buffer.
+对于发送报文缓冲区，驱动使用的 `struct virtio_net_hdr` 大小**必须**与接收报文缓冲区一致。
 
-The driver MUST set `num_buffers` to zero.
+驱动**必须**把 `num_buffers` 置为零。
 
-If VIRTIO_NET_F_CSUM is not negotiated, the driver MUST set
-`flags` to zero and SHOULD supply a fully checksummed
-packet to the device.
+如果未协商 VIRTIO_NET_F_CSUM，驱动**必须**把 `flags` 置为零，并**应当**向设备提供校验和完整的报文。
 
-If the VIRTIO_NET_F_OUT_NET_HEADER feature has been negotiated,
-the driver MAY set `outer_nh_offset` to nonzero value to indicate
-the start of the outer network header offset, if the packet contains a
-valid network header. Otherwise, `outer_nh_offset` is not used.
+如果协商了 VIRTIO_NET_F_OUT_NET_HEADER 特性，且报文中含有合法的网络头，驱动**可以**把 `outer_nh_offset` 设为非零值，以指出现外层网络头的偏移；否则不使用 `outer_nh_offset`。
 
-If VIRTIO_NET_F_HOST_TSO4 is negotiated, the driver MAY set
-`gso_type` to VIRTIO_NET_HDR_GSO_TCPV4 to request TCPv4
-segmentation, otherwise the driver MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_TCPV4.
+如果协商了 VIRTIO_NET_F_HOST_TSO4，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4，请求做 TCPv4 分段；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4。
 
-If VIRTIO_NET_F_HOST_TSO6 is negotiated, the driver MAY set
-`gso_type` to VIRTIO_NET_HDR_GSO_TCPV6 to request TCPv6
-segmentation, otherwise the driver MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_TCPV6.
+如果协商了 VIRTIO_NET_F_HOST_TSO6，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV6，请求做 TCPv6 分段；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV6。
 
-If VIRTIO_NET_F_HOST_UFO is negotiated, the driver MAY set
-`gso_type` to VIRTIO_NET_HDR_GSO_UDP to request UDP
-fragmentation, otherwise the driver MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_UDP.
+如果协商了 VIRTIO_NET_F_HOST_UFO，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP，请求做 UDP 分片；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP。
 
-If VIRTIO_NET_F_HOST_USO is negotiated, the driver MAY set
-`gso_type` to VIRTIO_NET_HDR_GSO_UDP_L4 to request UDP
-segmentation, otherwise the driver MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_UDP_L4.
+如果协商了 VIRTIO_NET_F_HOST_USO，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP_L4，请求做 UDP 分段；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP_L4。
 
-The driver SHOULD NOT send to the device TCP packets requiring segmentation offload
-which have the Explicit Congestion Notification bit set, unless the
-VIRTIO_NET_F_HOST_ECN feature is negotiated, in which case the
-driver MUST set the VIRTIO_NET_HDR_GSO_ECN bit in
-`gso_type`.
+除非协商了 VIRTIO_NET_F_HOST_ECN 特性，驱动**不应当**向设备发送置起显式拥塞通知位、且需要分段卸载的 TCP 报文；若协商了该特性，驱动**必须**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_ECN 位。
 
-If VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO is negotiated, the driver MAY set
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit
-in `gso_type` according to the inner network header protocol type
-to request GSO packets over UDPv4 or UDPv6 tunnel segmentation,
-otherwise the driver MUST NOT set either the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit
-in `gso_type`.
+如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO，驱动**可以**按内层网络头的协议类型，在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，请求在 UDPv4 或 UDPv6 隧道上做 GSO 分段；否则驱动**不得**在 `gso_type` 中置起这两位中的任何一位。
 
-When requesting GSO segmentation over UDP tunnel, the driver MUST SET the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit if the inner network header is IPv4, i.e. the
-packet is a TCPv4 GSO one, otherwise, if the inner network header is IPv6, the driver
-MUST SET the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit.
+请求在 UDP 隧道上做 GSO 分段时，如果内层网络头是 IPv4（即报文是 TCPv4 GSO 报文），驱动**必须**置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位；否则，如果内层网络头是 IPv6，驱动**必须**置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
 
-The driver MUST NOT send to the device GSO packets over UDP tunnel
-requiring segmentation and outer UDP checksum offload, unless both the
-VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO and VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM features
-are negotiated, in which case the driver MUST set either the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-bit in the `gso_type` and the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in
-the `flags`.
+除非 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 和 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 两个特性都已协商，驱动**不得**向设备发送需要分段且需要外层 UDP 校验和卸载的 UDP 隧道 GSO 报文；若都已协商，驱动**必须**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，并在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-If VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM is not negotiated, the driver MUST not set
-the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in the `flags` and
-MUST NOT send to the device GSO packets over UDP tunnel
-requiring segmentation and outer UDP checksum offload.
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM，驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，也**不得**向设备发送需要分段且需要外层 UDP 校验和卸载的 UDP 隧道 GSO 报文。
 
-The driver MUST NOT set the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit together with VIRTIO_NET_HDR_GSO_UDP, as the
-latter is deprecated in favor of UDP_L4 and no new feature will support it.
+驱动**不得**把 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位与 VIRTIO_NET_HDR_GSO_UDP 一起置起，因为后者已被 UDP_L4 取代，将来也不会有新特性支持它。
 
-The driver MUST NOT set the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit and the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit together.
+驱动**不得**同时置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
 
-The driver MUST NOT set the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit `flags`
-without setting either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or
-the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type`.
+驱动**不得**在 `gso_type` 中既不置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位、也不置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位的情况下，在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-If the VIRTIO_NET_F_CSUM feature has been negotiated, the
-driver MAY set the VIRTIO_NET_HDR_F_NEEDS_CSUM bit in
-`flags`, if so:
+如果协商了 VIRTIO_NET_F_CSUM 特性，驱动**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位。若如此：
 
-1. the driver MUST validate the packet checksum at
-   	offset `csum_offset` from `csum_start` as well as all
-   	preceding offsets;
+1. 驱动**必须**校验报文中从 `csum_start` 起、偏移 `csum_offset` 处的校验和，
+    以及它之前的所有偏移；
 
    ::::{note}
-   If `gso_type` differs from VIRTIO_NET_HDR_GSO_NONE and the
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-   bit are not set in `gso_type`, `csum_offset`
-   points to the only transport header present in the packet, and there are no
-   additional preceding checksums validated by VIRTIO_NET_HDR_F_NEEDS_CSUM.
+   若 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，且 `gso_type` 中没有置起
+   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，
+   则 `csum_offset` 指向报文中唯一的传输层头，也不存在由
+   VIRTIO_NET_HDR_F_NEEDS_CSUM 校验的其他前置校验和。
    ::::
 
-2. the driver MUST set the packet checksum stored in the
-   	buffer to the TCP/UDP pseudo header;
+2. 驱动**必须**把缓冲区中存放的报文校验和设为 TCP/UDP 伪头；
 
-3. the driver MUST set `csum_start` and
-   	`csum_offset` such that calculating a ones'
-   	complement checksum from `csum_start` up until the end of
-   	the packet and storing the result at offset `csum_offset`
-   	from  `csum_start` will result in a fully checksummed
-   	packet;
+3. 驱动**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start`
+    	一直算到报文末尾、把结果存到从 `csum_start` 起偏移 `csum_offset`
+    	处之后，得到的是一个校验和完整的报文；
 
-If none of the VIRTIO_NET_F_HOST_TSO4, TSO6, USO or UFO options have
-been negotiated, the driver MUST set `gso_type` to
-VIRTIO_NET_HDR_GSO_NONE.
+如果 VIRTIO_NET_F_HOST_TSO4、TSO6、USO、UFO 这些选项一个都没协商，驱动**必须**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_NONE。
 
-If `gso_type` differs from VIRTIO_NET_HDR_GSO_NONE, then
-the driver MUST also set the VIRTIO_NET_HDR_F_NEEDS_CSUM bit in
-`flags` and MUST set `gso_size` to indicate the
-desired MSS.
+如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，驱动还**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，并**必须**把 `gso_size` 设为期望的 MSS。
 
-If one of the VIRTIO_NET_F_HOST_TSO4, TSO6, USO or UFO options have
-been negotiated:
+如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO、UFO 中的某一个：
 
-- If the VIRTIO_NET_F_GUEST_HDRLEN feature has been negotiated,
-  	and `gso_type` differs from VIRTIO_NET_HDR_GSO_NONE,
-  	the driver MUST set `hdr_len` to a value equal to the length
-  	of the headers, including the transport header. If `gso_type`
-  	has the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-  	VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit set, `hdr_len` includes
-  	the inner transport header.
+- 如果协商了 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是
+  	VIRTIO_NET_HDR_GSO_NONE，驱动**必须**把 `hdr_len` 设为等于头部长度
+  	（含传输层头）。若 `gso_type` 置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4
+  	位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 要包含内层
+  	传输层头。
 
-- If the VIRTIO_NET_F_GUEST_HDRLEN feature has not been negotiated,
-  	or `gso_type` is VIRTIO_NET_HDR_GSO_NONE,
-  	the driver SHOULD set `hdr_len` to a value
-  	not less than the length of the headers, including the transport
-  	header.
+- 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为
+  	VIRTIO_NET_HDR_GSO_NONE，驱动**应当**把 `hdr_len` 设为不小于头部长度
+  	（含传输层头）的值。
 
-If the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO option has been negotiated, the
-driver MAY set the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type`, if so:
+如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**可以**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。若如此：
 
-- the driver MUST set `outer_th_offset` to the outer UDP header
-    offset and `inner_nh_offset` to the inner network header offset.
-    The `csum_start` and `csum_offset` fields point respectively
-    to the inner transport header and inner transport checksum field.
+- 驱动**必须**把 `outer_th_offset` 设为外层 UDP 头偏移，把
+    `inner_nh_offset` 设为内层网络头偏移。`csum_start` 和 `csum_offset`
+    分别指向内层传输层头和内层传输层校验和字段。
 
-If the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM feature has been negotiated,
-and the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type` are set,
-the driver MAY set the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in
-`flags`, if so the driver MUST set the packet outer UDP header checksum
-to the outer UDP pseudo header checksum.
+如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；若如此，驱动**必须**把报文外层 UDP 头的校验和设为外层 UDP 伪头校验和。
 
 ::::{note}
-calculating a ones' complement checksum from `outer_th_offset`
-up until the end of the packet and storing the result at offset 6
-from `outer_th_offset` will result in a fully checksummed outer UDP packet;
+从 `outer_th_offset` 一直算到报文末尾，把结果存到从 `outer_th_offset`
+起偏移 6 处，就得到外层 UDP 报文完整的校验和；
 ::::
 
-If the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type` are set
-and the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM feature has not
-been negotiated, the
-outer UDP header MUST NOT require checksum validation. That is, the
-outer UDP checksum value MUST be 0 or the validated complete checksum
-for such header.
+如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，而 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性未协商，则外层 UDP 头**不得**要求校验和校验；也就是说外层 UDP 校验和**必须**为 0，或者为该头部经校验的完整校验和。
 
 ::::{note}
-The valid complete checksum of the outer UDP header of individual segments
-can be computed by the driver prior to segmentation only if the GSO packet
-size is a multiple of `gso_size`, because then all segments
-have the same size and thus all data included in the outer UDP
-checksum is the same for every segment. These pre-computed segment
-length and checksum fields are different from those of the GSO
-packet.
-In this scenario the outer UDP header of the GSO packet must carry the
-segmented UDP packet length.
+只有当 GSO 报文大小是 `gso_size` 的整数倍时，驱动才能在分段之前算出各段
+外层 UDP 头的有效完整校验和，因为此时所有分段都一样大，落入外层 UDP 校验和
+的数据对每段都相同。这些预先算出的分段长度和校验和字段与 GSO 报文的对应字段
+是不同的。这种情形下，GSO 报文的外层 UDP 头必须携带分段后 UDP 报文的长度。
 ::::
 
-If the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO option has not
-been negotiated, the driver MUST NOT set either the VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4
-bit or the VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 in `gso_type`.
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**不得**在 `gso_type` 中置起 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
 
-If the VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM option has not been negotiated,
-the driver MUST NOT set the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit
-in `flags`.
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 选项，驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-The driver SHOULD accept the VIRTIO_NET_F_GUEST_HDRLEN feature if it has
-been offered, and if it's able to provide the exact header length.
+如果设备提供了 VIRTIO_NET_F_GUEST_HDRLEN 特性、且驱动能给出准确的头部长度，驱动**应当**接受。
 
-The driver MUST NOT set the VIRTIO_NET_HDR_F_DATA_VALID and
-VIRTIO_NET_HDR_F_RSC_INFO bits in `flags`.
+驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 和 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-The driver MUST NOT set the VIRTIO_NET_HDR_F_DATA_VALID bit in `flags`
-together with the VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 bit or the
-VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 bit in `gso_type`.
+驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 位的同时，又在 `gso_type` 中置起 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
 
-If the device supports {ref}`IPsec Operation <sec:device-types-network-device-device-operation-ipsec-operation>`,
-the driver may set VIRTIO_NET_HDR_F_SECURITY bit in `flags`, if so:
+如果设备支持 {ref}`IPsec 操作 <sec:device-types-network-device-device-operation-ipsec-operation>`，驱动**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY 位。若如此：
 
-1. the driver MUST create IPsec Outbound resource object
-   {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`
+1. 驱动**必须**创建 IPsec 出方向资源对象
+   {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`；
 
-2. the driver MUST set `resource_id` to a valid IPsec outbound
-         resource object ID.
+2. 驱动**必须**把 `resource_id` 设为有效的 IPsec 出方向资源对象 ID。
 
 (devicenormative:device-types-network-device-device-operation-packet-transmission)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Packet Transmission
+#### 设备要求：报文发送
 
-The device MUST ignore `flag` bits that it does not recognize.
+对于不认识的 `flag` 位，设备**必须**忽略。
 
-If VIRTIO_NET_HDR_F_NEEDS_CSUM bit in `flags` is not set, the
-device MUST NOT use the `csum_start` and `csum_offset`.
+如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，设备**不得**使用 `csum_start` 和 `csum_offset`。
 
-If the VIRTIO_NET_F_OUT_NET_HEADER feature has been negotiated,
-and `outer_nh_offset` is nonzero, the device MAY use `outer_nh_offset`
-as the outer network header offset. Otherwise, device MUST NOT use
-the `outer_nh_offset`.
+如果协商了 VIRTIO_NET_F_OUT_NET_HEADER 特性，且 `outer_nh_offset` 非零，设备**可以**把 `outer_nh_offset` 当作外层网络头偏移使用；否则设备**不得**使用 `outer_nh_offset`。
 
-If one of the VIRTIO_NET_F_HOST_TSO4, TSO6, USO or UFO options have
-been negotiated:
+如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO、UFO 中的某一个：
 
-- If the VIRTIO_NET_F_GUEST_HDRLEN feature has been negotiated,
-  	and `gso_type` differs from VIRTIO_NET_HDR_GSO_NONE,
-  	the device MAY use `hdr_len` as the transport header size.
+- 如果协商了 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是
+  	VIRTIO_NET_HDR_GSO_NONE，设备**可以**把 `hdr_len` 当作传输层头长度使用。
 
   ::::{note}
-  Caution should be taken by the implementation so as to prevent
-  	a malicious driver from attacking the device by setting an incorrect hdr_len.
+  实现方要注意防范：恶意驱动可能通过设置错误的 hdr_len 攻击设备。
   ::::
 
-- If the VIRTIO_NET_F_GUEST_HDRLEN feature has not been negotiated,
-  	or `gso_type` is VIRTIO_NET_HDR_GSO_NONE,
-  	the device MAY use `hdr_len` only as a hint about the
-  	transport header size.
-  	The device MUST NOT rely on `hdr_len` to be correct.
+- 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为
+  	VIRTIO_NET_HDR_GSO_NONE，设备只能把 `hdr_len` 当作关于传输层头长度的
+  	提示，**不得**依赖 `hdr_len` 的正确性。
 
   ::::{note}
-  This is due to various bugs in implementations.
+  这是因为各种实现中存在的缺陷。
   ::::
 
-If both the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit and
-the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in in `gso_type` are set,
-the device MUST NOT accept the packet.
+如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位都被置起，设备**不得**接受该报文。
 
-If the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit and the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-bit in `gso_type` are not set, the device MUST NOT use the
-`outer_th_offset` and `inner_nh_offset`.
+如果 `gso_type` 中没有置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
 
-If either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or
-the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type` are set, and any of
-the following is true:
+如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
-- the VIRTIO_NET_HDR_F_NEEDS_CSUM is not set in `flags`
+- `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位；
 
-- the VIRTIO_NET_HDR_F_DATA_VALID is set in `flags`
+- `flags` 中置起了 VIRTIO_NET_HDR_F_DATA_VALID 位；
 
-- the `gso_type` excluding the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4
-  bit and the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit is VIRTIO_NET_HDR_GSO_NONE
+- 去掉 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，
+  `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
-the device MUST NOT accept the packet.
+设备**不得**接受该报文。
 
-If the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in `flags` is set,
-and both the bits VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 and
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 in `gso_type` are not set,
-the device MOST NOT accept the packet.
+如果 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，而 `gso_type` 中的 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 两位都没有置起，设备**不得**接受该报文。
 
-If VIRTIO_NET_HDR_F_NEEDS_CSUM is not set, the device MUST NOT
-rely on the packet checksum being correct.
+如果未置起 VIRTIO_NET_HDR_F_NEEDS_CSUM，设备**不得**依赖报文校验和的正确性。
 
-If VIRTIO_NET_HDR_F_SECURITY bit in `flags` is not set, the
-device MUST NOT use the `resource_id` and `resource_type`.
+如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_SECURITY 位，设备**不得**使用 `resource_id` 和 `resource_type`。
 
 (sec:device-types-network-device-device-operation-packet-transmission-packet-transmission-interrupt)=
-#### Packet Transmission Interrupt
+#### 报文发送中断
 
-Often a driver will suppress transmission virtqueue interrupts
-and check for used packets in the transmit path of following
-packets.
+驱动常常会屏蔽发送 virtqueue 的中断，改为在发送后续报文的过程中顺带检查已用的报文。
 
-The normal behavior in this interrupt handler is to retrieve
-used buffers from the virtqueue and free the corresponding
-headers and packets.
+这个中断处理程序的常规做法是从 virtqueue 取回已用缓冲区，释放相应的头部和报文。
 
 (sec:device-types-network-device-device-operation-setting-up-receive-buffers)=
-### Setting Up Receive Buffers
+### 设置接收缓冲区
 
-It is generally a good idea to keep the receive virtqueue as
-fully populated as possible: if it runs out, network performance
-will suffer.
+一般最好让接收 virtqueue 尽量保持填满：一旦它空了，网络性能就会下降。
 
-If the VIRTIO_NET_F_GUEST_TSO4, VIRTIO_NET_F_GUEST_TSO6,
-VIRTIO_NET_F_GUEST_UFO, VIRTIO_NET_F_GUEST_USO4 or VIRTIO_NET_F_GUEST_USO6
-features are used, the maximum incoming packet
-will be 65589 bytes long (14 bytes of Ethernet header, plus 40 bytes of
-the IPv6 header, plus 65535 bytes of maximum IPv6 payload including any
-extension header), otherwise 1514 bytes.
-When VIRTIO_NET_F_HASH_REPORT is not negotiated, the required receive buffer
-size is either 65601 or 1526 bytes accounting for 12 bytes of
-`struct virtio_net_hdr` followed by receive packet.
-When VIRTIO_NET_F_HASH_REPORT is negotiated, the required receive buffer
-size is either 65609 or 1534 bytes accounting for 20 bytes of
-`struct virtio_net_hdr` followed by receive packet.
+如果用到 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_USO4、VIRTIO_NET_F_GUEST_USO6 特性，最大的接收报文为 65589 字节（14 字节以太网头，加 40 字节 IPv6 头，加 65535 字节最大 IPv6 载荷，含各扩展头）；否则为 1514 字节。未协商 VIRTIO_NET_F_HASH_REPORT 时，所需接收缓冲区大小为 65601 或 1526 字节，即 12 字节 `struct virtio_net_hdr` 加上接收报文。协商了 VIRTIO_NET_F_HASH_REPORT 时，所需大小为 65609 或 1534 字节，即 20 字节 `struct virtio_net_hdr` 加上接收报文。
 
 (drivernormative:device-types-network-device-device-operation-setting-up-receive-buffers)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Setting Up Receive Buffers
+#### 驱动要求：设置接收缓冲区
 
-- If VIRTIO_NET_F_MRG_RXBUF is not negotiated:
+- 如果未协商 VIRTIO_NET_F_MRG_RXBUF：
 
-  - If VIRTIO_NET_F_GUEST_TSO4, VIRTIO_NET_F_GUEST_TSO6, VIRTIO_NET_F_GUEST_UFO,
-    	VIRTIO_NET_F_GUEST_USO4 or VIRTIO_NET_F_GUEST_USO6 are negotiated, the driver SHOULD populate
-          the receive queue(s) with buffers of at least 65609 bytes if
-          VIRTIO_NET_F_HASH_REPORT is negotiated, and of at least 65601 bytes if not.
+  - 如果协商了 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、
+    	VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_USO4 或 VIRTIO_NET_F_GUEST_USO6，
+         那么协商了 VIRTIO_NET_F_HASH_REPORT 时，驱动**应当**在接收队列中放入
+         至少 65609 字节的缓冲区，未协商时至少 65601 字节。
 
-  - Otherwise, the driver SHOULD populate the receive queue(s)
-          with buffers of at least 1534 bytes if VIRTIO_NET_F_HASH_REPORT
-          is negotiated, and of at least 1526 bytes if not.
+  - 否则，协商了 VIRTIO_NET_F_HASH_REPORT 时，驱动**应当**在接收队列中
+         放入至少 1534 字节的缓冲区，未协商时至少 1526 字节。
 
-- If VIRTIO_NET_F_MRG_RXBUF is negotiated, each buffer MUST be at
-  least size of `struct virtio_net_hdr`,
-  i.e. 20 bytes if VIRTIO_NET_F_HASH_REPORT is negotiated, and 12 bytes if not.
+- 如果协商了 VIRTIO_NET_F_MRG_RXBUF，每个缓冲区**必须**至少有
+  `struct virtio_net_hdr` 那么大，即协商了 VIRTIO_NET_F_HASH_REPORT 时
+  20 字节，未协商时 12 字节。
 
 ::::{note}
-Obviously each buffer can be split across multiple descriptor elements.
+显然，每个缓冲区都可以拆到多个描述符元素上。
 ::::
 
-When calculating the size of `struct virtio_net_hdr`, the driver
-MUST consider all the fields inclusive up to `padding_reserved_2`,
-i.e. 32 bytes if VIRTIO_NET_F_OUT_NET_HEADER or VIRTIO_NET_F_IPSEC is negotiated or up to `inner_nh_offset`
-i.e. 24 bytes if VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO is negotiated or up to `padding_reserved`
-i.e. 20 bytes if VIRTIO_NET_F_HASH_REPORT is negotiated, and 12 bytes if not.
+计算 `struct virtio_net_hdr` 的大小时，驱动**必须**把到 `padding_reserved_2` 为止的所有字段都算进来，即协商了 VIRTIO_NET_F_OUT_NET_HEADER 或 VIRTIO_NET_F_IPSEC 时是 32 字节；或者算到 `inner_nh_offset` 为止，即协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 时是 24 字节；或者算到 `padding_reserved` 为止，即协商了 VIRTIO_NET_F_HASH_REPORT 时是 20 字节，未协商时 12 字节。
 
-If VIRTIO_NET_F_MQ is negotiated, each of receiveq1... receiveqN
-that will be used SHOULD be populated with receive buffers.
+如果协商了 VIRTIO_NET_F_MQ，那么会用到的每条接收队列 receiveq1……receiveqN 都**应当**放入接收缓冲区。
 
 (devicenormative:device-types-network-device-device-operation-setting-up-receive-buffers)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Setting Up Receive Buffers
+#### 设备要求：设置接收缓冲区
 
-The device MUST set `num_buffers` to the number of descriptors used to
-hold the incoming packet.
+设备**必须**把 `num_buffers` 设为承载该接收报文所用的描述符数量。
 
-The device MUST use only a single descriptor if VIRTIO_NET_F_MRG_RXBUF
-was not negotiated.
+如果未协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**只用一个描述符。
 
 ::::{note}
-This means that `num_buffers` will always be 1
-if VIRTIO_NET_F_MRG_RXBUF is not negotiated.
+这意味着未协商 VIRTIO_NET_F_MRG_RXBUF 时，`num_buffers` 总是 1。
 ::::
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets)=
 (sec:device-types-network-device-device-operation-processing-of-packets)=
-### Processing of Incoming Packets
+### 接收报文的处理
 
-When a packet is copied into a buffer in the receiveq, the
-optimal path is to disable further used buffer notifications for the
-receiveq and process packets until no more are found, then re-enable
-them.
+报文被复制到接收队列的缓冲区之后，最优的处理方式是：先屏蔽该接收队列后续的已用缓冲区通知，一直处理到再也找不到报文，然后再重新开启。
 
-Processing incoming packets involves:
+处理接收报文包括：
 
-1. `num_buffers` indicates how many descriptors
-     this packet is spread over (including this one): this will
-     always be 1 if VIRTIO_NET_F_MRG_RXBUF was not negotiated.
-     This allows receipt of large packets without having to allocate large
-     buffers: a packet that does not fit in a single buffer can flow
-     over to the next buffer, and so on. In this case, there will be
-     at least `num_buffers` used buffers in the virtqueue, and the device
-     chains them together to form a single packet in a way similar to
-     how it would store it in a single buffer spread over multiple
-     descriptors.
-     The other buffers will not begin with a `struct virtio_net_hdr`.
+1. `num_buffers` 表示该报文跨了多少个描述符（含当前这个）：未协商
+     VIRTIO_NET_F_MRG_RXBUF 时总是 1。这样就不必分配大缓冲区也能接收
+     大报文：一个缓冲区放不下的报文可以溢出到下一个缓冲区，依此类推。
+     这种情况下，virtqueue 中至少有 `num_buffers` 个已用缓冲区，设备把它们
+     串起来，形成一个报文，方式类似于把报文存进一个跨多个描述符的缓冲区。
+     其余缓冲区不会以 `struct virtio_net_hdr` 开头。
 
-2. If
-     `num_buffers` is one, then the entire packet will be
-     contained within this buffer, immediately following the struct
-     virtio_net_hdr.
+2. 如果 `num_buffers` 为 1，整个报文都在这个缓冲区里，紧跟在
+     struct virtio_net_hdr 之后。
 
-3. If the VIRTIO_NET_F_GUEST_CSUM feature was negotiated, the
-     VIRTIO_NET_HDR_F_DATA_VALID bit in `flags` can be
-     set: if so, device has validated the packet checksum.
-     If the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM feature has been negotiated,
-     and the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit is set in `flags`,
-     both the outer UDP checksum and the inner transport checksum
-     have been validated, otherwise only one level of checksums (the outer one
-     in case of tunnels) has been validated.
+3. 如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，`flags` 中的
+     VIRTIO_NET_HDR_F_DATA_VALID 位可以被置起，表示设备已校验报文校验和。
+     如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性、且 `flags` 中
+     置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则外层 UDP 校验和内层
+     传输层校验都已校验过；否则只校验了一层校验和（隧道场景下是外层那一层）。
 
-4. If the VIRTIO_NET_F_OUT_NET_HEADER has been negotiated, and if the packet
-     contains a valid network header, `outer_nh_offset` MAY be set to nonzero
-     value to indicate the outer network header offset in packet.
+4. 如果协商了 VIRTIO_NET_F_OUT_NET_HEADER，且报文中含有合法的网络头，
+     `outer_nh_offset` **可以**设为非零值，指出报文中外层网络头的偏移。
 
-Additionally, VIRTIO_NET_F_GUEST_CSUM, TSO4, TSO6, UDP, UDP_TUNNEL
-and ECN features enable receive checksum, large receive offload and ECN
-support which are the input equivalents of the transmit checksum,
-transmit segmentation offloading and ECN features, as described
-in {numref}`{number} <sec:device-types-network-device-device-operation-packet-transmission>`:
+此外，VIRTIO_NET_F_GUEST_CSUM、TSO4、TSO6、UDP、UDP_TUNNEL 和 ECN 这些特性启用了接收校验和、大接收卸载和 ECN 支持，它们是发送校验和、发送分段卸载和 ECN 特性的输入侧对应项，见 {numref}`{number} <sec:device-types-network-device-device-operation-packet-transmission>`：
 
-1. If the VIRTIO_NET_F_GUEST_TSO4, TSO6, UFO, USO4 or USO6 options were
-     negotiated, then `gso_type` MAY be something other than
-     VIRTIO_NET_HDR_GSO_NONE, and `gso_size` field indicates the
-     desired MSS (see Packet Transmission point 2).
+1. 如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 这些选项，
+     `gso_type` 可以是 VIRTIO_NET_HDR_GSO_NONE 之外的值，`gso_size` 字段
+     给出期望的 MSS（见“报文发送”第 2 点）。
 
-2. If the VIRTIO_NET_F_RSC_EXT option was negotiated (this
-     implies one of VIRTIO_NET_F_GUEST_TSO4, TSO6), the
-     device processes also duplicated ACK segments, reports
-     number of coalesced TCP segments in `csum_start` field and
-     number of duplicated ACK segments in `csum_offset` field
-     and sets bit VIRTIO_NET_HDR_F_RSC_INFO in `flags`.
+2. 如果协商了 VIRTIO_NET_F_RSC_EXT 选项（这意味着协商了
+     VIRTIO_NET_F_GUEST_TSO4、TSO6 之一），设备还会处理重复 ACK 分段，
+     在 `csum_start` 字段中报告合并的 TCP 分段数，在 `csum_offset` 字段中
+     报告重复 ACK 分段数，并在 `flags` 中置起 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-3. If the VIRTIO_NET_F_GUEST_CSUM feature was negotiated, the
-     VIRTIO_NET_HDR_F_NEEDS_CSUM bit in `flags` can be
-     set: if so, the packet checksum at offset `csum_offset`
-     from `csum_start` and any preceding checksums
-     have been validated.  The checksum on the packet is incomplete and
-     if bit VIRTIO_NET_HDR_F_RSC_INFO is not set in `flags`,
-     then `csum_start` and `csum_offset` indicate how to calculate it
-     (see Packet Transmission point 1).
+3. 如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，`flags` 中的
+     VIRTIO_NET_HDR_F_NEEDS_CSUM 位可以被置起，表示报文中从 `csum_start`
+     起偏移 `csum_offset` 处的校验和以及此前的各校验和都已校验过。此时报文
+     上的校验和是不完整的；如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_RSC_INFO
+     位，则由 `csum_start` 和 `csum_offset` 说明如何计算它（见“报文发送”第 1 点）。
 
    ::::{note}
-   If `gso_type` differs from VIRTIO_NET_HDR_GSO_NONE and the
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-   bit are not set, `csum_offset`
-   points to the only transport header present in the packet, and there are no
-   additional preceding checksums validated by VIRTIO_NET_HDR_F_NEEDS_CSUM.
+   若 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，且没有置起
+   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，
+   则 `csum_offset` 指向报文中唯一的传输层头，也不存在由
+   VIRTIO_NET_HDR_F_NEEDS_CSUM 校验的其他前置校验和。
    ::::
 
-4. If the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO option was negotiated and
-     `gso_type` is not VIRTIO_NET_HDR_GSO_NONE, the
-     VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-     bit MAY be set. In such case the `outer_th_offset` and
-     `inner_nh_offset` fields indicate the corresponding
-     headers information.
+4. 如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 选项，且 `gso_type` 不是
+     VIRTIO_NET_HDR_GSO_NONE，则可以置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位
+     或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。这时 `outer_th_offset` 和
+     `inner_nh_offset` 字段分别给出相应头部信息。
 
-5. If the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM feature was
-   negotiated, and
-     the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-     are set in `gso_type`, the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in the
-     `flags` can be set: if so, the outer UDP checksum has been validated
-     and the UDP header checksum at offset 6 from from `outer_th_offset`
-     is set to the outer UDP pseudo header checksum.
+5. 如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中
+     置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，
+     那么 `flags` 中的 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位可以被置起，表示
+     外层 UDP 校验和已经校验过，并且从 `outer_th_offset` 起偏移 6 处的 UDP 头
+     校验和已设为外层 UDP 伪头校验和。
 
    ::::{note}
-   If the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-   bit are set in `gso_type`, the `csum_start` field refers to
-   the inner transport header offset (see Packet Transmission point 1).
-   If the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in `flags` is set both
-   the inner and the outer header checksums have been validated by
-   VIRTIO_NET_HDR_F_NEEDS_CSUM, otherwise only the inner transport header
-   checksum has been validated.
+   若 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
+   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 `csum_start` 指内层传输层头偏移
+   （见“报文发送”第 1 点）。若 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，
+   则内层和外层头的校验和都已由 VIRTIO_NET_HDR_F_NEEDS_CSUM 校验过；否则只校验了
+   内层传输层头的校验和。
    ::::
 
-If applicable, the device calculates per-packet hash for incoming packets as
-defined in {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>`.
+如果适用，设备按 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 所述为接收报文计算逐报文哈希。
 
-If applicable, the device reports hash information for incoming packets as
-defined in {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-reporting-for-incoming-packets>`.
+如果适用，设备按 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-reporting-for-incoming-packets>` 所述为接收报文报告哈希信息。
 
 (devicenormative:device-types-network-device-device-operation-processing-of-incoming-packets)=
 (devicenormative:device-types-network-device-device-operation-processing-of-packets)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Processing of Incoming Packets
+#### 设备要求：接收报文的处理
 
-If VIRTIO_NET_F_MRG_RXBUF has not been negotiated, the device MUST set
-`num_buffers` to 1.
+如果未协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**把 `num_buffers` 置为 1。
 
-If VIRTIO_NET_F_MRG_RXBUF has been negotiated, the device MUST set
-`num_buffers` to indicate the number of buffers
-the packet (including the header) is spread over.
+如果协商了 VIRTIO_NET_F_MRG_RXBUF，设备**必须**把 `num_buffers` 置为该报文（含头部）跨了多少个缓冲区。
 
-If a receive packet is spread over multiple buffers, the device
-MUST use all buffers but the last (i.e. the first `num_buffers` -
-1 buffers) completely up to the full length of each buffer
-supplied by the driver.
+如果一个接收报文跨多个缓冲区，除最后一个之外（即前 `num_buffers` - 1 个），设备**必须**把每个缓冲区都用满到驱动所给缓冲区的全部长度。
 
-The device MUST use all buffers used by a single receive
-packet together, such that at least `num_buffers` are
-observed by driver as used.
+设备**必须**把同一个接收报文用到的缓冲区一起使用，使驱动至少能看到 `num_buffers` 个缓冲区被标记为已用。
 
-If VIRTIO_NET_F_GUEST_CSUM is not negotiated, the device MUST set
-`flags` to zero and SHOULD supply a fully checksummed
-packet to the driver.
+如果未协商 VIRTIO_NET_F_GUEST_CSUM，设备**必须**把 `flags` 置为零，并**应当**向驱动提供校验和完整的报文。
 
-If VIRTIO_NET_F_GUEST_TSO4 is not negotiated, the device MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_TCPV4.
+如果未协商 VIRTIO_NET_F_GUEST_TSO4，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4。
 
-If VIRTIO_NET_F_GUEST_UDP is not negotiated, the device MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_UDP.
+如果未协商 VIRTIO_NET_F_GUEST_UDP，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP。
 
-If VIRTIO_NET_F_GUEST_TSO6 is not negotiated, the device MUST NOT set
-`gso_type` to VIRTIO_NET_HDR_GSO_TCPV6.
+如果未协商 VIRTIO_NET_F_GUEST_TSO6，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV6。
 
-If none of VIRTIO_NET_F_GUEST_USO4 or VIRTIO_NET_F_GUEST_USO6 have been negotiated,
-the device MUST NOT set `gso_type` to VIRTIO_NET_HDR_GSO_UDP_L4.
+如果 VIRTIO_NET_F_GUEST_USO4 和 VIRTIO_NET_F_GUEST_USO6 都没有协商，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP_L4。
 
-If VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO is not negotiated, the device MUST NOT set
-either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type`.
+如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO，设备**不得**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
 
-If VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM is not negotiated the device MUST NOT set
-the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in `flags`.
+如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM，设备**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-The device SHOULD NOT send to the driver TCP packets requiring segmentation offload
-which have the Explicit Congestion Notification bit set, unless the
-VIRTIO_NET_F_GUEST_ECN feature is negotiated, in which case the
-device MUST set the VIRTIO_NET_HDR_GSO_ECN bit in
-`gso_type`.
+除非协商了 VIRTIO_NET_F_GUEST_ECN 特性，设备**不应当**向驱动发送置起显式拥塞通知位、且需要分段卸载的 TCP 报文；若协商了该特性，设备**必须**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_ECN 位。
 
-If VIRTIO_NET_F_OUT_NET_HEADER has been negotiated, the device MAY
-set the `outer_nh_offset` to nonzero value to indicate outer network header offset,
-if packet contains a valid network header. Otherwise, the device MUST not
-use `outer_nh_offset`.
+如果协商了 VIRTIO_NET_F_OUT_NET_HEADER，且报文中含有合法的网络头，设备**可以**把 `outer_nh_offset` 设为非零值，指出外层网络头偏移；否则设备**不得**使用 `outer_nh_offset`。
 
-If the VIRTIO_NET_F_GUEST_CSUM feature has been negotiated, the
-device MAY set the VIRTIO_NET_HDR_F_NEEDS_CSUM bit in
-`flags`, if so:
+如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，设备**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位。若如此：
 
-1. the device MUST validate the packet checksum at
-   	offset `csum_offset` from `csum_start` as well as all
-   	preceding offsets;
+1. 设备**必须**校验报文中从 `csum_start` 起、偏移 `csum_offset` 处的校验和，
+   以及它之前的所有偏移；
 
-2. the device MUST set the packet checksum stored in the
-   	receive buffer to the TCP/UDP pseudo header;
+2. 设备**必须**把接收缓冲区中存放的报文校验和设为 TCP/UDP 伪头；
 
-3. the device MUST set `csum_start` and
-   	`csum_offset` such that calculating a ones'
-   	complement checksum from `csum_start` up until the
-   	end of the packet and storing the result at offset
-   	`csum_offset` from  `csum_start` will result in a
-   	fully checksummed packet;
+3. 设备**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start`
+   一直算到报文末尾、把结果存到从 `csum_start` 起偏移 `csum_offset` 处之后，
+   得到的是一个校验和完整的报文；
 
-The device MUST NOT send to the driver GSO packets encapsulated in UDP
-tunnel and requiring segmentation offload, unless the
-VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO is negotiated, in which case the device MUST set
-the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-bit in `gso_type` according to the inner network header protocol type,
-MUST set the `outer_th_offset` and `inner_nh_offset` fields
-to the corresponding header information, and the outer UDP header MUST NOT
-require checksum offload.
+除非协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO，设备**不得**向驱动发送封装在 UDP 隧道中、需要分段卸载的 GSO 报文；若协商了该特性，设备**必须**按内层网络头的协议类型在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，**必须**把 `outer_th_offset` 和 `inner_nh_offset` 字段设为相应的头部信息，且外层 UDP 头**不得**要求校验和卸载。
 
-If the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM feature has not been negotiated,
-the device MUST NOT send the driver GSO packets encapsulated in UDP
-tunnel and requiring segmentation and outer checksum offload.
+如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，设备**不得**向驱动发送封装在 UDP 隧道中、需要分段且需要外层校验和卸载的 GSO 报文。
 
-If none of the VIRTIO_NET_F_GUEST_TSO4, TSO6, UFO, USO4 or USO6 options have
-been negotiated, the device MUST set `gso_type` to
-VIRTIO_NET_HDR_GSO_NONE.
+如果 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 这些选项一个都没协商，设备**必须**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_NONE。
 
-If `gso_type` differs from VIRTIO_NET_HDR_GSO_NONE, then
-the device MUST also set the VIRTIO_NET_HDR_F_NEEDS_CSUM bit in
-`flags` MUST set `gso_size` to indicate the desired MSS.
-If VIRTIO_NET_F_RSC_EXT was negotiated, the device MUST also
-set VIRTIO_NET_HDR_F_RSC_INFO bit in `flags`,
-set `csum_start` to number of coalesced TCP segments and
-set `csum_offset` to number of received duplicated ACK segments.
+如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，设备还**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，**必须**把 `gso_size` 设为期望的 MSS。
+如果协商了 VIRTIO_NET_F_RSC_EXT，设备还**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_RSC_INFO 位，把 `csum_start` 设为合并的 TCP 分段数，把 `csum_offset` 设为收到的重复 ACK 分段数。
 
-If VIRTIO_NET_F_RSC_EXT was not negotiated, the device MUST
-not set VIRTIO_NET_HDR_F_RSC_INFO bit in `flags`.
+如果未协商 VIRTIO_NET_F_RSC_EXT，设备**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-If one of the VIRTIO_NET_F_GUEST_TSO4, TSO6, UFO, USO4 or USO6 options have
-been negotiated, the device SHOULD set `hdr_len` to a value
-not less than the length of the headers, including the transport
-header. If `gso_type` has the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit
-or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit set, the referenced transport
-header is the inner one.
+如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 中的某一个，设备**应当**把 `hdr_len` 设为不小于头部长度（含传输层头）的值。若 `gso_type` 置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，所指的传输层头是内层那个。
 
-If the VIRTIO_NET_F_GUEST_CSUM feature has been negotiated, the
-device MAY set the VIRTIO_NET_HDR_F_DATA_VALID bit in
-`flags`, if so, the device MUST validate the packet
-checksum. If the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM feature has
-been negotiated, and the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit set in
-`flags`, both the outer UDP checksum and the inner transport
-checksum have been validated.
-Otherwise level of checksum is validated: in case of multiple
-encapsulated protocols the outermost one.
+如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，设备**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 位；若如此，设备**必须**已校验报文校验和。如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性、且 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则外层 UDP 校验和内层传输层校验都已校验过；否则只校验了一层校验和：在多层封装的协议中，就是最外层那一层。
 
-If either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type` are set,
-the device MUST NOT set the VIRTIO_NET_HDR_F_DATA_VALID bit in
-`flags`.
+如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 位。
 
-If the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM feature has been negotiated
-and either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit is set or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit is set in `gso_type`, the
-device MAY set the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit in
-`flags`, if so the device MUST set the packet outer UDP checksum
-stored in the receive buffer to the outer UDP pseudo header.
+如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；若如此，设备**必须**把接收缓冲区中存放的报文外层 UDP 校验和设为外层 UDP 伪头。
 
-Otherwise, the VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM feature has been
-negotiated, either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit is set or the
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit is set in `gso_type`,
-and the bit VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM is not set in
-`flags`, the device MUST either provide a zero outer UDP header
-checksum or a fully checksummed outer UDP header.
+反之，如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性、`gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，但 `flags` 中没有置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，设备**必须**给出外层 UDP 头校验和为 0，或者给出校验和完整的外层 UDP 头。
 
-The device MUST set the VIRTIO_NET_HDR_F_SECURITY bit in the `flags`
-if the packet goes through the IPsec processing. Otherwise, this bit MUST
-be cleared. The device MUST set or clear this bit regardless of setting
-VIRTIO_NET_HDR_F_SECURITY_ERR or VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN bit.
+如果报文经过了 IPsec 处理，设备**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY 位；否则必须清掉该位。无论是否置起 VIRTIO_NET_HDR_F_SECURITY_ERR 或 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位，设备都必须设置或清除这一位。
 
-The device MUST set the VIRTIO_NET_HDR_F_SECURITY_ERR bit in the `flags`
-if any error is encountered during IPsec processing. Otherwise, this bit MUST be cleared.
-The device MUST set or clear this bit regardless of setting
-VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN bit.
+如果 IPsec 处理过程中遇到任何错误，设备**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY_ERR 位；否则必须清掉该位。无论是否置起 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位，设备都必须设置或清除这一位。
 
-The device MUST set the VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN bit in the `flags`
-if the SA associated with `resource_id` reaches the SA lifetime soft limits configured in
-the `struct virtio_crypto_ipsec_lifetime`.
-See {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`.
+如果与 `resource_id` 关联的 SA 达到了 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期软上限，设备**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位。见 {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`。
 
 (drivernormative:device-types-network-device-device-operation-processing-of-incoming-packets)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Processing of Incoming Packets
+#### 驱动要求：接收报文的处理
 
-The driver MUST ignore `flag` bits that it does not recognize.
+对于不认识的 `flag` 位，驱动**必须**忽略。
 
-If VIRTIO_NET_F_OUT_NET_HEADER has been negotiated, and if `outer_nh_offset`
-is nonzero, the driver MAY use `outer_nh_offset` as outer network header
-offset. Otherwise, the driver MUST not use the `outer_nh_offset`.
+如果协商了 VIRTIO_NET_F_OUT_NET_HEADER，且 `outer_nh_offset` 非零，驱动**可以**把 `outer_nh_offset` 当作外层网络头偏移使用；否则驱动**不得**使用 `outer_nh_offset`。
 
-If VIRTIO_NET_HDR_F_NEEDS_CSUM bit in `flags` is not set or
-if VIRTIO_NET_HDR_F_RSC_INFO bit `flags` is set, the
-driver MUST NOT use the `csum_start` and `csum_offset`.
+如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，或者 `flags` 中置起了 VIRTIO_NET_HDR_F_RSC_INFO 位，驱动**不得**使用 `csum_start` 和 `csum_offset`。
 
-If one of the VIRTIO_NET_F_GUEST_TSO4, TSO6, UFO, USO4 or USO6 options have
-been negotiated, the driver MAY use `hdr_len` only as a hint about the
-transport header size.
-The driver MUST NOT rely on `hdr_len` to be correct.
+如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 中的某一个，驱动只能把 `hdr_len` 当作关于传输层头长度的提示，**不得**依赖其正确性。
 
 ::::{note}
-This is due to various bugs in implementations.
+这是因为各种实现中存在的缺陷。
 ::::
 
-If neither VIRTIO_NET_HDR_F_NEEDS_CSUM nor
-VIRTIO_NET_HDR_F_DATA_VALID is set, the driver MUST NOT
-rely on the packet checksum being correct.
+如果 VIRTIO_NET_HDR_F_NEEDS_CSUM 和 VIRTIO_NET_HDR_F_DATA_VALID 都没有置起，驱动**不得**依赖报文校验和的正确性。
 
-If both the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit and
-the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in in `gso_type` are set,
-the driver MUST NOT accept the packet.
+如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位都被置起，驱动**不得**接受该报文。
 
-If the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6
-bit in `gso_type` are not set, the driver MUST NOT use the
-`outer_th_offset` and `inner_nh_offset`.
+如果 `gso_type` 中没有置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
 
-If either the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 bit or
-the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit in `gso_type` are set, and any of
-the following is true:
+如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
-- the VIRTIO_NET_HDR_F_NEEDS_CSUM bit is not set in `flags`
+- `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位；
 
-- the VIRTIO_NET_HDR_F_DATA_VALID bit is set in `flags`
+- `flags` 中置起了 VIRTIO_NET_HDR_F_DATA_VALID 位；
 
-- the `gso_type` excluding the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4
-  bit and the VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 bit is VIRTIO_NET_HDR_GSO_NONE
+- 去掉 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，
+  `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
-the driver MUST NOT accept the packet.
+驱动**不得**接受该报文。
 
-If the VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM bit and the VIRTIO_NET_HDR_F_NEEDS_CSUM
-bit in `flags` are set,
-and both the bits VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 and
-VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 in `gso_type` are not set,
-the driver MOST NOT accept the packet.
+如果 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位和 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，而 `gso_type` 中的 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 两位都没有置起，驱动**不得**接受该报文。
 
-When VIRTIO_NET_HDR_F_SECURITY and VIRTIO_NET_HDR_F_SECURITY_ERR bits are set in the `flags`,
-it indicates that the device experienced a processing error on the IPsec packet.
-It need not be an 'error packet'. For example, a particular SA was not offloaded or
-SA has reached the SA lifetime hard limits configured in the `struct virtio_crypto_ipsec_lifetime`.
-So vnet_hdr will have both bits set.
+`flags` 中同时置起 VIRTIO_NET_HDR_F_SECURITY 和 VIRTIO_NET_HDR_F_SECURITY_ERR 位，表示设备在处理该 IPsec 报文时遇到了错误。它未必是“错误报文”：例如某个 SA 没有被卸载，或者该 SA 已达到 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期硬上限。所以 vnet_hdr 中这两位都会置起。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets)=
-#### Hash calculation for incoming packets
+#### 接收报文的哈希计算
 
-A device attempts to calculate a per-packet hash in the following cases:
+设备在下列情况下尝试计算逐报文哈希：
 
-- The feature VIRTIO_NET_F_RSS was negotiated. The device uses the hash to determine the receive virtqueue to place incoming packets.
+- 协商了 VIRTIO_NET_F_RSS 特性。设备用该哈希决定把接收报文放进哪条接收 virtqueue。
 
-- The feature VIRTIO_NET_F_HASH_REPORT was negotiated. The device reports the hash value and the hash type with the packet.
+- 协商了 VIRTIO_NET_F_HASH_REPORT 特性。设备随报文报告哈希值和哈希类型。
 
-If the feature VIRTIO_NET_F_RSS was negotiated:
+如果协商了 VIRTIO_NET_F_RSS 特性：
 
-- The device uses `hash_types` of the virtio_net_rss_config structure as 'Enabled hash types' bitmask.
+- 设备把 virtio_net_rss_config 结构的 `hash_types` 当作“已启用哈希类型”位掩码。
 
-- If additionally the feature VIRTIO_NET_F_HASH_TUNNEL was negotiated, the device uses `enabled_tunnel_types` of the
-        virtnet_hash_tunnel structure as 'Encapsulation types enabled for inner header hash' bitmask.
+- 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备把 virtnet_hash_tunnel
+        结构的 `enabled_tunnel_types` 当作“已启用内层头哈希的封装类型”位掩码。
 
-- The device uses a key as defined in `hash_key_data` and `hash_key_length` of the virtio_net_rss_config structure (see
-  {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>`).
+- 设备使用 virtio_net_rss_config 结构 `hash_key_data` 和 `hash_key_length`
+  中定义的密钥（见
+  {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>`）。
 
-If the feature VIRTIO_NET_F_RSS was not negotiated:
+如果未协商 VIRTIO_NET_F_RSS 特性：
 
-- The device uses `hash_types` of the virtio_net_hash_config structure as 'Enabled hash types' bitmask.
+- 设备把 virtio_net_hash_config 结构的 `hash_types` 当作“已启用哈希类型”位掩码。
 
-- If additionally the feature VIRTIO_NET_F_HASH_TUNNEL was negotiated, the device uses `enabled_tunnel_types` of the
-        virtnet_hash_tunnel structure as 'Encapsulation types enabled for inner header hash' bitmask.
+- 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备把 virtnet_hash_tunnel
+        结构的 `enabled_tunnel_types` 当作“已启用内层头哈希的封装类型”位掩码。
 
-- The device uses a key as defined in `hash_key_data` and `hash_key_length` of the virtio_net_hash_config structure (see
-  {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>`).
+- 设备使用 virtio_net_hash_config 结构 `hash_key_data` 和 `hash_key_length`
+  中定义的密钥（见
+  {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>`）。
 
-Note that if the device offers VIRTIO_NET_F_HASH_REPORT, even if it supports only one pair of virtqueues, it MUST support
-at least one of commands of VIRTIO_NET_CTRL_MQ class to configure reported hash parameters:
+注意，如果设备提供 VIRTIO_NET_F_HASH_REPORT，那么即使只支持一对 virtqueue，也**必须**支持 VIRTIO_NET_CTRL_MQ 类中至少一条命令，用来配置所报告的哈希参数：
 
-- If the device offers VIRTIO_NET_F_RSS, it MUST support VIRTIO_NET_CTRL_MQ_RSS_CONFIG command per
-   {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>`.
+- 如果设备提供 VIRTIO_NET_F_RSS，**必须**按
+   {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>` 支持 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令。
 
-- Otherwise the device MUST support VIRTIO_NET_CTRL_MQ_HASH_CONFIG command per
-   {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>`.
+- 否则，设备**必须**按
+   {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>` 支持 VIRTIO_NET_CTRL_MQ_HASH_CONFIG 命令。
 
-The per-packet hash calculation can depend on the IP packet type. See
-{ref}`[IP] <intro:ip>`, {ref}`[UDP] <intro:udp>` and {ref}`[TCP] <intro:tcp>`.
+逐报文哈希的计算可能与 IP 报文类型有关。见 {ref}`[IP] <intro:ip>`、{ref}`[UDP] <intro:udp>` 和 {ref}`[TCP] <intro:tcp>`。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types)=
-##### Supported/enabled hash types
+##### 支持/启用的哈希类型
 
-Hash types applicable for IPv4 packets:
+适用于 IPv4 报文的哈希类型：
 
 ```c
 #define VIRTIO_NET_HASH_TYPE_IPv4              (1 << 0)
@@ -1638,7 +1191,7 @@ Hash types applicable for IPv4 packets:
 #define VIRTIO_NET_HASH_TYPE_UDPv4             (1 << 2)
 ```
 
-Hash types applicable for IPv6 packets without extension headers
+适用于不带扩展头的 IPv6 报文的哈希类型
 
 ```c
 #define VIRTIO_NET_HASH_TYPE_IPv6              (1 << 3)
@@ -1646,7 +1199,7 @@ Hash types applicable for IPv6 packets without extension headers
 #define VIRTIO_NET_HASH_TYPE_UDPv6             (1 << 5)
 ```
 
-Hash types applicable for IPv6 packets with extension headers
+适用于带扩展头的 IPv6 报文的哈希类型
 
 ```c
 #define VIRTIO_NET_HASH_TYPE_IP_EX             (1 << 6)
@@ -1655,122 +1208,109 @@ Hash types applicable for IPv6 packets with extension headers
 ```
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv4-packets)=
-##### IPv4 packets
+##### IPv4 报文
 
-The device calculates the hash on IPv4 packets according to 'Enabled hash types' bitmask as follows:
+设备按“已启用哈希类型”位掩码，对 IPv4 报文这样计算哈希：
 
-- If VIRTIO_NET_HASH_TYPE_TCPv4 is set and the packet has
-  a TCP header, the hash is calculated over the following fields:
+- 若置起了 VIRTIO_NET_HASH_TYPE_TCPv4，且报文有 TCP 头，哈希对下列字段计算：
 
-  - Source IP address
+  - 源 IP 地址
 
-  - Destination IP address
+  - 目的 IP 地址
 
-  - Source TCP port
+  - 源 TCP 端口
 
-  - Destination TCP port
+  - 目的 TCP 端口
 
-- Else if VIRTIO_NET_HASH_TYPE_UDPv4 is set and the
-  packet has a UDP header, the hash is calculated over the following fields:
+- 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDPv4，且报文有 UDP 头，哈希对下列字段计算：
 
-  - Source IP address
+  - 源 IP 地址
 
-  - Destination IP address
+  - 目的 IP 地址
 
-  - Source UDP port
+  - 源 UDP 端口
 
-  - Destination UDP port
+  - 目的 UDP 端口
 
-- Else if VIRTIO_NET_HASH_TYPE_IPv4 is set, the hash is
-  calculated over the following fields:
+- 否则，若置起了 VIRTIO_NET_HASH_TYPE_IPv4，哈希对下列字段计算：
 
-  - Source IP address
+  - 源 IP 地址
 
-  - Destination IP address
+  - 目的 IP 地址
 
-- Else the device does not calculate the hash
+- 否则，设备不计算哈希。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-without-extension-header)=
-##### IPv6 packets without extension header
+##### 不带扩展头的 IPv6 报文
 
-The device calculates the hash on IPv6 packets without extension
-headers according to 'Enabled hash types' bitmask as follows:
+设备按“已启用哈希类型”位掩码，对不带扩展头的 IPv6 报文这样计算哈希：
 
-- If VIRTIO_NET_HASH_TYPE_TCPv6 is set and the packet has
-  a TCPv6 header, the hash is calculated over the following fields:
+- 若置起了 VIRTIO_NET_HASH_TYPE_TCPv6，且报文有 TCPv6 头，哈希对下列字段计算：
 
-  - Source IPv6 address
+  - 源 IPv6 地址
 
-  - Destination IPv6 address
+  - 目的 IPv6 地址
 
-  - Source TCP port
+  - 源 TCP 端口
 
-  - Destination TCP port
+  - 目的 TCP 端口
 
-- Else if VIRTIO_NET_HASH_TYPE_UDPv6 is set and the
-  packet has a UDPv6 header, the hash is calculated over the following fields:
+- 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDPv6，且报文有 UDPv6 头，哈希对下列字段计算：
 
-  - Source IPv6 address
+  - 源 IPv6 地址
 
-  - Destination IPv6 address
+  - 目的 IPv6 地址
 
-  - Source UDP port
+  - 源 UDP 端口
 
-  - Destination UDP port
+  - 目的 UDP 端口
 
-- Else if VIRTIO_NET_HASH_TYPE_IPv6 is set, the hash is
-  calculated over the following fields:
+- 否则，若置起了 VIRTIO_NET_HASH_TYPE_IPv6，哈希对下列字段计算：
 
-  - Source IPv6 address
+  - 源 IPv6 地址
 
-  - Destination IPv6 address
+  - 目的 IPv6 地址
 
-- Else the device does not calculate the hash
+- 否则，设备不计算哈希。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-with-extension-header)=
-##### IPv6 packets with extension header
+##### 带扩展头的 IPv6 报文
 
-The device calculates the hash on IPv6 packets with extension
-headers according to 'Enabled hash types' bitmask as follows:
+设备按“已启用哈希类型”位掩码，对带扩展头的 IPv6 报文这样计算哈希：
 
-- If VIRTIO_NET_HASH_TYPE_TCP_EX is set and the packet
-  has a TCPv6 header, the hash is calculated over the following fields:
+- 若置起了 VIRTIO_NET_HASH_TYPE_TCP_EX，且报文有 TCPv6 头，哈希对下列字段计算：
 
-  - Home address from the home address option in the IPv6 destination options header. If the extension header is not present, use the Source IPv6 address.
+  - IPv6 目的选项头中家乡地址选项给出家乡地址；若没有该扩展头，则用源 IPv6 地址。
 
-  - IPv6 address that is contained in the Routing-Header-Type-2 from the associated extension header. If the extension header is not present, use the Destination IPv6 address.
+  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若没有该扩展头，则用目的 IPv6 地址。
 
-  - Source TCP port
+  - 源 TCP 端口
 
-  - Destination TCP port
+  - 目的 TCP 端口
 
-- Else if VIRTIO_NET_HASH_TYPE_UDP_EX is set and the
-  packet has a UDPv6 header, the hash is calculated over the following fields:
+- 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDP_EX，且报文有 UDPv6 头，哈希对下列字段计算：
 
-  - Home address from the home address option in the IPv6 destination options header. If the extension header is not present, use the Source IPv6 address.
+  - IPv6 目的选项头中家乡地址选项给出家乡地址；若没有该扩展头，则用源 IPv6 地址。
 
-  - IPv6 address that is contained in the Routing-Header-Type-2 from the associated extension header. If the extension header is not present, use the Destination IPv6 address.
+  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若没有该扩展头，则用目的 IPv6 地址。
 
-  - Source UDP port
+  - 源 UDP 端口
 
-  - Destination UDP port
+  - 目的 UDP 端口
 
-- Else if VIRTIO_NET_HASH_TYPE_IP_EX is set, the hash is
-  calculated over the following fields:
+- 否则，若置起了 VIRTIO_NET_HASH_TYPE_IP_EX，哈希对下列字段计算：
 
-  - Home address from the home address option in the IPv6 destination options header. If the extension header is not present, use the Source IPv6 address.
+  - IPv6 目的选项头中家乡地址选项给出家乡地址；若没有该扩展头，则用源 IPv6 地址。
 
-  - IPv6 address that is contained in the Routing-Header-Type-2 from the associated extension header. If the extension header is not present, use the Destination IPv6 address.
+  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若没有该扩展头，则用目的 IPv6 地址。
 
-- Else skip IPv6 extension headers and calculate the hash as
-  defined for an IPv6 packet without extension headers
-  (see {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-without-extension-header>`).
+- 否则，跳过 IPv6 扩展头，按不带扩展头的 IPv6 报文那样计算哈希
+  （见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-without-extension-header>`）。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-inner-header-hash)=
-#### Inner Header Hash
+#### 内层头哈希
 
-If VIRTIO_NET_F_HASH_TUNNEL has been negotiated, the driver can send the command
-VIRTIO_NET_CTRL_HASH_TUNNEL_SET to configure the calculation of the inner header hash.
+如果协商了 VIRTIO_NET_F_HASH_TUNNEL，驱动可以发送 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令来配置内层头哈希的计算。
 
 ```c
 struct virtnet_hash_tunnel {
@@ -1781,36 +1321,27 @@ struct virtnet_hash_tunnel {
  #define VIRTIO_NET_CTRL_HASH_TUNNEL_SET 0
 ```
 
-Field `enabled_tunnel_types` contains the bitmask of encapsulation types enabled for inner header hash.
-See {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`.
+`enabled_tunnel_types` 字段包含已启用内层头哈希的封装类型的位掩码。见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`。
 
-The class VIRTIO_NET_CTRL_HASH_TUNNEL has one command:
-VIRTIO_NET_CTRL_HASH_TUNNEL_SET sets `enabled_tunnel_types` for the device using the
-virtnet_hash_tunnel structure, which is read-only for the device.
+VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_SET 用 virtnet_hash_tunnel 结构（对设备只读）为设备设置 `enabled_tunnel_types`。
 
-Inner header hash is disabled by VIRTIO_NET_CTRL_HASH_TUNNEL_SET with `enabled_tunnel_types` set to 0.
+`enabled_tunnel_types` 设为 0 的 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 会禁用内层头哈希。
 
-Initially (before the driver sends any VIRTIO_NET_CTRL_HASH_TUNNEL_SET command) all
-encapsulation types are disabled for inner header hash.
+初始时（驱动发出任何 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令之前），所有封装类型的内层头哈希都是禁用的。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulated-packet)=
-##### Encapsulated packet
+##### 封装报文
 
-Multiple tunneling protocols allow encapsulating an inner, payload packet in an outer, encapsulated packet.
-The encapsulated packet thus contains an outer header and an inner header, and the device calculates the
-hash over either the inner header or the outer header.
+多种隧道协议都允许把内层载荷报文封装进外层封装报文。这样封装报文就同时含有外层头和内层头，设备对其中任意一个计算哈希。
 
-If VIRTIO_NET_F_HASH_TUNNEL is negotiated and a received encapsulated packet's outer header matches one of the
-encapsulation types enabled in `enabled_tunnel_types`, then the device uses the inner header for hash
-calculations (only a single level of encapsulation is currently supported).
+如果协商了 VIRTIO_NET_F_HASH_TUNNEL，而收到的封装报文外层头匹配 `enabled_tunnel_types` 中启用的某个封装类型，设备就用内层头计算哈希（目前只支持一层封装）。
 
-If VIRTIO_NET_F_HASH_TUNNEL is negotiated and a received packet's (outer) header does not match any encapsulation
-types enabled in `enabled_tunnel_types`, then the device uses the outer header for hash calculations.
+如果协商了 VIRTIO_NET_F_HASH_TUNNEL，而收到的报文（外层）头不匹配 `enabled_tunnel_types` 中启用的任何封装类型，设备就用外层头计算哈希。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash)=
-##### Encapsulation types supported/enabled for inner header hash
+##### 内层头哈希支持/启用的封装类型
 
-Encapsulation types applicable for inner header hash:
+适用于内层头哈希的封装类型：
 
 ```c
 #define VIRTIO_NET_HASH_TUNNEL_TYPE_GRE_2784    (1 << 0) /* [RFC2784] */
@@ -1824,61 +1355,50 @@ Encapsulation types applicable for inner header hash:
 #define VIRTIO_NET_HASH_TUNNEL_TYPE_NVGRE       (1 << 8) /* [NVGRE] */
 ```
 
-##### Advice
+##### 建议
 
-Example uses of the inner header hash:
+内层头哈希的用法示例：
 
-- Legacy tunneling protocols, lacking the outer header entropy, can use RSS with the inner header hash to
-        distribute flows with identical outer but different inner headers across various queues, improving performance.
+- 外层头没有熵的老式隧道协议，可以用带内层头哈希的 RSS，把外层相同、内层不同的
+        流分散到各条队列上，从而提升性能。
 
-- Identify an inner flow distributed across multiple outer tunnels.
+- 用来识别同一条内层流分散在多条外层隧道上的情况。
 
-As using the inner header hash completely discards the outer header entropy, care must be taken
-if the inner header is controlled by an adversary, as the adversary can then intentionally create
-configurations with insufficient entropy.
+由于使用内层头哈希会完全丢弃外层头的熵，如果内层头受攻击者控制，就要格外小心：攻击者可以故意构造出熵不足的配置。
 
-Besides disabling the inner header hash, mitigations would depend on how the hash is used. When the hash
-use is limited to the RSS queue selection, the inner header hash may have quality of service (QoS) limitations.
+除了禁用内层头哈希之外，缓解措施还取决于哈希的用途。当哈希只用于 RSS 队列选择时，内层头哈希可能带来服务质量（QoS）方面的限制。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-inner-header-hash)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Inner Header Hash
+##### 设备要求：内层头哈希
 
-If the (outer) header of the received packet does not match any encapsulation types enabled
-in `enabled_tunnel_types`, the device MUST calculate the hash on the outer header.
+如果收到的报文（外层）头不匹配 `enabled_tunnel_types` 中启用的任何封装类型，设备**必须**对外层头计算哈希。
 
-If the device receives any bits in `enabled_tunnel_types` which are not set in `supported_tunnel_types`,
-it SHOULD respond to the VIRTIO_NET_CTRL_HASH_TUNNEL_SET command with VIRTIO_NET_ERR.
+如果设备在 `enabled_tunnel_types` 中收到任何未在 `supported_tunnel_types` 中置起的位，**应当**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令。
 
-If the driver sets `enabled_tunnel_types` to 0 through VIRTIO_NET_CTRL_HASH_TUNNEL_SET or upon the device reset,
-the device MUST disable the inner header hash for all encapsulation types.
+如果驱动通过 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 把 `enabled_tunnel_types` 设为 0，或者设备复位，设备**必须**对所有封装类型禁用内层头哈希。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-inner-header-hash)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Inner Header Hash
+##### 驱动要求：内层头哈希
 
-The driver MUST have negotiated the VIRTIO_NET_F_HASH_TUNNEL feature when issuing the VIRTIO_NET_CTRL_HASH_TUNNEL_SET command.
+驱动在发出 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令时，**必须**已协商 VIRTIO_NET_F_HASH_TUNNEL 特性。
 
-The driver MUST NOT set any bits in `enabled_tunnel_types` which are not set in `supported_tunnel_types`.
+驱动**不得**在 `enabled_tunnel_types` 中置起任何未在 `supported_tunnel_types` 中置起的位。
 
-The driver MUST ignore bits in `supported_tunnel_types` which are not documented in this specification.
+对于 `supported_tunnel_types` 中本规范未说明的位，驱动**必须**忽略。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-reporting-for-incoming-packets)=
-#### Hash reporting for incoming packets
+#### 接收报文的哈希上报
 
-If VIRTIO_NET_F_HASH_REPORT was negotiated and
- the device has calculated the hash for the packet, the device fills `hash_report` with the report type of calculated hash
-and `hash_value` with the value of calculated hash.
+如果协商了 VIRTIO_NET_F_HASH_REPORT，且设备已为该报文算出哈希，设备就把 `hash_report` 填为所算哈希的上报类型，把 `hash_value` 填为所算哈希值。
 
-If VIRTIO_NET_F_HASH_REPORT was negotiated but due to any reason the
-hash was not calculated, the device sets `hash_report` to VIRTIO_NET_HASH_REPORT_NONE.
+如果协商了 VIRTIO_NET_F_HASH_REPORT，但因某种原因没有计算哈希，设备就把 `hash_report` 置为 VIRTIO_NET_HASH_REPORT_NONE。
 
-Possible values that the device can report in `hash_report` are defined below.
-They correspond to supported hash types defined in
-{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`
-as follows:
+设备可以在 `hash_report` 中报告的可能取值如下。它们与
+{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>` 中定义的受支持哈希类型按如下关系对应：
 
 VIRTIO_NET_HASH_TYPE_XXX = 1 << (VIRTIO_NET_HASH_REPORT_XXX - 1)
 
@@ -1896,14 +1416,11 @@ VIRTIO_NET_HASH_TYPE_XXX = 1 << (VIRTIO_NET_HASH_REPORT_XXX - 1)
 ```
 
 (sec:device-types-network-device-device-operation-control-virtqueue)=
-### Control Virtqueue
+### 控制 virtqueue
 
-The driver uses the control virtqueue (if VIRTIO_NET_F_CTRL_VQ is
-negotiated) to send commands to manipulate various features of
-the device which would not easily map into the configuration
-space.
+驱动用控制 virtqueue（如果协商了 VIRTIO_NET_F_CTRL_VQ）向设备发送命令，操作设备中那些不容易放进配置空间的各种特性。
 
-All commands are of the following form:
+所有命令的形式如下：
 
 ```c
 struct virtio_net_ctrl {
@@ -1919,25 +1436,18 @@ struct virtio_net_ctrl {
 #define VIRTIO_NET_ERR    1
 ```
 
-The `class`, `command` and command-specific-data are set by the
-driver, and the device sets the `ack` byte and optionally
-`command-specific-result`. There is little the driver can
-do except issue a diagnostic if `ack` is not VIRTIO_NET_OK.
+`class`、`command` 和 command-specific-data 由驱动设置，`ack` 字节和可选的 `command-specific-result` 由设备设置。如果 `ack` 不是 VIRTIO_NET_OK，驱动除了发一条诊断信息之外几乎做不了什么。
 
-The command VIRTIO_NET_CTRL_STATS_QUERY and VIRTIO_NET_CTRL_STATS_GET contain
-`command-specific-result`.
+VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-specific-result`。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-packet-receive-filtering)=
 (sec:device-types-network-device-device-operation-control-virtqueue-setting-promiscuous-mode)=
-#### Packet Receive Filtering
+#### 报文接收过滤
 
-If the VIRTIO_NET_F_CTRL_RX and VIRTIO_NET_F_CTRL_RX_EXTRA
-features are negotiated, the driver can send control commands for
-promiscuous mode, multicast, unicast and broadcast receiving.
+如果协商了 VIRTIO_NET_F_CTRL_RX 和 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，驱动可以发送控制命令，设置混杂模式、组播、单播和广播接收。
 
 ::::{note}
-In general, these commands are best-effort: unwanted
-packets could still arrive.
+一般说来这些命令都是尽力而为：不想要的报文仍可能到来。
 ::::
 
 ```c
@@ -1953,76 +1463,51 @@ packets could still arrive.
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-packet-receive-filtering)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Packet Receive Filtering
+##### 设备要求：报文接收过滤
 
-If the VIRTIO_NET_F_CTRL_RX feature has been negotiated,
-the device MUST support the following VIRTIO_NET_CTRL_RX class
-commands:
+如果协商了 VIRTIO_NET_F_CTRL_RX 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
-- VIRTIO_NET_CTRL_RX_PROMISC turns promiscuous mode on and
-  off. The command-specific-data is one byte containing 0 (off) or
-  1 (on). If promiscuous mode is on, the device SHOULD receive all
-  incoming packets.
-  This SHOULD take effect even if one of the other modes set by
-  a VIRTIO_NET_CTRL_RX class command is on.
+- VIRTIO_NET_CTRL_RX_PROMISC 打开和关闭混杂模式。command-specific-data
+  为一个字节，0 表示关，1 表示开。混杂模式打开时，设备**应当**接收所有
+  接收报文。即使 VIRTIO_NET_CTRL_RX 类的其他命令设置了某种模式，这条也
+  **应当**生效。
 
-- VIRTIO_NET_CTRL_RX_ALLMULTI turns all-multicast receive on and
-  off. The command-specific-data is one byte containing 0 (off) or
-  1 (on). When all-multicast receive is on the device SHOULD allow
-  all incoming multicast packets.
+- VIRTIO_NET_CTRL_RX_ALLMULTI 打开和关闭全组播接收。command-specific-data
+  为一个字节，0 表示关，1 表示开。全组播接收打开时，设备**应当**允许所有
+  接收组播报文通过。
 
-If the VIRTIO_NET_F_CTRL_RX_EXTRA feature has been negotiated,
-the device MUST support the following VIRTIO_NET_CTRL_RX class
-commands:
+如果协商了 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
-- VIRTIO_NET_CTRL_RX_ALLUNI turns all-unicast receive on and
-  off. The command-specific-data is one byte containing 0 (off) or
-  1 (on). When all-unicast receive is on the device SHOULD allow
-  all incoming unicast packets.
+- VIRTIO_NET_CTRL_RX_ALLUNI 打开和关闭全单播接收。command-specific-data
+  为一个字节，0 表示关，1 表示开。全单播接收打开时，设备**应当**允许所有
+  接收单播报文通过。
 
-- VIRTIO_NET_CTRL_RX_NOMULTI suppresses multicast receive.
-  The command-specific-data is one byte containing 0 (multicast
-  receive allowed) or 1 (multicast receive suppressed).
-  When multicast receive is suppressed, the device SHOULD NOT
-  send multicast packets to the driver.
-  This SHOULD take effect even if VIRTIO_NET_CTRL_RX_ALLMULTI is on.
-  This filter SHOULD NOT apply to broadcast packets.
+- VIRTIO_NET_CTRL_RX_NOMULTI 抑制组播接收。command-specific-data 为一个
+  字节，0 表示允许组播接收，1 表示抑制。组播接收被抑制时，设备**不应当**
+  把组播报文发给驱动。即使置起了 VIRTIO_NET_CTRL_RX_ALLMULTI，这条也
+  **应当**生效。该过滤**不应当**作用于广播报文。
 
-- VIRTIO_NET_CTRL_RX_NOUNI suppresses unicast receive.
-  The command-specific-data is one byte containing 0 (unicast
-  receive allowed) or 1 (unicast receive suppressed).
-  When unicast receive is suppressed, the device SHOULD NOT
-  send unicast packets to the driver.
-  This SHOULD take effect even if VIRTIO_NET_CTRL_RX_ALLUNI is on.
+- VIRTIO_NET_CTRL_RX_NOUNI 抑制单播接收。command-specific-data 为一个字节，
+  0 表示允许单播接收，1 表示抑制。单播接收被抑制时，设备**不应当**把单播
+  报文发给驱动。即使置起了 VIRTIO_NET_CTRL_RX_ALLUNI，这条也**应当**生效。
 
-- VIRTIO_NET_CTRL_RX_NOBCAST suppresses broadcast receive.
-  The command-specific-data is one byte containing 0 (broadcast
-  receive allowed) or 1 (broadcast receive suppressed).
-  When broadcast receive is suppressed, the device SHOULD NOT
-  send broadcast packets to the driver.
-  This SHOULD take effect even if VIRTIO_NET_CTRL_RX_ALLMULTI is on.
+- VIRTIO_NET_CTRL_RX_NOBCAST 抑制广播接收。command-specific-data 为一个字节，
+  0 表示允许广播接收，1 表示抑制。广播接收被抑制时，设备**不应当**把广播
+  报文发给驱动。即使置起了 VIRTIO_NET_CTRL_RX_ALLMULTI，这条也**应当**生效。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-packet-receive-filtering)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Packet Receive Filtering
+##### 驱动要求：报文接收过滤
 
-If the VIRTIO_NET_F_CTRL_RX feature has not been negotiated,
-the driver MUST NOT issue commands VIRTIO_NET_CTRL_RX_PROMISC or
-VIRTIO_NET_CTRL_RX_ALLMULTI.
+如果未协商 VIRTIO_NET_F_CTRL_RX 特性，驱动**不得**发出 VIRTIO_NET_CTRL_RX_PROMISC 或 VIRTIO_NET_CTRL_RX_ALLMULTI 命令。
 
-If the VIRTIO_NET_F_CTRL_RX_EXTRA feature has not been negotiated,
-the driver MUST NOT issue commands
- VIRTIO_NET_CTRL_RX_ALLUNI,
- VIRTIO_NET_CTRL_RX_NOMULTI,
- VIRTIO_NET_CTRL_RX_NOUNI or
- VIRTIO_NET_CTRL_RX_NOBCAST.
+如果未协商 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，驱动**不得**发出 VIRTIO_NET_CTRL_RX_ALLUNI、VIRTIO_NET_CTRL_RX_NOMULTI、VIRTIO_NET_CTRL_RX_NOUNI 或 VIRTIO_NET_CTRL_RX_NOBCAST 命令。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering)=
-#### Setting MAC Address Filtering
+#### 设置 MAC 地址过滤
 
-If the VIRTIO_NET_F_CTRL_RX feature is negotiated, the driver can
-send control commands for MAC address filtering.
+如果协商了 VIRTIO_NET_F_CTRL_RX 特性，驱动可以发送用于 MAC 地址过滤的控制命令。
 
 ```c
 struct virtio_net_ctrl_mac {
@@ -2035,85 +1520,52 @@ struct virtio_net_ctrl_mac {
  #define VIRTIO_NET_CTRL_MAC_ADDR_SET         1
 ```
 
-The device can filter incoming packets by any number of destination
-MAC addresses[^fn3]. This table is set using the class
-VIRTIO_NET_CTRL_MAC and the command VIRTIO_NET_CTRL_MAC_TABLE_SET. The
-command-specific-data is two variable length tables of 6-byte MAC
-addresses (as described in struct virtio_net_ctrl_mac). The first table contains unicast addresses, and the second
-contains multicast addresses.
+设备可以按任意多个目的 MAC 地址过滤接收报文[^fn3]。这张表用 VIRTIO_NET_CTRL_MAC 类的 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令设置。command-specific-data 是两张变长的 6 字节 MAC 地址表（格式如 struct virtio_net_ctrl_mac 所述）：第一张是单播地址，第二张是组播地址。
 
-The VIRTIO_NET_CTRL_MAC_ADDR_SET command is used to set the
-default MAC address which rx filtering
-accepts (and if VIRTIO_NET_F_MAC has been negotiated,
-this will be reflected in `mac` in config space).
+VIRTIO_NET_CTRL_MAC_ADDR_SET 命令用于设置接收过滤所接受的默认 MAC 地址（如果协商了 VIRTIO_NET_F_MAC，该值会反映到配置空间的 `mac` 中）。
 
-The command-specific-data for VIRTIO_NET_CTRL_MAC_ADDR_SET is
-the 6-byte MAC address.
+VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Setting MAC Address Filtering
+##### 设备要求：设置 MAC 地址过滤
 
-The device MUST have an empty MAC filtering table on reset.
+复位时设备**必须**有一张空的 MAC 过滤表。
 
-The device MUST update the MAC filtering table before it consumes
-the VIRTIO_NET_CTRL_MAC_TABLE_SET command.
+设备**必须**在处理 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之前更新 MAC 过滤表。
 
-The device MUST update `mac` in config space before it consumes
-the VIRTIO_NET_CTRL_MAC_ADDR_SET command, if VIRTIO_NET_F_MAC has
-been negotiated.
+如果协商了 VIRTIO_NET_F_MAC，设备**必须**在处理 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令之前更新配置空间中的 `mac`。
 
-The device SHOULD drop incoming packets which have a destination MAC which
-matches neither the `mac` (or that set with VIRTIO_NET_CTRL_MAC_ADDR_SET)
-nor the MAC filtering table.
+设备**应当**丢弃目的 MAC 既不匹配 `mac`（或 VIRTIO_NET_CTRL_MAC_ADDR_SET 所设的值）、也不在 MAC 过滤表中的接收报文。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Setting MAC Address Filtering
+##### 驱动要求：设置 MAC 地址过滤
 
-If VIRTIO_NET_F_CTRL_RX has not been negotiated,
-the driver MUST NOT issue VIRTIO_NET_CTRL_MAC class commands.
+如果未协商 VIRTIO_NET_F_CTRL_RX，驱动**不得**发出 VIRTIO_NET_CTRL_MAC 类命令。
 
-If VIRTIO_NET_F_CTRL_RX has been negotiated,
-the driver SHOULD issue VIRTIO_NET_CTRL_MAC_ADDR_SET
-to set the default mac if it is different from `mac`.
+如果协商了 VIRTIO_NET_F_CTRL_RX，驱动**应当**在默认 MAC 与 `mac` 不同时发出 VIRTIO_NET_CTRL_MAC_ADDR_SET 来设置它。
 
-The driver MUST follow the VIRTIO_NET_CTRL_MAC_TABLE_SET command
-by a le32 number, followed by that number of non-multicast
-MAC addresses, followed by another le32 number, followed by
-that number of multicast addresses.  Either number MAY be 0.
+VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之后，驱动**必须**跟一个 le32 数量，再跟该数量个非组播 MAC 地址，再跟另一个 le32 数量，再跟该数量个组播地址。两个数量都**可以**为 0。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering-legacy-interface-setting-mac-address-filtering)=
-##### Legacy Interface: Setting MAC Address Filtering
+##### 传统接口：设置 MAC 地址过滤
 
-When using the legacy interface, transitional devices and drivers
-MUST format `entries` in struct virtio_net_ctrl_mac
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_net_ctrl_mac 中的 `entries`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-Legacy drivers that didn't negotiate VIRTIO_NET_F_CTRL_MAC_ADDR
-changed `mac` in config space when NIC is accepting
-incoming packets. These drivers always wrote the mac value from
-first to last byte, therefore after detecting such drivers,
-a transitional device MAY defer MAC update, or MAY defer
-processing incoming packets until driver writes the last byte
-of `mac` in the config space.
+没有协商 VIRTIO_NET_F_CTRL_MAC_ADDR 的传统驱动，会在网卡接收报文时修改配置空间中的 `mac`。这些驱动总是从第一个字节到最后一个字节依次写入 mac 值，因此过渡设备检测到这类驱动后，**可以**推迟 MAC 更新，或者推迟处理接收报文，直到驱动写完配置空间中 `mac` 的最后一个字节。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-vlan-filtering)=
-#### VLAN Filtering
+#### VLAN 过滤
 
-If the driver negotiates the VIRTIO_NET_F_CTRL_VLAN feature, it
-can control a VLAN filter table in the device. The VLAN filter
-table applies only to VLAN tagged packets.
+如果驱动协商了 VIRTIO_NET_F_CTRL_VLAN 特性，它可以控制设备中的 VLAN 过滤表。VLAN 过滤表只作用于带 VLAN 标记的报文。
 
-When VIRTIO_NET_F_CTRL_VLAN is negotiated, the device starts with
-an empty VLAN filter table.
+协商 VIRTIO_NET_F_CTRL_VLAN 时，设备从一张空的 VLAN 过滤表开始。
 
 ::::{note}
-Similar to the MAC address based filtering, the VLAN filtering
-is also best-effort: unwanted packets could still arrive.
+与基于 MAC 地址的过滤类似，VLAN 过滤也是尽力而为：不想要的报文仍可能到来。
 ::::
 
 ```c
@@ -2122,103 +1574,75 @@ is also best-effort: unwanted packets could still arrive.
  #define VIRTIO_NET_CTRL_VLAN_DEL             1
 ```
 
-Both the VIRTIO_NET_CTRL_VLAN_ADD and VIRTIO_NET_CTRL_VLAN_DEL
-command take a little-endian 16-bit VLAN id as the command-specific-data.
+VIRTIO_NET_CTRL_VLAN_ADD 和 VIRTIO_NET_CTRL_VLAN_DEL 两条命令的 command-specific-data 都是一个小端 16 位 VLAN ID。
 
-VIRTIO_NET_CTRL_VLAN_ADD command adds the specified VLAN to the
-VLAN filter table.
+VIRTIO_NET_CTRL_VLAN_ADD 命令把指定 VLAN 加入 VLAN 过滤表。
 
-VIRTIO_NET_CTRL_VLAN_DEL command removes the specified VLAN from
-the VLAN filter table.
+VIRTIO_NET_CTRL_VLAN_DEL 命令把指定 VLAN 从 VLAN 过滤表中删除。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-vlan-filtering)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: VLAN Filtering
+##### 设备要求：VLAN 过滤
 
-When VIRTIO_NET_F_CTRL_VLAN is not negotiated, the device MUST
-accept all VLAN tagged packets.
+未协商 VIRTIO_NET_F_CTRL_VLAN 时，设备**必须**接受所有带 VLAN 标记的报文。
 
-When VIRTIO_NET_F_CTRL_VLAN is negotiated, the device MUST
-accept all VLAN tagged packets whose VLAN tag is present in
-the VLAN filter table and SHOULD drop all VLAN tagged packets
-whose VLAN tag is absent in the VLAN filter table.
+协商了 VIRTIO_NET_F_CTRL_VLAN 时，对于 VLAN 标记出现在 VLAN 过滤表中的报文，设备**必须**接受；对于 VLAN 标记不在过滤表中的报文，设备**应当**丢弃。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-vlan-filtering-legacy-interface-vlan-filtering)=
-##### Legacy Interface: VLAN Filtering
+##### 传统接口：VLAN 过滤
 
-When using the legacy interface, transitional devices and drivers
-MUST format the VLAN id
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 VLAN ID，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-gratuitous-packet-sending)=
-#### Gratuitous Packet Sending
+#### 免费（gratuitous）报文发送
 
-If the driver negotiates the VIRTIO_NET_F_GUEST_ANNOUNCE (depends
-on VIRTIO_NET_F_CTRL_VQ), the device can ask the driver to send gratuitous
-packets; this is usually done after the guest has been physically
-migrated, and needs to announce its presence on the new network
-links. (As hypervisor does not have the knowledge of guest
-network configuration (eg. tagged vlan) it is simplest to prod
-the guest in this way).
+如果驱动协商了 VIRTIO_NET_F_GUEST_ANNOUNCE（依赖 VIRTIO_NET_F_CTRL_VQ），设备可以要求驱动发送免费报文；这一般用在客户机被物理迁移、需要在新的网络链路上声明自己存在的时候。（hypervisor 并不了解客户机的网络配置，例如带标记的 VLAN，所以用这种方式提示客户机是最简单的。）
 
 ```c
 #define VIRTIO_NET_CTRL_ANNOUNCE       3
  #define VIRTIO_NET_CTRL_ANNOUNCE_ACK             0
 ```
 
-The driver checks VIRTIO_NET_S_ANNOUNCE bit in the device configuration `status` field
-when it notices the changes of device configuration. The
-command VIRTIO_NET_CTRL_ANNOUNCE_ACK is used to indicate that
-driver has received the notification and device clears the
-VIRTIO_NET_S_ANNOUNCE bit in `status`.
+驱动注意到设备配置发生变化时，会检查设备配置 `status` 字段中的 VIRTIO_NET_S_ANNOUNCE 位。VIRTIO_NET_CTRL_ANNOUNCE_ACK 命令用于表示驱动已收到该通知，随后设备清掉 `status` 中的 VIRTIO_NET_S_ANNOUNCE 位。
 
-Processing this notification involves:
+处理该通知包括：
 
-1. Sending the gratuitous packets (eg. ARP) or marking there are pending
-     gratuitous packets to be sent and letting deferred routine to
-     send them.
+1. 发送免费报文（例如 ARP），或者标记出还有待发送的免费报文，
+     由延迟例程去发。
 
-2. Sending VIRTIO_NET_CTRL_ANNOUNCE_ACK command through control
-     vq.
+2. 通过控制 vq 发送 VIRTIO_NET_CTRL_ANNOUNCE_ACK 命令。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-gratuitous-packet-sending)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Gratuitous Packet Sending
+##### 驱动要求：免费报文发送
 
-If the driver negotiates VIRTIO_NET_F_GUEST_ANNOUNCE, it SHOULD notify
-network peers of its new location after it sees the VIRTIO_NET_S_ANNOUNCE bit
-in `status`.  The driver MUST send a command on the command queue
-with class VIRTIO_NET_CTRL_ANNOUNCE and command VIRTIO_NET_CTRL_ANNOUNCE_ACK.
+如果驱动协商了 VIRTIO_NET_F_GUEST_ANNOUNCE，它**应当**在 `status` 中看到 VIRTIO_NET_S_ANNOUNCE 位之后，把自己的新位置告知网络对端。驱动**必须**在命令队列上发送一条 class 为 VIRTIO_NET_CTRL_ANNOUNCE、command 为 VIRTIO_NET_CTRL_ANNOUNCE_ACK 的命令。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-gratuitous-packet-sending)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Gratuitous Packet Sending
+##### 设备要求：免费报文发送
 
-If VIRTIO_NET_F_GUEST_ANNOUNCE is negotiated, the device MUST clear the
-VIRTIO_NET_S_ANNOUNCE bit in `status` upon receipt of a command buffer
-with class VIRTIO_NET_CTRL_ANNOUNCE and command VIRTIO_NET_CTRL_ANNOUNCE_ACK
-before marking the buffer as used.
+如果协商了 VIRTIO_NET_F_GUEST_ANNOUNCE，设备在收到 class 为 VIRTIO_NET_CTRL_ANNOUNCE、command 为 VIRTIO_NET_CTRL_ANNOUNCE_ACK 的命令缓冲区后，**必须**在把该缓冲区标记为已用之前，清掉 `status` 中的 VIRTIO_NET_S_ANNOUNCE 位。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-operation-in-multiqueue-mode)=
-#### Device operation in multiqueue mode
+#### 多队列模式下的设备操作
 
-This specification defines the following modes that a device MAY implement for operation with multiple transmit/receive virtqueues:
+本规范定义了设备在多发送/接收 virtqueue 下**可以**实现的以下模式：
 
-- Automatic receive steering as defined in {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode>`.
-   If a device supports this mode, it offers the VIRTIO_NET_F_MQ feature bit.
+- 自动接收分流，定义见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode>`。
+   设备支持该模式时提供 VIRTIO_NET_F_MQ 特性位。
 
-- Receive-side scaling as defined in {numref}`{number} <devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing>`.
-   If a device supports this mode, it offers the VIRTIO_NET_F_RSS feature bit.
+- 接收端缩放（RSS），定义见 {numref}`{number} <devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing>`。
+   设备支持该模式时提供 VIRTIO_NET_F_RSS 特性位。
 
-A device MAY support one of these features or both. The driver MAY negotiate any set of these features that the device supports.
+设备**可以**只支持其中一种，也可以两种都支持。驱动**可以**协商设备支持的任何一组特性。
 
-Multiqueue is disabled by default.
+多队列默认关闭。
 
-The driver enables multiqueue by sending a command using `class` VIRTIO_NET_CTRL_MQ. The `command` selects the mode of multiqueue operation, as follows:
+驱动通过发送 class 为 VIRTIO_NET_CTRL_MQ 的命令来启用多队列，`command` 选择多队列工作的模式：
 
 ```c
 #define VIRTIO_NET_CTRL_MQ    4
@@ -2227,22 +1651,14 @@ The driver enables multiqueue by sending a command using `class` VIRTIO_NET_CTRL
  #define VIRTIO_NET_CTRL_MQ_HASH_CONFIG         2 (for configurable hash calculation)
 ```
 
-If more than one multiqueue mode is negotiated, the resulting device configuration is defined by the last command sent by the driver.
+如果协商了不止一种多队列模式，最终的设备配置由驱动最后发送的那条命令决定。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode)=
-#### Automatic receive steering in multiqueue mode
+#### 多队列模式下的自动接收分流
 
-If the driver negotiates the VIRTIO_NET_F_MQ feature bit (depends on VIRTIO_NET_F_CTRL_VQ), it MAY transmit outgoing packets on one
-of the multiple transmitq1... transmitqN and ask the device to
-queue incoming packets into one of the multiple receiveq1... receiveqN
-depending on the packet flow.
+如果驱动协商了 VIRTIO_NET_F_MQ 特性位（依赖 VIRTIO_NET_F_CTRL_VQ），它**可以**在多条 transmitq1……transmitqN 中的某一条上发送报文，并要求设备按报文流把接收报文排入多条 receiveq1……receiveqN 中的某一条。
 
-The driver enables multiqueue by
-sending the VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command, specifying
-the number of the transmit and receive queues to be used up to
-`max_virtqueue_pairs`; subsequently,
-transmitq1... transmitqn and receiveq1... receiveqn where
-n=`virtqueue_pairs` MAY be used.
+驱动通过发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用多队列，命令中给出要使用的发送、接收队列数量（不超过 `max_virtqueue_pairs`）；此后可以使用 transmitq1……transmitqn 和 receiveq1……receiveqn，其中 n=`virtqueue_pairs`。
 
 ```c
 struct virtio_net_ctrl_mq_pairs_set {
@@ -2252,68 +1668,49 @@ struct virtio_net_ctrl_mq_pairs_set {
 #define VIRTIO_NET_CTRL_MQ_VQ_PAIRS_MAX        0x8000
 ```
 
-When multiqueue is enabled by VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command, the device MUST use automatic receive steering
-based on packet flow. Programming of the receive steering
-classificator is implicit. After the driver transmitted a packet of a
-flow on transmitqX, the device SHOULD cause incoming packets for that flow to
-be steered to receiveqX. For uni-directional protocols, or where
-no packets have been transmitted yet, the device MAY steer a packet
-to a random queue out of the specified receiveq1... receiveqn.
+用 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用多队列后，设备**必须**基于报文流做自动接收分流。分流分类器的配置是隐式的：驱动在 transmitqX 上发过某条流的报文之后，设备**应当**把该流的接收报文分流到 receiveqX。对于单向协议，或者尚无报文发出时，设备**可以**把报文分到 receiveq1……receiveqn 中的随机一条队列。
 
-Multiqueue is disabled by VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET with `virtqueue_pairs` to 1 (this is
-the default) and waiting for the device to use the command buffer.
+把 `virtqueue_pairs` 设为 1（这是默认值）并等待设备用掉命令缓冲区，即可关闭多队列。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Automatic receive steering in multiqueue mode
+##### 驱动要求：多队列模式下的自动接收分流
 
-The driver MUST configure the virtqueues before enabling them with the
-VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command.
+驱动在用 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用各 virtqueue 之前，**必须**先把它们配置好。
 
-The driver MUST NOT request a `virtqueue_pairs` of 0 or
-greater than `max_virtqueue_pairs` in the device configuration space.
+设备配置空间中的 `max_virtqueue_pairs`，驱动请求的值**不得**为 0，也**不得**大于它。
 
-The driver MUST queue packets only on any transmitq1 before the
-VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command.
+在发出 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令之前，驱动**必须**只把报文排在 transmitq1 上。
 
-The driver MUST NOT queue packets on transmit queues greater than
-`virtqueue_pairs` once it has placed the VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command in the available ring.
+一旦把 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令放进可用环，驱动**不得**再把报文排到索引大于 `virtqueue_pairs` 的发送队列上。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Automatic receive steering in multiqueue mode
+##### 设备要求：多队列模式下的自动接收分流
 
-After initialization of reset, the device MUST queue packets only on receiveq1.
+复位初始化之后，设备**必须**只把报文排入 receiveq1。
 
-The device MUST NOT queue packets on receive queues greater than
-`virtqueue_pairs` once it has placed the
-VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET command in a used buffer.
+设备一旦把 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令放进已用缓冲区，就**不得**再把报文排到索引大于 `virtqueue_pairs` 的接收队列上。
 
-If the destination receive queue is being reset (See {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`),
-the device SHOULD re-select another random queue. If all receive queues are
-being reset, the device MUST drop the packet.
+如果目的接收队列正在复位（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`），设备**应当**重新选一条随机队列。如果所有接收队列都在复位，设备**必须**丢弃该报文。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-legacy-interface-automatic-receive-steering-in-multiqueue-mode)=
-##### Legacy Interface: Automatic receive steering in multiqueue mode
+##### 传统接口：多队列模式下的自动接收分流
 
-When using the legacy interface, transitional devices and drivers
-MUST format `virtqueue_pairs`
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 `virtqueue_pairs`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation)=
-##### Hash calculation
+##### 哈希计算
 
-If VIRTIO_NET_F_HASH_REPORT was negotiated and the device uses automatic receive steering,
-the device MUST support a command to configure hash calculation parameters.
+如果协商了 VIRTIO_NET_F_HASH_REPORT，且设备使用自动接收分流，设备**必须**支持一条用于配置哈希计算参数的命令。
 
-The driver provides parameters for hash calculation as follows:
+驱动这样提供哈希计算参数：
 
-`class` VIRTIO_NET_CTRL_MQ, `command` VIRTIO_NET_CTRL_MQ_HASH_CONFIG.
+`class` 为 VIRTIO_NET_CTRL_MQ，`command` 为 VIRTIO_NET_CTRL_MQ_HASH_CONFIG。
 
-The `command-specific-data` has following format:
+`command-specific-data` 的格式如下：
 
 ```c
 struct virtio_net_hash_config {
@@ -2324,27 +1721,25 @@ struct virtio_net_hash_config {
 };
 ```
 
-Field `hash_types` contains a bitmask of allowed hash types as
-defined in
-{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`.
-Initially the device has all hash types disabled and reports only VIRTIO_NET_HASH_REPORT_NONE.
+`hash_types` 字段包含允许的哈希类型的位掩码，定义见
+{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。
+初始时设备禁用了所有哈希类型，只报告 VIRTIO_NET_HASH_REPORT_NONE。
 
-Field `reserved` MUST contain zeroes. It is defined to make the structure to match the layout of virtio_net_rss_config structure,
-defined in {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss>`.
+`reserved` 字段**必须**全为零。设置它是为了让该结构布局与 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss>` 中定义的 virtio_net_rss_config 结构一致。
 
-Fields `hash_key_length` and `hash_key_data` define the key to be used in hash calculation.
+`hash_key_length` 和 `hash_key_data` 字段定义哈希计算所用的密钥。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss)=
-#### Receive-side scaling (RSS)
+#### 接收端缩放（RSS）
 
-A device offers the feature VIRTIO_NET_F_RSS if it supports RSS receive steering with Toeplitz hash calculation and configurable parameters.
+如果设备支持用 Toeplitz 哈希做 RSS 接收分流、且参数可配置，它就提供 VIRTIO_NET_F_RSS 特性。
 
-A driver queries RSS capabilities of the device by reading device configuration as defined in {numref}`{number} <sec:device-types-network-device-device-configuration-layout>`
+驱动按 {numref}`{number} <sec:device-types-network-device-device-configuration-layout>` 所述读取设备配置，以查询设备的 RSS 能力。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters)=
-##### Setting RSS parameters
+##### 设置 RSS 参数
 
-Driver sends a VIRTIO_NET_CTRL_MQ_RSS_CONFIG command using the following format for `command-specific-data`:
+驱动发送 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令，`command-specific-data` 使用下面的格式：
 
 ```c
 struct rss_rq_id {
@@ -2363,74 +1758,63 @@ struct virtio_net_rss_config {
 };
 ```
 
-Field `hash_types` contains a bitmask of allowed hash types as
-defined in
-{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`.
+`hash_types` 字段包含允许的哈希类型的位掩码，定义见
+{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。
 
-Field `indirection_table_mask` is a mask to be applied to
-the calculated hash to produce an index in the
-`indirection_table` array.
-Number of entries in `indirection_table` is (`indirection_table_mask` + 1).
+`indirection_table_mask` 字段是一个掩码，与算出的哈希相与，得到 `indirection_table` 数组中的索引。`indirection_table` 的表项数为（`indirection_table_mask` + 1）。
 
-`rss_rq_id` is a receive virtqueue id. `vq_index_1_16`
-consists of bits 1 to 16 of a virtqueue index. For example, a
-`vq_index_1_16` value of 3 corresponds to virtqueue index 6,
-which maps to receiveq4.
+`rss_rq_id` 是接收 virtqueue 的 ID。`vq_index_1_16` 由 virtqueue 索引的第 1 到 16 位组成。例如 `vq_index_1_16` 为 3 对应 virtqueue 索引 6，也就是 receiveq4。
 
-Field `unclassified_queue` specifies the receive virtqueue id in which to
-place unclassified packets.
+`unclassified_queue` 字段指明把未分类报文放进哪条接收 virtqueue。
 
-Field `indirection_table` is an array of receive virtqueues ids.
+`indirection_table` 字段是一个接收 virtqueue ID 数组。
 
-A driver sets `max_tx_vq` to inform a device how many transmit virtqueues it may use (transmitq1... transmitq `max_tx_vq`).
+驱动设置 `max_tx_vq`，告知设备它可以使用多少条发送 virtqueue（transmitq1……transmitq`max_tx_vq`）。
 
-Fields `hash_key_length` and `hash_key_data` define the key to be used in hash calculation.
+`hash_key_length` 和 `hash_key_data` 字段定义哈希计算所用的密钥。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Setting RSS parameters
+##### 驱动要求：设置 RSS 参数
 
-A driver MUST NOT send the VIRTIO_NET_CTRL_MQ_RSS_CONFIG command if the feature VIRTIO_NET_F_RSS has not been negotiated.
+如果未协商 VIRTIO_NET_F_RSS 特性，驱动**不得**发送 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令。
 
-A driver MUST fill the `indirection_table` array only with
-enabled receive virtqueues ids.
+驱动填 `indirection_table` 数组时，**必须**只填已启用的接收 virtqueue ID。
 
-The number of entries in `indirection_table` (`indirection_table_mask` + 1) MUST be a power of two.
+`indirection_table` 的表项数（`indirection_table_mask` + 1）**必须**是 2 的幂。
 
-A driver MUST use `indirection_table_mask` values that are less than `rss_max_indirection_table_length` reported by a device.
+驱动使用的 `indirection_table_mask` 值**必须**小于设备报告的 `rss_max_indirection_table_length`。
 
-A driver MUST NOT set any VIRTIO_NET_HASH_TYPE_ flags that are not supported by a device.
+设备不支持的 VIRTIO_NET_HASH_TYPE_ 标志，驱动**不得**置起。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: RSS processing
+##### 设备要求：RSS 处理
 
-The device MUST determine the destination queue for a network packet as follows:
+设备**必须**按下面的方式确定网络报文的目的队列：
 
-- Calculate the hash of the packet as defined in {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>`.
+- 按 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 所述计算报文哈希。
 
-- If the device did not calculate the hash for the specific packet, the device directs the packet to the receiveq specified by `unclassified_queue` of virtio_net_rss_config structure.
+- 如果设备没有为某个具体报文算出哈希，就把该报文送往 virtio_net_rss_config 结构中 `unclassified_queue` 指定的接收队列。
 
-- Apply `indirection_table_mask` to the calculated hash
-  and use the result as the index in the indirection table to get
-  the destination receive virtqueue id.
+- 把 `indirection_table_mask` 与算出的哈希相与，用结果作为间接表中的索引，
+  取得目的接收 virtqueue ID。
 
-- If the destination receive queue is being reset (See {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`), the device MUST drop the packet.
+- 如果目的接收队列正在复位（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`），设备**必须**丢弃该报文。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-rss-context)=
-#### RSS Context
+#### RSS 上下文
 
-An RSS context consists of configurable parameters specified by {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss>`.
+一个 RSS 上下文由 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss>` 规定的可配置参数构成。
 
-The RSS configuration supported by VIRTIO_NET_F_RSS is considered the default RSS configuration.
+VIRTIO_NET_F_RSS 所支持的 RSS 配置视为默认的 RSS 配置。
 
-The device offers the feature VIRTIO_NET_F_RSS_CONTEXT if it supports one or multiple RSS contexts
-(excluding the default RSS configuration) and configurable parameters.
+如果设备支持一个或多个 RSS 上下文（不含默认 RSS 配置）及其可配置参数，它就提供 VIRTIO_NET_F_RSS_CONTEXT 特性。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-rss-context-querying-rss-context-capability)=
-##### Querying RSS Context Capability
+##### 查询 RSS 上下文能力
 
 ```c
 #define VIRTNET_RSS_CTX_CTRL 9
@@ -2444,15 +1828,14 @@ struct virtnet_rss_ctx_cap {
 }
 ```
 
-Field `max_rss_contexts` specifies the maximum number of RSS contexts {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-rss-context>` supported by the device.
+`max_rss_contexts` 字段给出设备支持的 RSS 上下文数量上限（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-rss-context>`）。
 
-The driver queries the RSS context capability of the device by sending the command VIRTNET_RSS_CTX_CTRL_CAP_GET
-with the structure virtnet_rss_ctx_cap.
+驱动通过发送带 virtnet_rss_ctx_cap 结构的 VIRTNET_RSS_CTX_CTRL_CAP_GET 命令，查询设备的 RSS 上下文能力。
 
-For the command VIRTNET_RSS_CTX_CTRL_CAP_GET, the structure virtnet_rss_ctx_cap is write-only for the device.
+对于 VIRTNET_RSS_CTX_CTRL_CAP_GET 命令，virtnet_rss_ctx_cap 结构对设备只写。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-rss-context-setting-rss-context-parameters)=
-##### Setting RSS Context Parameters
+##### 设置 RSS 上下文参数
 
 ```c
 struct virtnet_rss_ctx_add_modify {
@@ -2466,60 +1849,56 @@ struct virtnet_rss_ctx_del {
 };
 ```
 
-RSS context parameters:
+RSS 上下文参数：
 
-- `rss_ctx_id`: ID of the specific RSS context.
+- `rss_ctx_id`：具体 RSS 上下文的 ID。
 
-- `rss`: RSS context parameters of the specific RSS context whose id is `rss_ctx_id`.
+- `rss`：ID 为 `rss_ctx_id` 的那个 RSS 上下文的参数。
 
-`reserved` is reserved and it is ignored by the device.
+`reserved` 为保留字段，设备会忽略。
 
-If the feature VIRTIO_NET_F_RSS_CONTEXT has been negotiated, the driver can send the following
-VIRTNET_RSS_CTX_CTRL class commands:
+如果协商了 VIRTIO_NET_F_RSS_CONTEXT 特性，驱动可以发送以下 VIRTNET_RSS_CTX_CTRL 类命令：
 
-1. VIRTNET_RSS_CTX_CTRL_ADD: use the structure virtnet_rss_ctx_add_modify to
-          add an RSS context configured as `rss` and id as `rss_ctx_id` for the device.
+1. VIRTNET_RSS_CTX_CTRL_ADD：用 virtnet_rss_ctx_add_modify 结构，
+          为设备添加一个配置为 `rss`、ID 为 `rss_ctx_id` 的 RSS 上下文。
 
-2. VIRTNET_RSS_CTX_CTRL_MOD: use the structure virtnet_rss_ctx_add_modify to
-          configure parameters of the RSS context whose id is `rss_ctx_id` as `rss` for the device.
+2. VIRTNET_RSS_CTX_CTRL_MOD：用 virtnet_rss_ctx_add_modify 结构，
+          把 ID 为 `rss_ctx_id` 的 RSS 上下文的参数配置为 `rss`。
 
-3. VIRTNET_RSS_CTX_CTRL_DEL: use the structure virtnet_rss_ctx_del to delete
-          the RSS context whose id is `rss_ctx_id` for the device.
+3. VIRTNET_RSS_CTX_CTRL_DEL：用 virtnet_rss_ctx_del 结构，
+          删除设备中 ID 为 `rss_ctx_id` 的 RSS 上下文。
 
-For commands VIRTNET_RSS_CTX_CTRL_ADD and VIRTNET_RSS_CTX_CTRL_MOD, the structure virtnet_rss_ctx_add_modify is read-only for the device.
-For the command VIRTNET_RSS_CTX_CTRL_DEL, the structure virtnet_rss_ctx_del is read-only for the device.
+对于 VIRTNET_RSS_CTX_CTRL_ADD 和 VIRTNET_RSS_CTX_CTRL_MOD 命令，virtnet_rss_ctx_add_modify 结构对设备只读。对于 VIRTNET_RSS_CTX_CTRL_DEL 命令，virtnet_rss_ctx_del 结构对设备只读。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-rss-context)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: RSS Context
+##### 设备要求：RSS 上下文
 
-The device MUST set `max_rss_contexts` to at least 1 if it offers VIRTIO_NET_F_RSS_CONTEXT.
+如果设备提供 VIRTIO_NET_F_RSS_CONTEXT，**必须**把 `max_rss_contexts` 设为至少 1。
 
-Upon reset, the device MUST clear all previously configured RSS contexts.
+复位时，设备**必须**清除此前配置的所有 RSS 上下文。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-rss-context)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: RSS Context
+##### 驱动要求：RSS 上下文
 
-The driver MUST have negotiated the VIRTIO_NET_F_RSS_CONTEXT feature when issuing the VIRTNET_RSS_CTX_CTRL class commands.
+驱动在发出 VIRTNET_RSS_CTX_CTRL 类命令时，**必须**已协商 VIRTIO_NET_F_RSS_CONTEXT 特性。
 
-The driver MUST set `rss_ctx_id` to between 1 and `max_rss_contexts` inclusive.
+驱动**必须**把 `rss_ctx_id` 设为 1 到 `max_rss_contexts` 之间（含两端）。
 
-The driver MUST NOT send the command VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET when the device has successfully configured at least one RSS context.
+设备成功配置了至少一个 RSS 上下文之后，驱动**不得**再发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration)=
-#### Offloads State Configuration
+#### 卸载状态配置
 
-If the VIRTIO_NET_F_CTRL_GUEST_OFFLOADS feature is negotiated, the driver can
-send control commands for dynamic offloads state configuration.
+如果协商了 VIRTIO_NET_F_CTRL_GUEST_OFFLOADS 特性，驱动可以发送控制命令，动态配置卸载状态。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration-setting-offloads-state)=
-##### Setting Offloads State
+##### 设置卸载状态
 
-To configure the offloads, the following layout structure and
-definitions are used:
+要配置卸载，使用下面的布局结构和定义：
 
 ```c
 le64 offloads;
@@ -2538,42 +1917,30 @@ le64 offloads;
  #define VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET   0
 ```
 
-The class VIRTIO_NET_CTRL_GUEST_OFFLOADS has one command:
-VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET applies the new offloads configuration.
+VIRTIO_NET_CTRL_GUEST_OFFLOADS 类只有一条命令：VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET 应用新的卸载配置。
 
-le64 value passed as command data is a bitmask, bits set define
-offloads to be enabled, bits cleared - offloads to be disabled.
+作为命令数据传入的 le64 值是一个位掩码：置起的位表示要启用的卸载，清掉的位表示要禁用的卸载。
 
-There is a corresponding device feature for each offload. Upon feature
-negotiation corresponding offload gets enabled to preserve backward
-compatibility.
+每种卸载都有对应的设备特性。特性协商时，相应的卸载即被启用，以保持向后兼容。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration-setting-offloads-state)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Setting Offloads State
+##### 驱动要求：设置卸载状态
 
-A driver MUST NOT enable an offload for which the appropriate feature
-has not been negotiated.
+对于尚未协商相应特性的卸载，驱动**不得**启用。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration-setting-offloads-state-legacy-interface-setting-offloads-state)=
-##### Legacy Interface: Setting Offloads State
+##### 传统接口：设置卸载状态
 
-When using the legacy interface, transitional devices and drivers
-MUST format `offloads`
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 `offloads`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing)=
-#### Notifications Coalescing
+#### 通知合并
 
-If the VIRTIO_NET_F_NOTF_COAL feature is negotiated, the driver can
-send commands VIRTIO_NET_CTRL_NOTF_COAL_TX_SET and VIRTIO_NET_CTRL_NOTF_COAL_RX_SET
-for notification coalescing.
+如果协商了 VIRTIO_NET_F_NOTF_COAL 特性，驱动可以发送 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令来做通知合并。
 
-If the VIRTIO_NET_F_VQ_NOTF_COAL feature is negotiated, the driver can
-send commands VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET and VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET
-for virtqueue notification coalescing.
+如果协商了 VIRTIO_NET_F_VQ_NOTF_COAL 特性，驱动可以发送 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，针对单个 virtqueue 做通知合并。
 
 ```c
 struct virtio_net_ctrl_coal {
@@ -2594,169 +1961,153 @@ struct virtio_net_ctrl_coal_vq {
  #define VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 3
 ```
 
-Coalescing parameters:
+合并参数：
 
-- `vq_index`: The virtqueue index of an enabled transmit or receive virtqueue.
+- `vq_index`：某条已启用的发送或接收 virtqueue 的索引。
 
-- `max_usecs` for RX: Maximum number of microseconds to delay a RX notification.
+- RX 的 `max_usecs`：延迟一次 RX 通知的最长微秒数。
 
-- `max_usecs` for TX: Maximum number of microseconds to delay a TX notification.
+- TX 的 `max_usecs`：延迟一次 TX 通知的最长微秒数。
 
-- `max_packets` for RX: Maximum number of packets to receive before a RX notification.
+- RX 的 `max_packets`：发出一次 RX 通知前最多接收多少报文。
 
-- `max_packets` for TX: Maximum number of packets to send before a TX notification.
+- TX 的 `max_packets`：发出一次 TX 通知前最多发送多少报文。
 
-`reserved` is reserved and it is ignored by the device.
+`reserved` 为保留字段，设备会忽略。
 
-Read/Write attributes for coalescing parameters:
+合并参数的读写属性：
 
-- For commands VIRTIO_NET_CTRL_NOTF_COAL_TX_SET and VIRTIO_NET_CTRL_NOTF_COAL_RX_SET, the structure virtio_net_ctrl_coal is write-only for the driver.
+- 对 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令，
+  virtio_net_ctrl_coal 结构对驱动只写。
 
-- For the command VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET, the structure virtio_net_ctrl_coal_vq is write-only for the driver.
+- 对 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 命令，virtio_net_ctrl_coal_vq 结构对驱动只写。
 
-- For the command VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET, `vq_index` and `reserved` are write-only
-        for the driver, and the structure virtio_net_ctrl_coal is read-only for the driver.
+- 对 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，`vq_index` 和 `reserved` 对驱动只写，
+        virtio_net_ctrl_coal 结构对驱动只读。
 
-The class VIRTIO_NET_CTRL_NOTF_COAL has the following commands:
+VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 
-1. VIRTIO_NET_CTRL_NOTF_COAL_TX_SET: use the structure virtio_net_ctrl_coal to set the `max_usecs` and `max_packets` parameters for all transmit virtqueues.
+1. VIRTIO_NET_CTRL_NOTF_COAL_TX_SET：用 virtio_net_ctrl_coal 结构为所有发送 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
 
-2. VIRTIO_NET_CTRL_NOTF_COAL_RX_SET: use the structure virtio_net_ctrl_coal to set the `max_usecs` and `max_packets` parameters for all receive virtqueues.
+2. VIRTIO_NET_CTRL_NOTF_COAL_RX_SET：用 virtio_net_ctrl_coal 结构为所有接收 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
 
-3. VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET: use the structure virtio_net_ctrl_coal_vq to set the `max_usecs` and `max_packets` parameters
-                                           for an enabled transmit/receive virtqueue whose index is `vq_index`.
+3. VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET：用 virtio_net_ctrl_coal_vq 结构，为索引为 `vq_index` 的已启用发送/接收 virtqueue
+                                           设置 `max_usecs` 和 `max_packets` 参数。
 
-4. VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET: use the structure virtio_net_ctrl_coal_vq to get the `max_usecs` and `max_packets` parameters
-                                           for an enabled transmit/receive virtqueue whose index is `vq_index`.
+4. VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET：用 virtio_net_ctrl_coal_vq 结构，取得索引为 `vq_index` 的已启用发送/接收 virtqueue
+                                           的 `max_usecs` 和 `max_packets` 参数。
 
-The device may generate notifications more or less frequently than specified by set commands of the VIRTIO_NET_CTRL_NOTF_COAL class.
+设备生成通知的频率可能高于或低于 VIRTIO_NET_CTRL_NOTF_COAL 类各设置命令所规定的频率。
 
-If coalescing parameters are being set, the device applies the last coalescing parameters set for a
-virtqueue, regardless of the command used to set the parameters. Use the following command sequence
-with two pairs of virtqueues as an example:
-Each of the following commands sets `max_usecs` and `max_packets` parameters for virtqueues.
+设置合并参数时，不论用的是哪条命令，设备都采用对该 virtqueue 最后一次设置的合并参数。以两对 virtqueue 为例，看下面的命令序列：其中每条命令都为相应的 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
 
-- Command1: VIRTIO_NET_CTRL_NOTF_COAL_RX_SET sets coalescing parameters for virtqueues having index 0 and index 2. Virtqueues having index 1 and index 3 retain their previous parameters.
+- 命令 1：VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 为索引 0 和索引 2 的 virtqueue 设置合并参数。索引 1 和索引 3 的 virtqueue 保留原有参数。
 
-- Command2: VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET with `vq_index` = 0 sets coalescing parameters for virtqueue having index 0. Virtqueue having index 2 retains the parameters from command1.
+- 命令 2：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 为索引 0 的 virtqueue 设置合并参数。索引 2 的 virtqueue 保留命令 1 设置的参数。
 
-- Command3: VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET with `vq_index` = 0, the device responds with coalescing parameters of vq_index 0 set by command2.
+- 命令 3：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备回应命令 2 为 0 号 vq 设置的合并参数。
 
-- Command4: VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET with `vq_index` = 1 sets coalescing parameters for virtqueue having index 1. Virtqueue having index 3 retains its previous parameters.
+- 命令 4：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 为索引 1 的 virtqueue 设置合并参数。索引 3 的 virtqueue 保留原有参数。
 
-- Command5: VIRTIO_NET_CTRL_NOTF_COAL_TX_SET sets coalescing parameters for virtqueues having index 1 and index 3, and overrides the parameters set by command4.
+- 命令 5：VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 为索引 1 和索引 3 的 virtqueue 设置合并参数，覆盖命令 4 所设的值。
 
-- Command6: VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET with `vq_index` = 1, the device responds with coalescing parameters of index 1 set by command5.
+- 命令 6：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备回应命令 5 为索引 1 设置的合并参数。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-operation)=
-##### Operation
+##### 工作方式
 
-The device sends a used buffer notification once the notification conditions are met and if the notifications are not suppressed as explained in {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`.
+通知条件满足、且通知没有被抑制（抑制机制见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`）时，设备发出已用缓冲区通知。
 
-When the device has non-zero `max_usecs` and non-zero `max_packets`, it starts counting microseconds and packets upon receiving/sending a packet.
-The device counts packets and microseconds for each receive virtqueue and transmit virtqueue separately.
-In this case, the notification conditions are met when `max_usecs` microseconds elapse, or upon sending/receiving `max_packets` packets, whichever happens first.
-Afterwards, the device waits for the next packet and starts counting packets and microseconds again.
+当 `max_usecs` 和 `max_packets` 都非零时，设备在收/发一个报文时开始计微秒数和报文数。每条接收 virtqueue 和发送 virtqueue 的计数是分开的。这种情况下，通知条件在经过 `max_usecs` 微秒、或收/发满 `max_packets` 个报文时满足，以先到者为准。之后设备等待下一个报文，重新开始计数。
 
-When the device has `max_usecs` = 0 or `max_packets` = 0, the notification conditions are met after every packet received/sent.
+当 `max_usecs` = 0 或 `max_packets` = 0 时，每收到/发出一个报文，通知条件即满足。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-rx-example)=
-##### RX Example
+##### RX 示例
 
-If, for example:
+例如：
 
-- `max_usecs` = 10.
+- `max_usecs` = 10。
 
-- `max_packets` = 15.
+- `max_packets` = 15。
 
-then each receive virtqueue of a device will operate as follows:
+那么设备的每条接收 virtqueue 都这样工作：
 
-- The device will count packets received on each virtqueue until it accumulates 15, or until 10 microseconds elapsed since the first one was received.
+- 设备统计每条 virtqueue 上收到的报文，直到累计 15 个，或者从收到第一个起已过 10 微秒。
 
-- If the notifications are not suppressed by the driver, the device will send an used buffer notification, otherwise, the device will not send an used buffer notification as long as the notifications are suppressed.
+- 如果通知没有被驱动抑制，设备就发一次已用缓冲区通知；否则只要通知处于抑制状态，设备就不发。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-tx-example)=
-##### TX Example
+##### TX 示例
 
-If, for example:
+例如：
 
-- `max_usecs` = 10.
+- `max_usecs` = 10。
 
-- `max_packets` = 15.
+- `max_packets` = 15。
 
-then each transmit virtqueue of a device will operate as follows:
+那么设备的每条发送 virtqueue 都这样工作：
 
-- The device will count packets sent on each virtqueue until it accumulates 15, or until 10 microseconds elapsed since the first one was sent.
+- 设备统计每条 virtqueue 上发出的报文，直到累计 15 个，或者从发出第一个起已过 10 微秒。
 
-- If the notifications are not suppressed by the driver, the device will send an used buffer notification, otherwise, the device will not send an used buffer notification as long as the notifications are suppressed.
+- 如果通知没有被驱动抑制，设备就发一次已用缓冲区通知；否则只要通知处于抑制状态，设备就不发。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-notifications-when-coalescing-parameters-change)=
-##### Notifications When Coalescing Parameters Change
+##### 合并参数变化时的通知
 
-When the coalescing parameters of a device change, the device needs to check if the new notification conditions are met and send a used buffer notification if so.
+设备的合并参数变化时，需要检查新的通知条件是否已满足，若满足就发一次已用缓冲区通知。
 
-For example, `max_packets` = 15 for a device with a single transmit virtqueue: if the device sends 10 packets and afterwards receives a
-VIRTIO_NET_CTRL_NOTF_COAL_TX_SET command with `max_packets` = 8, then the notification condition is immediately considered to be met;
-the device needs to immediately send a used buffer notification, if the notifications are not suppressed by the driver.
+例如某设备只有一条发送 virtqueue，`max_packets` = 15：设备已发出 10 个报文，之后收到一条 `max_packets` = 8 的 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 命令，那么通知条件立即视为满足；只要通知没有被驱动抑制，设备需要立刻发一次已用缓冲区通知。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Notifications Coalescing
+##### 驱动要求：通知合并
 
-The driver MUST set `vq_index` to the virtqueue index of an enabled transmit or receive virtqueue.
+驱动**必须**把 `vq_index` 设为某条已启用的发送或接收 virtqueue 的索引。
 
-The driver MUST have negotiated the VIRTIO_NET_F_NOTF_COAL feature when issuing commands VIRTIO_NET_CTRL_NOTF_COAL_TX_SET and VIRTIO_NET_CTRL_NOTF_COAL_RX_SET.
+驱动在发出 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令时，**必须**已协商 VIRTIO_NET_F_NOTF_COAL 特性。
 
-The driver MUST have negotiated the VIRTIO_NET_F_VQ_NOTF_COAL feature when issuing commands VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET and VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET.
+驱动在发出 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令时，**必须**已协商 VIRTIO_NET_F_VQ_NOTF_COAL 特性。
 
-The driver MUST ignore the values of coalescing parameters received from the VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET command if the device responds with VIRTIO_NET_ERR.
+如果设备以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，驱动**必须**忽略收到的合并参数值。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Notifications Coalescing
+##### 设备要求：通知合并
 
-The device MUST ignore `reserved`.
+设备**必须**忽略 `reserved`。
 
-The device SHOULD respond to VIRTIO_NET_CTRL_NOTF_COAL_TX_SET and VIRTIO_NET_CTRL_NOTF_COAL_RX_SET commands with VIRTIO_NET_ERR if it was not able to change the parameters.
+如果无法改变参数，设备**应当**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令。
 
-The device MUST respond to the VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET command with VIRTIO_NET_ERR if it was not able to change the parameters.
+如果无法改变参数，设备**必须**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 命令。
 
-The device MUST respond to VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET and VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET commands with
-VIRTIO_NET_ERR if the designated virtqueue is not an enabled transmit or receive virtqueue.
+如果指定的 virtqueue 不是已启用的发送或接收 virtqueue，设备**必须**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令。
 
-Upon disabling and re-enabling a transmit virtqueue, the device MUST set the coalescing parameters of the virtqueue
-to those configured through the VIRTIO_NET_CTRL_NOTF_COAL_TX_SET command, or, if the driver did not set any TX coalescing parameters, to 0.
+禁用再重新启用某条发送 virtqueue 之后，设备**必须**把该队列的合并参数设为通过 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 命令配置的值；若驱动没有设置过任何 TX 合并参数，则设为 0。
 
-Upon disabling and re-enabling a receive virtqueue, the device MUST set the coalescing parameters of the virtqueue
-to those configured through the VIRTIO_NET_CTRL_NOTF_COAL_RX_SET command, or, if the driver did not set any RX coalescing parameters, to 0.
+禁用再重新启用某条接收 virtqueue 之后，设备**必须**把该队列的合并参数设为通过 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令配置的值；若驱动没有设置过任何 RX 合并参数，则设为 0。
 
-The behavior of the device in response to set commands of the VIRTIO_NET_CTRL_NOTF_COAL class is best-effort:
-the device MAY generate notifications more or less frequently than specified.
+设备对 VIRTIO_NET_CTRL_NOTF_COAL 类各设置命令的响应是尽力而为：设备生成通知的频率可能高于或低于规定值。
 
-A device SHOULD NOT send used buffer notifications to the driver if the notifications are suppressed, even if the notification conditions are met.
+如果通知处于抑制状态，即使通知条件已满足，设备也**不应当**向驱动发送已用缓冲区通知。
 
-Upon reset, a device MUST initialize all coalescing parameters to 0.
+复位时，设备**必须**把所有合并参数初始化为 0。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics)=
-#### Device Statistics
+#### 设备统计
 
-If the VIRTIO_NET_F_DEVICE_STATS feature is negotiated, the driver can obtain
-device statistics from the device by using the following command.
+如果协商了 VIRTIO_NET_F_DEVICE_STATS 特性，驱动可以用下面的命令从设备取得设备统计信息。
 
-Different types of virtqueues have different statistics. The statistics of the
-receiveq are different from those of the transmitq.
+不同类型的 virtqueue 有不同的统计项，接收队列的统计项与发送队列不同。
 
-The statistics of a certain type of virtqueue are also divided into multiple types
-because different types require different features. This enables the expansion
-of new statistics.
+同一类型 virtqueue 的统计项还按类型分为多组，因为不同类型所需的特性不同。这样便于将来扩展新的统计项。
 
-In one command, the driver can obtain the statistics of one or multiple virtqueues.
-Additionally, the driver can obtain multiple type statistics of each virtqueue.
+一条命令中，驱动可以取得一条或多条 virtqueue 的统计信息；此外，对每条 virtqueue 还可以取得多种类型的统计。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-query-statistic-capabilities)=
-##### Query Statistic Capabilities
+##### 查询统计能力
 
 ```c
 #define VIRTIO_NET_CTRL_STATS         8
@@ -2781,12 +2132,10 @@ struct virtio_net_stats_capabilities {
 }
 ```
 
-To obtain device statistic capability, use the VIRTIO_NET_CTRL_STATS_QUERY
-command. When the command completes successfully, `command-specific-result`
-is in the format of `struct virtio_net_stats_capabilities`.
+要取得设备统计能力，使用 VIRTIO_NET_CTRL_STATS_QUERY 命令。命令成功完成时，`command-specific-result` 的格式为 `struct virtio_net_stats_capabilities`。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-get-statistics)=
-##### Get Statistics
+##### 取得统计信息
 
 ```c
 struct virtio_net_ctrl_queue_stats {
@@ -2817,40 +2166,32 @@ struct virtio_net_stats_reply_hdr {
 }
 ```
 
-To obtain device statistics, use the VIRTIO_NET_CTRL_STATS_GET command with the
-`command-specific-data` which is in the format of
-`struct virtio_net_ctrl_queue_stats`. When the command completes
-successfully, `command-specific-result` contains multiple statistic
-results, each statistic result has the `struct virtio_net_stats_reply_hdr`
-as the header.
+要取得设备统计信息，使用 VIRTIO_NET_CTRL_STATS_GET 命令，其 `command-specific-data` 格式为 `struct virtio_net_ctrl_queue_stats`。命令成功完成时，`command-specific-result` 中包含多个统计结果，每个统计结果都以 `struct virtio_net_stats_reply_hdr` 为头部。
 
-The fields of the `struct virtio_net_ctrl_queue_stats`:
+`struct virtio_net_ctrl_queue_stats` 的字段：
 
 vq_index
-: The index of the virtqueue to obtain the statistics.
+: 要取得统计信息的 virtqueue 索引。
 
 types_bitmap
-: This is a bitmask of the types of statistics to be obtained. Therefore, a
-          `stats` inside `struct virtio_net_ctrl_queue_stats` may
-          indicate multiple statistic replies for the virtqueue.
+: 要取得的统计类型的位掩码。因此 `struct virtio_net_ctrl_queue_stats` 中的
+          一个 `stats` 项可以为同一条 virtqueue 指示多个统计回复。
 
-The fields of the `struct virtio_net_stats_reply_hdr`:
+`struct virtio_net_stats_reply_hdr` 的字段：
 
 type
-: The type of the reply statistic.
+: 该回复统计的类型。
 
 vq_index
-: The virtqueue index of the reply statistic.
+: 该回复统计对应的 virtqueue 索引。
 
 size
-: The number of bytes for the statistics entry including size of `struct virtio_net_stats_reply_hdr`.
+: 该统计表项的字节数，包含 `struct virtio_net_stats_reply_hdr` 的大小。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-controlq-statistics)=
-##### Controlq Statistics
+##### controlq 统计
 
-The structure corresponding to the controlq statistics is
-`struct virtio_net_stats_cvq`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_CVQ. This is for the controlq.
+controlq 统计对应的结构是 `struct virtio_net_stats_cvq`，对应类型为 VIRTIO_NET_STATS_TYPE_CVQ，适用于 controlq。
 
 ```c
 struct virtio_net_stats_cvq {
@@ -2862,20 +2203,17 @@ struct virtio_net_stats_cvq {
 ```
 
 command_num
-: The number of commands received by the device including the current command.
+: 设备收到的命令数，含当前这条命令。
 
 ok_num
-: The number of commands completed successfully by the device including the current command.
+: 设备成功完成的命令数，含当前这条命令。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-receiveq-basic-statistics)=
-##### Receiveq Basic Statistics
+##### 接收队列基本统计
 
-The structure corresponding to the receiveq basic statistics is
-`struct virtio_net_stats_rx_basic`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_RX_BASIC. This is for the receiveq.
+接收队列基本统计对应的结构是 `struct virtio_net_stats_rx_basic`，对应类型为 VIRTIO_NET_STATS_TYPE_RX_BASIC，适用于接收队列。
 
-Receiveq basic statistics do not require any feature. As long as the device supports
-VIRTIO_NET_F_DEVICE_STATS, the following are the receiveq basic statistics.
+接收队列基本统计不需要任何特性。只要设备支持 VIRTIO_NET_F_DEVICE_STATS，就有下面的接收队列基本统计。
 
 ```c
 struct virtio_net_stats_rx_basic {
@@ -2893,38 +2231,32 @@ struct virtio_net_stats_rx_basic {
 };
 ```
 
-The packets described below were all presented on the specified virtqueue.
+下面这些报文都是在该 virtqueue 上出现过的。
 
 rx_notifications
-: The number of driver notifications received by the device for this
-          receiveq.
+: 设备在接收队列上收到的驱动通知数量。
 
 rx_packets
-: This is the number of packets passed to the driver by the device.
+: 设备交给驱动的报文数量。
 
 rx_bytes
-: This is the bytes of packets passed to the driver by the device.
+: 设备交给驱动的报文字节数。
 
 rx_interrupts
-: The number of interrupts generated by the device for this receiveq.
+: 设备为该接收队列产生的中断次数。
 
 rx_drops
-: This is the number of packets dropped by the device. The count includes
-          all types of packets dropped by the device.
+: 设备丢弃的报文数量，包含设备丢弃的所有类型的报文。
 
 rx_drop_overruns
-: This is the number of packets dropped by the device when no more
-          descriptors were available.
+: 因为没有可用描述符而被设备丢弃的报文数量。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-transmitq-basic-statistics)=
-##### Transmitq Basic Statistics
+##### 发送队列基本统计
 
-The structure corresponding to the transmitq basic statistics is
-`struct virtio_net_stats_tx_basic`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_TX_BASIC. This is for the transmitq.
+发送队列基本统计对应的结构是 `struct virtio_net_stats_tx_basic`，对应类型为 VIRTIO_NET_STATS_TYPE_TX_BASIC，适用于发送队列。
 
-Transmitq basic statistics do not require any feature. As long as the device supports
-VIRTIO_NET_F_DEVICE_STATS, the following are the transmitq basic statistics.
+发送队列基本统计不需要任何特性。只要设备支持 VIRTIO_NET_F_DEVICE_STATS，就有下面的发送队列基本统计。
 
 ```c
 struct virtio_net_stats_tx_basic {
@@ -2942,40 +2274,32 @@ struct virtio_net_stats_tx_basic {
 };
 ```
 
-The packets described below are all for a specific virtqueue.
+下面这些报文都是针对某条具体 virtqueue 的。
 
 tx_notifications
-: The number of driver notifications received by the device for this
-          transmitq.
+: 设备在发送队列上收到的驱动通知数量。
 
 tx_packets
-: This is the number of packets sent by the device (not the packets
-          got from the driver).
+: 设备发出的报文数量（不是从驱动那里收到的报文数量）。
 
 tx_bytes
-: This is the number of bytes sent by the device for all the sent packets
-          (not the bytes sent got from the driver).
+: 设备发出的所有报文的字节数（不是从驱动那里收到的字节数）。
 
 tx_interrupts
-: The number of interrupts generated by the device for this transmitq.
+: 设备为该发送队列产生的中断次数。
 
 tx_drops
-: The number of packets dropped by the device. The count includes all
-          types of packets dropped by the device.
+: 设备丢弃的报文数量，含设备丢弃的所有类型的报文。
 
 tx_drop_malformed
-: The number of packets dropped by the device, when the descriptors are
-          malformed. For example, the buffer is too short.
+: 因描述符格式有误（例如缓冲区太短）而被设备丢弃的报文数量。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-receiveq-csum-statistics)=
-##### Receiveq CSUM Statistics
+##### 接收队列 CSUM 统计
 
-The structure corresponding to the receiveq checksum statistics is
-`struct virtio_net_stats_rx_csum`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_RX_CSUM. This is for the receiveq.
+接收队列校验和统计对应的结构是 `struct virtio_net_stats_rx_csum`，对应类型为 VIRTIO_NET_STATS_TYPE_RX_CSUM，适用于接收队列。
 
-Only after the VIRTIO_NET_F_GUEST_CSUM is negotiated, the receiveq checksum
-statistics can be obtained.
+只有协商了 VIRTIO_NET_F_GUEST_CSUM 之后，才能取得接收队列校验和统计。
 
 ```c
 struct virtio_net_stats_rx_csum {
@@ -2988,32 +2312,28 @@ struct virtio_net_stats_rx_csum {
 };
 ```
 
-The packets described below were all presented on the specified virtqueue.
+下面这些报文都是在该 virtqueue 上出现过的。
 
 rx_csum_valid
-: The number of packets with VIRTIO_NET_HDR_F_DATA_VALID.
+: 带 VIRTIO_NET_HDR_F_DATA_VALID 的报文数量。
 
 rx_needs_csum
-: The number of packets with VIRTIO_NET_HDR_F_NEEDS_CSUM.
+: 带 VIRTIO_NET_HDR_F_NEEDS_CSUM 的报文数量。
 
 rx_csum_none
-: The number of packets without hardware checksum. The packet here refers
-          to the non-TCP/UDP packet that the device cannot recognize.
+: 不带硬件校验和的报文数量。这里的报文指设备识别不出的非 TCP/UDP 报文。
 
 rx_csum_bad
-: The number of packets with checksum mismatch.
+: 校验和不匹配的报文数量。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-transmitq-csum-statistics)=
-##### Transmitq CSUM Statistics
+##### 发送队列 CSUM 统计
 
-The structure corresponding to the transmitq checksum statistics is
-`struct virtio_net_stats_tx_csum`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_TX_CSUM. This is for the transmitq.
+发送队列校验和统计对应的结构是 `struct virtio_net_stats_tx_csum`，对应类型为 VIRTIO_NET_STATS_TYPE_TX_CSUM，适用于发送队列。
 
-Only after the VIRTIO_NET_F_CSUM is negotiated, the transmitq checksum
-statistics can be obtained.
+只有协商了 VIRTIO_NET_F_CSUM 之后，才能取得发送队列校验和统计。
 
-The following are the transmitq checksum statistics:
+发送队列校验和统计如下：
 
 ```c
 struct virtio_net_stats_tx_csum {
@@ -3024,26 +2344,22 @@ struct virtio_net_stats_tx_csum {
 };
 ```
 
-The packets described below are all for a specific virtqueue.
+下面这些报文都是针对某条具体 virtqueue 的。
 
 tx_csum_none
-: The number of packets which do not require hardware checksum.
+: 不需要硬件校验和的报文数量。
 
 tx_needs_csum
-: The number of packets which require checksum calculation by the device.
+: 需要设备计算校验和的报文数量。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-receiveq-gso-statistics)=
-##### Receiveq GSO Statistics
+##### 接收队列 GSO 统计
 
-The structure corresponding to the receivq GSO statistics is
-`struct virtio_net_stats_rx_gso`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_RX_GSO. This is for the receiveq.
+接收队列 GSO 统计对应的结构是 `struct virtio_net_stats_rx_gso`，对应类型为 VIRTIO_NET_STATS_TYPE_RX_GSO，适用于接收队列。
 
-If one or more of the VIRTIO_NET_F_GUEST_TSO4, VIRTIO_NET_F_GUEST_TSO6
-have been negotiated, the receiveq GSO statistics can be obtained.
+如果协商了 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6 中的一个或多个，就可以取得接收队列 GSO 统计。
 
-GSO packets refer to packets passed by the device to the driver where
-`gso_type` is not VIRTIO_NET_HDR_GSO_NONE.
+GSO 报文指设备交给驱动的、`gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE 的报文。
 
 ```c
 struct virtio_net_stats_rx_gso {
@@ -3056,36 +2372,28 @@ struct virtio_net_stats_rx_gso {
 };
 ```
 
-The packets described below were all presented on the specified virtqueue.
+下面这些报文都是在该 virtqueue 上出现过的。
 
 rx_gso_packets
-: The number of the GSO packets received by the device.
+: 设备收到的 GSO 报文数量。
 
 rx_gso_bytes
-: The bytes of the GSO packets received by the device.
-          This includes the header size of the GSO packet.
+: 设备收到的 GSO 报文字节数，含 GSO 报文的头部大小。
 
 rx_gso_packets_coalesced
-: The number of the GSO packets coalesced by the device.
+: 设备合并的 GSO 报文数量。
 
 rx_gso_bytes_coalesced
-: The bytes of the GSO packets coalesced by the device.
-          This includes the header size of the GSO packet.
+: 设备合并的 GSO 报文字节数，含 GSO 报文的头部大小。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-transmitq-gso-statistics)=
-##### Transmitq GSO Statistics
+##### 发送队列 GSO 统计
 
-The structure corresponding to the transmitq GSO statistics is
-`struct virtio_net_stats_tx_gso`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_TX_GSO. This is for the transmitq.
+发送队列 GSO 统计对应的结构是 `struct virtio_net_stats_tx_gso`，对应类型为 VIRTIO_NET_STATS_TYPE_TX_GSO，适用于发送队列。
 
-If one or more of the VIRTIO_NET_F_HOST_TSO4, VIRTIO_NET_F_HOST_TSO6,
-VIRTIO_NET_F_HOST_USO options have been negotiated, the transmitq GSO statistics
-can be obtained.
+如果协商了 VIRTIO_NET_F_HOST_TSO4、VIRTIO_NET_F_HOST_TSO6、VIRTIO_NET_F_HOST_USO 中的一个或多个选项，就可以取得发送队列 GSO 统计。
 
-GSO packets refer to packets passed by the driver to the device where
-`gso_type` is not VIRTIO_NET_HDR_GSO_NONE.
-See more {numref}`{number} <sec:device-types-network-device-device-operation-packet-transmission>`.
+GSO 报文指驱动交给设备的、`gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE 的报文。详见 {numref}`{number} <sec:device-types-network-device-device-operation-packet-transmission>`。
 
 ```c
 struct virtio_net_stats_tx_gso {
@@ -3100,37 +2408,32 @@ struct virtio_net_stats_tx_gso {
 };
 ```
 
-The packets described below are all for a specific virtqueue.
+下面这些报文都是针对某条具体 virtqueue 的。
 
 tx_gso_packets
-: The number of the GSO packets sent by the device.
+: 设备发出的 GSO 报文数量。
 
 tx_gso_bytes
-: The bytes of the GSO packets sent by the device.
+: 设备发出的 GSO 报文字节数。
 
 tx_gso_segments
-: The number of segments prepared from GSO packets.
+: 由 GSO 报文切分出的分段数量。
 
 tx_gso_segments_bytes
-: The bytes of segments prepared from GSO packets.
+: 由 GSO 报文切分出的分段的字节数。
 
 tx_gso_packets_noseg
-: The number of the GSO packets without segmentation.
+: 未做分段的 GSO 报文数量。
 
 tx_gso_bytes_noseg
-: The bytes of the GSO packets without segmentation.
+: 未做分段的 GSO 报文的字节数。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-receiveq-speed-statistics)=
-##### Receiveq Speed Statistics
+##### 接收队列速率统计
 
-The structure corresponding to the receiveq speed statistics is
-`struct virtio_net_stats_rx_speed`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_RX_SPEED. This is for the receiveq.
+接收队列速率统计对应的结构是 `struct virtio_net_stats_rx_speed`，对应类型为 VIRTIO_NET_STATS_TYPE_RX_SPEED，适用于接收队列。
 
-The device has the allowance for the speed. If VIRTIO_NET_F_SPEED_DUPLEX has
-been negotiated, the driver can get this by `speed`. When the received
-packets bitrate exceeds the `speed`, some packets may be dropped by the
-device.
+设备对速率有配额限制。如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，驱动可以通过 `speed` 得知该值。接收报文的比特率超过 `speed` 时，部分报文可能被设备丢弃。
 
 ```c
 struct virtio_net_stats_rx_speed {
@@ -3141,27 +2444,20 @@ struct virtio_net_stats_rx_speed {
 };
 ```
 
-The packets described below were all presented on the specified virtqueue.
+下面这些报文都是在该 virtqueue 上出现过的。
 
 rx_packets_allowance_exceeded
-: The number of the packets dropped by the device due to the received
-          packets bitrate exceeding the `speed`.
+: 因接收报文比特率超过 `speed` 而被设备丢弃的报文数量。
 
 rx_bytes_allowance_exceeded
-: The bytes of the packets dropped by the device due to the received
-          packets bitrate exceeding the `speed`.
+: 因接收报文比特率超过 `speed` 而被设备丢弃的报文字节数。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-transmitq-speed-statistics)=
-##### Transmitq Speed Statistics
+##### 发送队列速率统计
 
-The structure corresponding to the transmitq speed statistics is
-`struct virtio_net_stats_tx_speed`. The corresponding type is
-VIRTIO_NET_STATS_TYPE_TX_SPEED. This is for the transmitq.
+发送队列速率统计对应的结构是 `struct virtio_net_stats_tx_speed`，对应类型为 VIRTIO_NET_STATS_TYPE_TX_SPEED，适用于发送队列。
 
-The device has the allowance for the speed. If VIRTIO_NET_F_SPEED_DUPLEX has
-been negotiated, the driver can get this by `speed`. When the transmit
-packets bitrate exceeds the `speed`, some packets may be dropped by the
-device.
+设备对速率有配额限制。如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，驱动可以通过 `speed` 得知该值。发送报文的比特率超过 `speed` 时，部分报文可能被设备丢弃。
 
 ```c
 struct virtio_net_stats_tx_speed {
@@ -3172,161 +2468,102 @@ struct virtio_net_stats_tx_speed {
 };
 ```
 
-The packets described below were all presented on the specified virtqueue.
+下面这些报文都是在该 virtqueue 上出现过的。
 
 tx_packets_allowance_exceeded
-: The number of the packets dropped by the device due to the transmit packets
-          bitrate exceeding the `speed`.
+: 因发送报文比特率超过 `speed` 而被设备丢弃的报文数量。
 
 tx_bytes_allowance_exceeded
-: The bytes of the packets dropped by the device due to the transmit packets
-          bitrate exceeding the `speed`.
+: 因发送报文比特率超过 `speed` 而被设备丢弃的报文字节数。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-device-statistics)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Statistics
+##### 设备要求：设备统计
 
-When the VIRTIO_NET_F_DEVICE_STATS feature is negotiated, the device MUST reply
-to the command VIRTIO_NET_CTRL_STATS_QUERY with the
-`struct virtio_net_stats_capabilities`. `supported_stats_types`
-includes all the statistic types supported by the device.
+协商了 VIRTIO_NET_F_DEVICE_STATS 特性时，设备**必须**用 `struct virtio_net_stats_capabilities` 回应 VIRTIO_NET_CTRL_STATS_QUERY 命令。`supported_stats_types` 包含设备支持的所有统计类型。
 
-If `struct virtio_net_ctrl_queue_stats` is incorrect (such as the
-following), the device MUST set `ack` to VIRTIO_NET_ERR. Even if there is
-only one error, the device MUST fail the entire command.
+如果 `struct virtio_net_ctrl_queue_stats` 有误（例如下列情况），设备**必须**把 `ack` 置为 VIRTIO_NET_ERR。即使只有一处错误，设备也**必须**让整条命令失败。
 
-- `vq_index` exceeds the queue range.
+- `vq_index` 超出队列范围。
 
-- `types_bitmap` contains unknown types.
+- `types_bitmap` 含未知类型。
 
-- One or more of the bits present in `types_bitmap` is not valid
-          for the specified virtqueue.
+- `types_bitmap` 中置起的一位或多位对指定的 virtqueue 无效。
 
-- The feature corresponding to the specified `types_bitmap` was
-          not negotiated.
+- `types_bitmap` 对应的特性未协商。
 
-The device MUST set the actual size of the bytes occupied by the reply to the
-`size` of the `hdr`. And the device MUST set the `type` and
-the `vq_index` of the statistic header.
+设备**必须**把回复实际占用的字节数写入 `hdr` 的 `size`，并且**必须**设置统计头中的 `type` 和 `vq_index`。
 
-The `command-specific-result` buffer allocated by the driver may be
-smaller or bigger than all the statistics specified by
-`struct virtio_net_ctrl_queue_stats`. The device MUST fill up only upto
-the valid bytes.
+驱动分配的 `command-specific-result` 缓冲区可能比 `struct virtio_net_ctrl_queue_stats` 所指定的全部统计更小或更大。设备**必须**只填到有效字节为止。
 
-The statistics counter replied by the device MUST wrap around to zero by the
-device on the overflow.
+设备回复的统计计数器溢出时，**必须**回绕到零。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-device-statistics)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Device Statistics
+##### 驱动要求：设备统计
 
-The types contained in the `types_bitmap` MUST be queried from the device
-via command VIRTIO_NET_CTRL_STATS_QUERY.
+`types_bitmap` 中包含的类型，**必须**是通过 VIRTIO_NET_CTRL_STATS_QUERY 命令从设备查到的。
 
-`types_bitmap` in `struct virtio_net_ctrl_queue_stats` MUST be valid to the
-vq specified by `vq_index`.
+`struct virtio_net_ctrl_queue_stats` 中的 `types_bitmap`，**必须**对 `vq_index` 指定的 vq 有效。
 
-The `command-specific-result` buffer allocated by the driver MUST have
-enough capacity to store all the statistics reply headers defined in
-`struct virtio_net_ctrl_queue_stats`. If the
-`command-specific-result` buffer is fully utilized by the device but some
-replies are missed, it is possible that some statistics may exceed the capacity
-of the driver's records. In such cases, the driver should allocate additional
-space for the `command-specific-result` buffer.
+驱动分配的 `command-specific-result` 缓冲区，**必须**有足够容量存放 `struct virtio_net_ctrl_queue_stats` 中定义的所有统计回复头。如果该缓冲区已被设备填满、却仍有部分回复缺失，说明某些统计可能超出了驱动记录的容量。这种情况下，驱动应当为 `command-specific-result` 缓冲区分配更多空间。
 
 (sec:device-types-network-device-device-operation-flow-filter)=
-### Flow filter
+### 流过滤器
 
-A network device can support one or more flow filter rules. Each flow filter rule
-is applied by matching a packet and then taking an action, such as directing the packet
-to a specific receiveq or dropping the packet. An example of a match is
-matching on specific source and destination IP addresses.
+网络设备可以支持一条或多条流过滤规则。每条流过滤规则的工作方式是：先匹配报文，然后执行某个动作，例如把报文导向指定的接收队列，或者丢弃该报文。匹配的一个例子是匹配特定的源、目的 IP 地址。
 
-A flow filter rule is a device resource object that consists of a key,
-a processing priority, and an action to either direct a packet to a
-receive queue or drop the packet.
+一条流过滤规则是一个设备资源对象，由键、处理优先级，以及“把报文导向某条接收队列”或“丢弃报文”的动作组成。
 
-Each rule uses a classifier. The key is matched against the packet using
-a classifier, defining which fields in the packet are matched.
-A classifier resource object consists of one or more field selectors, each with
-a type that specifies the header fields to be matched against, and a mask.
-The mask can match whole fields or parts of a field in a header. Each
-rule resource object depends on the classifier resource object.
+每条规则都用一个分类器。键通过与分类器匹配来与报文比对，分类器定义了报文中的哪些字段参与匹配。一个分类器资源对象由一个或多个字段选择器组成，每个选择器有类型（指明要匹配的头部字段）和掩码。掩码既能匹配整个字段，也能匹配头部中字段的一部分。每条规则资源对象都依赖某个分类器资源对象。
 
-When a packet is received, relevant fields are extracted
-(in the same way) from both the packet and the key according to the
-classifier. The resulting field contents are then compared -
-if they are identical the rule action is taken, if they are not, the rule is ignored.
+收到报文时，按分类器从报文和键中（以相同方式）取出相关字段，比对取出的内容：完全相同就执行规则的动作，不同则忽略该规则。
 
-Multiple flow filter rules are part of a group. The rule resource object
-depends on the group. Each rule within a
-group has a rule priority, and each group also has a group priority. For a
-packet, a group with the highest priority is selected first. Within a group,
-rules are applied from highest to lowest priority, until one of the rules
-matches the packet and an action is taken. If all the rules within a group
-are ignored, the group with the next highest priority is selected, and so on.
+多条流过滤规则同属一个组，规则资源对象依赖该组。组内每条规则有规则优先级，每个组也有组优先级。对某个报文，先选出优先级最高的组；组内按优先级从高到低逐条应用规则，直到某条规则匹配并执行动作。如果组内所有规则都被忽略，就选优先级次高的组，依此类推。
 
-The device and the driver indicates flow filter resource limits using the capability
-{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap>` specifying the limits on the number of flow filter rule,
-group and classifier resource objects. The capability {numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap>` specifies which selectors the device supports.
-The driver indicates the selectors it is using by setting the flow
-filter selector capability, prior to adding any resource objects.
+设备与驱动通过 {numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap>` 中的 capability 表明流过滤器资源上限，即流过滤规则、组、分类器资源对象的数量限制。{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap>` 中的 capability 表明设备支持哪些选择器。驱动在添加任何资源对象之前，先设置流过滤器选择器 capability，以表明自己使用哪些选择器。
 
-The capability {numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap>` specifies which actions the device supports.
+{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap>` 中的 capability 表明设备支持哪些动作。
 
-The driver controls the flow filter rule, classifier and group resource objects using
-administration commands described in
-{numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>`.
+驱动用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>` 中所述的管理命令来管理流过滤规则、分类器和组资源对象。
 
 (sec:sec-device-types-network-device-device-operation-flow-filter-packet-processing-order)=
-#### Packet processing order
+#### 报文处理顺序
 
-Note that flow filter rules are applied after MAC/VLAN filtering. Flow filter
-rules take precedence over steering: if a flow filter rule results in an action,
-the steering configuration does not apply. The steering configuration only applies
-to packets for which no flow filter rule action was performed. For example,
-incoming packets can be processed in the following order:
+要注意，流过滤规则是在 MAC/VLAN 过滤之后应用的。流过滤规则优先于分流：只要某条流过滤规则执行了动作，分流配置就不再适用。分流配置只作用于没有任何流过滤规则动作的报文。例如，接收报文可以按下面的顺序处理：
 
-- apply steering configuration received using control virtqueue commands
-        VIRTIO_NET_CTRL_RX, VIRTIO_NET_CTRL_MAC and VIRTIO_NET_CTRL_VLAN.
+- 应用通过控制 virtqueue 命令 VIRTIO_NET_CTRL_RX、VIRTIO_NET_CTRL_MAC 和
+        VIRTIO_NET_CTRL_VLAN 下发的分流配置。
 
-- apply flow filter rules if any.
+- 应用流过滤规则（如果有）。
 
-- if no filter rule applied, apply steering configuration received using command
-        VIRTIO_NET_CTRL_MQ_RSS_CONFIG or as per automatic receive steering.
+- 若没有应用任何过滤规则，则应用通过 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令
+        下发的分流配置，或按自动接收分流处理。
 
-Some incoming packet processing examples:
+一些接收报文处理的例子：
 
-- If the packet is dropped by the flow filter rule, RSS
-        steering is ignored for the packet.
+- 若报文被流过滤规则丢弃，则对该报文忽略 RSS 分流。
 
-- If the packet is directed to a specific receiveq using flow filter rule,
-        the RSS steering is ignored for the packet.
+- 若报文被流过滤规则导向某条接收队列，则对该报文忽略 RSS 分流。
 
-- If a packet is dropped due to the VIRTIO_NET_CTRL_MAC configuration,
-        both flow filter rules and the RSS steering are ignored for the packet.
+- 若报文因 VIRTIO_NET_CTRL_MAC 配置被丢弃，则对该报文既忽略流过滤规则，
+        也忽略 RSS 分流。
 
-- If a packet does not match any flow filter rules,
-        the RSS steering is used to select the receiveq for the packet (if enabled).
+- 若报文不匹配任何流过滤规则，则用 RSS 分流为该报文选择接收队列（若已启用）。
 
-- If there are two flow filter groups configured as group_A and group_B
-        with respective group priorities as 4, and 5; flow filter rules of
-        group_B are applied first having highest group priority, if there is a match,
-        the flow filter rules of group_A are ignored; if there is no match for
-        the flow filter rules in group_B, the flow filter rules of next level group_A are applied.
+- 若有 group_A 和 group_B 两个流过滤组，组优先级分别为 4 和 5，则先应用
+        优先级最高的 group_B 的规则；若有匹配，就忽略 group_A 的规则；若 group_B
+        的规则都不匹配，则应用下一级 group_A 的规则。
 
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities)=
-#### Device and driver capabilities
+#### 设备与驱动的 capabilities
 
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap)=
 ##### VIRTIO_NET_FF_RESOURCE_CAP
 
-The capability VIRTIO_NET_FF_RESOURCE_CAP indicates the flow filter resource limits.
-`cap_specific_data` is in the format
-`struct virtio_net_ff_cap_data`.
+VIRTIO_NET_FF_RESOURCE_CAP capability 表明流过滤器资源上限。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_data`。
 
 ```c
 struct virtio_net_ff_cap_data {
@@ -3340,27 +2577,18 @@ struct virtio_net_ff_cap_data {
 };
 ```
 
-`groups_limit`, and `classifiers_limit` represent the maximum
-number of flow filter groups and classifiers, respectively, that the driver can create.
- `rules_limit` is the maximum number of
-flow fiilter rules that the driver can create across all the groups.
-`rules_per_group_limit` is the maximum number of flow filter rules that the driver
-can create for each flow filter group.
+`groups_limit` 和 `classifiers_limit` 分别表示驱动可以创建的流过滤组和分类器数量上限。`rules_limit` 表示驱动在所有组中总共可以创建的流过滤规则数量上限。`rules_per_group_limit` 表示驱动为每个流过滤组可以创建的规则数量上限。
 
-`last_rule_priority` is the highest priority that can be assigned to a
-flow filter rule.
+`last_rule_priority` 是可以赋给流过滤规则的最高优先级。
 
-`selectors_per_classifier_limit` is the maximum number of selectors
-that a classifier can have.
+`selectors_per_classifier_limit` 是一个分类器可以拥有的选择器数量上限。
 
-`reserved` is reserved and set to zero.
+`reserved` 为保留字段，置为零。
 
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap)=
 ##### VIRTIO_NET_FF_SELECTOR_CAP
 
-The capability VIRTIO_NET_FF_SELECTOR_CAP lists the supported selectors and the
-supported packet header fields for each selector.
-`cap_specific_data` is in the format `struct virtio_net_ff_cap_mask_data`.
+VIRTIO_NET_FF_SELECTOR_CAP capability 列出支持的选择器，以及每个选择器支持的报文头字段。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_mask_data`。
 
 (lst:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-virtio-net-ff-selector)=
 ```c
@@ -3382,93 +2610,63 @@ struct virtio_net_ff_cap_mask_data {
 #define VIRTIO_NET_FF_MASK_F_PARTIAL_MASK (1 << 0)
 ```
 
-`count` indicates number of valid entries in the `selectors` array.
-`selectors[]` is an array of supported selectors. Within each array entry:
-`type` specifies the type of the packet header, as defined in table
-{numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types`. `mask` specifies which fields of the
-packet header can be matched in a flow filter rule.
+`count` 表示 `selectors` 数组中有效表项的数量。`selectors[]` 是支持的选择器数组。每个数组元素中：`type` 指明报文头的类型，定义见表 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types`；`mask` 指明流过滤规则可以匹配该报文头的哪些字段。
 
-Each `type` is also listed in table
-{numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types`. `mask` is a byte array
-in network byte order. For example, when `type` is VIRTIO_NET_FF_MASK_TYPE_IPV6,
-the `mask` is in the format {ref}`IPv6 Header Format <intro:ipv6-header-format>`.
+每个 `type` 也在表 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types` 中列出。`mask` 是按网络字节序排列的字节数组。例如 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6 时，`mask` 的格式为 {ref}`IPv6 Header Format <intro:ipv6-header-format>`。
 
-If partial masking is not set, then all bits in each field have to be either all 0s
-to ignore this field or all 1s to match on this field. If partial masking is set,
-then any combination of bits can bit set to match on these bits.
-For example, when a selector `type` is VIRTIO_NET_FF_MASK_TYPE_ETH, if
-`mask[0-12]` are zero and `mask[13-14]` are 0xff (all 1s), it
-indicates that matching is only supported for `EtherType` of
-`Ethernet MAC frame`, matching is not supported for
-`Destination Address` and `Source Address`.
+如果未启用部分掩码，那么每个字段的所有位要么全为 0（忽略该字段），要么全为 1（匹配该字段）。如果启用了部分掩码，则可以置起任意组合的位来匹配这些位。例如选择器 `type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH 时，若 `mask[0-12]` 为零、`mask[13-14]` 全为 0xff（全 1），表示只支持匹配 `Ethernet MAC frame` 的 `EtherType`，不支持匹配 `Destination Address` 和 `Source Address`。
 
-The entries in the array `selectors` are ordered by
-`type`, with each `type` value only appearing once.
+`selectors` 数组中的表项按 `type` 排序，每个 `type` 值只出现一次。
 
-`length` is the length of a dynamic array `mask` in bytes.
-`reserved` and `reserved1` are reserved and set to zero.
+`length` 是动态数组 `mask` 的字节长度。`reserved` 和 `reserved1` 为保留字段，置为零。
 
-::::{list-table} Flow filter selector types
+::::{list-table} 流过滤器选择器类型
 :name: table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types
 :header-rows: 1
 
-* - Type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 说明
 * - 0x0
   - -
-  - Reserved
+  - 保留
 * - 0x1
   - VIRTIO_NET_FF_MASK_TYPE_ETH
-  - 14 bytes of frame header starting from destination address described in {ref}`IEEE 802.3-2022 <intro:ieee-802-3-2022>`
+  - 从目的地址开始的 14 字节帧头，见 {ref}`IEEE 802.3-2022 <intro:ieee-802-3-2022>`
 * - 0x2
   - VIRTIO_NET_FF_MASK_TYPE_IPV4
-  - 20 bytes of {ref}`IPv4: Internet Header Format <intro:internet-header-format>`
+  - {ref}`IPv4: Internet Header Format <intro:internet-header-format>` 的 20 字节
 * - 0x3
   - VIRTIO_NET_FF_MASK_TYPE_IPV6
-  - 40 bytes of {ref}`IPv6 Header Format <intro:ipv6-header-format>`
+  - {ref}`IPv6 Header Format <intro:ipv6-header-format>` 的 40 字节
 * - 0x4
   - VIRTIO_NET_FF_MASK_TYPE_TCP
-  - 20 bytes of {ref}`TCP Header Format <intro:tcp-header-format>`
+  - {ref}`TCP Header Format <intro:tcp-header-format>` 的 20 字节
 * - 0x5
   - VIRTIO_NET_FF_MASK_TYPE_UDP
-  - 8 bytes of UDP header described in {ref}`UDP <intro:udp>`
+  - {ref}`UDP <intro:udp>` 所述的 8 字节 UDP 头
 * - 0x6
   - VIRTIO_NET_FF_MASK_TYPE_ESP
-  - 8 bytes of ESP header
+  - ESP 头的 8 字节
 * - 0x7 - 0xFF
   -
-  - Reserved for future
+  - 保留备将来使用
 ::::
 
-When VIRTIO_NET_FF_MASK_F_PARTIAL_MASK (bit 0) is set, it indicates that
-partial masking is supported for all the fields of the selector identified by `type`.
+置起 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK（位 0）表示 `type` 所指选择器的所有字段都支持部分掩码。
 
-For the selector `type` VIRTIO_NET_FF_MASK_TYPE_IPV4, if a partial mask is unsupported,
-then matching on an individual bit of `Flags` in the
-`IPv4: Internet Header Format` is unsupported. `Flags` has to match as a whole
-if it is supported.
+对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 的选择器，若不支持部分掩码，则不支持对 `IPv4: Internet Header Format` 中 `Flags` 的单个位做匹配；若支持，则 `Flags` 必须整体匹配。
 
-For the selector `type` VIRTIO_NET_FF_MASK_TYPE_IPV4, `mask` includes fields
-up to the `Destination Address`; that is, `Options` and
-`Padding` are excluded.
+对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 的选择器，`mask` 只涵盖到 `Destination Address` 为止的字段，即不含 `Options` 和 `Padding`。
 
-For the selector `type` VIRTIO_NET_FF_MASK_TYPE_IPV6, the `Next Header` field
-of the `mask` corresponds to the `Next Header` in the packet
-when `IPv6 Extension Headers` are not present. When the packet includes
-one or more `IPv6 Extension Headers`, the `Next Header` field of
-the `mask` corresponds to the `Next Header` of the last
-`IPv6 Extension Header` in the packet.
+对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6 的选择器，当报文中没有 `IPv6 Extension Headers` 时，`mask` 的 `Next Header` 字段对应报文中的 `Next Header`。当报文中含一个或多个 `IPv6 Extension Headers` 时，`mask` 的 `Next Header` 字段对应报文中最后一个 `IPv6 Extension Header` 的 `Next Header`。
 
-For the selector `type` VIRTIO_NET_FF_MASK_TYPE_TCP, `Control bits`
-are treated as individual fields for matching; that is, matching individual
-`Control bits` does not depend on the partial mask support.
+对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_TCP 的选择器，`Control bits` 按独立字段处理匹配，也就是说，匹配单个 `Control bits` 不依赖部分掩码支持。
 
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap)=
 ##### VIRTIO_NET_FF_ACTION_CAP
 
-The capability VIRTIO_NET_FF_ACTION_CAP lists the supported actions in a rule.
-`cap_specific_data` is in the format `struct virtio_net_ff_cap_actions`.
+VIRTIO_NET_FF_ACTION_CAP capability 列出规则中支持的动作。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_actions`。
 
 ```c
 struct virtio_net_ff_actions {
@@ -3478,49 +2676,42 @@ struct virtio_net_ff_actions {
 };
 ```
 
-`actions` is an array listing all possible actions.
-The entries in the array are ordered from the smallest to the largest,
-with each supported value appearing exactly once. Each entry can have the
-following values:
+`actions` 是列出所有可能动作的数组。数组表项从小到大排列，每个支持的值只出现一次。每个表项可以取下列值：
 
-::::{list-table} Flow filter rule actions
+::::{list-table} 流过滤规则动作
 :name: table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap-flow-filter-rule-actions
 :header-rows: 1
 
-* - Action
-  - Name
-  - Description
+* - 动作
+  - 名称
+  - 说明
 * - 0x0
   - -
-  - reserved
+  - 保留
 * - 0x1
   - VIRTIO_NET_FF_ACTION_DROP
-  - Matching packet will be dropped by the device
+  - 匹配的报文将被设备丢弃
 * - 0x2
   - VIRTIO_NET_FF_ACTION_DIRECT_RX_VQ
-  - Matching packet will be directed to a receive queue
+  - 匹配的报文将被导向某条接收队列
 * - 0x3
   - VIRTIO_NET_FF_ACTION_IPSEC
-  - Matching packet will undergo IPsec processing
+  - 匹配的报文将进行 IPsec 处理
 * - 0x4
   - VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE
-  - Matching packet will first undergo IPsec processing, followed by the flow filter rules again
+  - 匹配的报文先进行 IPsec 处理，然后再次经过流过滤规则
 * - 0x5 - 0xFF
   -
-  - Reserved for future
+  - 保留备将来使用
 ::::
 
 (par:device-types-network-device-device-operation-flow-filter-resource-objects)=
-#### Resource objects
+#### 资源对象
 
 (par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-group)=
 ##### VIRTIO_NET_RESOURCE_OBJ_FF_GROUP
 
-A flow filter group contains between 0 and `rules_limit` rules, as specified by the
-capability VIRTIO_NET_FF_RESOURCE_CAP. For the flow filter group object both
-`resource_obj_specific_data` and
-`resource_obj_specific_result` are in the format
-`struct virtio_net_resource_obj_ff_group`.
+一个流过滤组可以包含 0 到 `rules_limit` 条规则，上限由 VIRTIO_NET_FF_RESOURCE_CAP capability 给出。对于流过滤组对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_group`。
 
 ```c
 struct virtio_net_resource_obj_ff_group {
@@ -3528,21 +2719,14 @@ struct virtio_net_resource_obj_ff_group {
 };
 ```
 
-`group_priority` specifies the priority for the group. Each group has a
-distinct priority. For each incoming packet, the device tries to apply rules
-from groups from higher `group_priority` value to lower, until either a
-rule matches the packet or all groups have been tried.
+`group_priority` 指定该组的优先级。每个组的优先级各不相同。对每个接收报文，设备尝试按 `group_priority` 从高到低依次应用各组规则，直到某条规则匹配，或所有组都试过为止。
 
 (par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-classifier)=
 ##### VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER
 
-A classifier is used to match a flow filter key against a packet. The
-classifier defines the desired packet fields to match, and is represented by
-the VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER device resource object.
+分类器用来把流过滤键与报文做匹配。分类器定义了要匹配的报文字段，用 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 设备资源对象表示。
 
-For the flow filter classifier object both `resource_obj_specific_data` and
-`resource_obj_specific_result` are in the format
-`struct virtio_net_resource_obj_ff_classifier`.
+对于流过滤器分类器对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_classifier`。
 
 ```c
 struct virtio_net_resource_obj_ff_classifier {
@@ -3552,50 +2736,26 @@ struct virtio_net_resource_obj_ff_classifier {
 };
 ```
 
-A classifier is an array of `selectors`. The number of selectors in the
-array is indicated by `count`. The selector has a type that specifies
-the header fields to be matched against, and a mask.
-See {ref}`Listing <lst:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-virtio-net-ff-selector>`
-for details about selectors.
+分类器是一个 `selectors` 数组，数组中的选择器数量由 `count` 给出。选择器有类型（指明要匹配的头部字段）和掩码。选择器的细节见 {ref}`相关代码清单 <lst:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-virtio-net-ff-selector>`。
 
-The first selector is always VIRTIO_NET_FF_MASK_TYPE_ETH. When there are multiple
-selectors, a second selector can be either VIRTIO_NET_FF_MASK_TYPE_IPV4
-or VIRTIO_NET_FF_MASK_TYPE_IPV6. If the third selector exists, it can be set to
-VIRTIO_NET_FF_MASK_TYPE_UDP, VIRTIO_NET_FF_MASK_TYPE_TCP and VIRTIO_NET_FF_MASK_TYPE_ESP.
-For example, to match a Ethernet IPv6 UDP packet,
-`selectors[0].type` is set to VIRTIO_NET_FF_MASK_TYPE_ETH, `selectors[1].type`
-is set to VIRTIO_NET_FF_MASK_TYPE_IPV6 and `selectors[2].type` is
-set to VIRTIO_NET_FF_MASK_TYPE_UDP; accordingly, `selectors[0].mask[0-13]` is
-for Ethernet header fields, `selectors[1].mask[0-39]` is set for IPV6 header
-and `selectors[2].mask[0-7]` is set for UDP header.
+第一个选择器总是 VIRTIO_NET_FF_MASK_TYPE_ETH。有多个选择器时，第二个可以是 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6。如果有第三个选择器，可以设为 VIRTIO_NET_FF_MASK_TYPE_UDP、VIRTIO_NET_FF_MASK_TYPE_TCP 或 VIRTIO_NET_FF_MASK_TYPE_ESP。例如要匹配以太网上的 IPv6 UDP 报文，就把 `selectors[0].type` 设为 VIRTIO_NET_FF_MASK_TYPE_ETH、`selectors[1].type` 设为 VIRTIO_NET_FF_MASK_TYPE_IPV6、`selectors[2].type` 设为 VIRTIO_NET_FF_MASK_TYPE_UDP；相应地，`selectors[0].mask[0-13]` 用于以太网头字段，`selectors[1].mask[0-39]` 用于 IPv6 头，`selectors[2].mask[0-7]` 用于 UDP 头。
 
-When there are multiple selectors, the type of the (N+1){sup}`th` selector
-affects the mask of the (N){sup}`th` selector. If
-`count` is 2 or more, all the mask bits within `selectors[0]`
-corresponding to `EtherType` of an Ethernet header are set.
+有多个选择器时，第（N+1）个选择器的类型会影响第（N）个选择器的掩码。若 `count` 为 2 或更大，`selectors[0]` 中对应以太网头 `EtherType` 的掩码位要全部置起。
 
-If `count` is more than 2:
+若 `count` 大于 2：
 
-- if `selector[1].type` is, VIRTIO_NET_FF_MASK_TYPE_IPV4, then, all the mask bits within
-  `selector[1]` for `Protocol` is set.
+- 若 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4，则 `selector[1]`
+  中对应 `Protocol` 的掩码位要全部置起。
 
-- if `selector[1].type` is, VIRTIO_NET_FF_MASK_TYPE_IPV6, then, all the mask bits within
-  `selector[1]` for `Next Header` is set.
+- 若 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6，则 `selector[1]`
+  中对应 `Next Header` 的掩码位要全部置起。
 
-If for a given packet header field, a subset of bits of a field is to be matched,
-and if the partial mask is supported, the flow filter
-mask object can specify a mask which has fewer bits set than the packet header
-field size. For example, a partial mask for the Ethernet header source mac
-address can be of 1-bit for multicast detection instead of 48-bits.
+如果对某个报文头字段只想匹配其中一部分位，且支持部分掩码，流过滤掩码对象可以给出一个置起位数少于该报文字段宽度的掩码。例如对以太网头源 MAC 地址做部分掩码时，可以用 1 位来做组播判定，而不必用 48 位。
 
 (par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-rule)=
 ##### VIRTIO_NET_RESOURCE_OBJ_FF_RULE
 
-Each flow filter rule resource object comprises a key, a priority, and an action.
-For the flow filter rule object,
-`resource_obj_specific_data` and
-`resource_obj_specific_result` are in the format
-`struct virtio_net_resource_obj_ff_rule`.
+每条流过滤规则资源对象由键、优先级和动作组成。对于流过滤规则对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_rule`。
 
 ```c
 struct virtio_net_resource_obj_ff_rule {
@@ -3611,433 +2771,258 @@ struct virtio_net_resource_obj_ff_rule {
 };
 ```
 
-`group_id` is the resource object ID of the flow filter group to which
-this rule belongs. `classifier_id` is the resource object ID of the
-classifier used to match a packet against the `key`.
+`group_id` 是该规则所属流过滤组的资源对象 ID。`classifier_id` 是用于把 `key` 与报文做匹配的分类器的资源对象 ID。
 
-`rule_priority` denotes the priority of the rule within the group
-specified by the `group_id`.
-Rules within the group are applied from the highest to the lowest priority
-until a rule matches the packet and an
-action is taken. Rules with the same priority can be applied in any order.
+`rule_priority` 表示该规则在 `group_id` 所指定组内的优先级。组内规则按优先级从高到低依次应用，直到某条规则匹配并执行动作。同一优先级的规则可以按任意顺序应用。
 
-`reserved` and `reserved1` are reserved and set to 0.
+`reserved` 和 `reserved1` 为保留字段，置为 0。
 
-`keys[][]` is an array of keys to match against packets, using
-the classifier specified by `classifier_id`. Each entry (key) comprises
-a byte array, and they are located one immediately after another.
-The size (number of entries) of the array is exactly the same as that of
-`selectors` in the classifier, or in other words, `count`
-in the classifier.
+`keys[][]` 是用于与报文匹配的键数组，匹配用的是 `classifier_id` 指定的分类器。每个表项（键）是一个字节数组，它们紧挨着依次排列。该数组的大小（表项数）与分类器中 `selectors` 的数量完全相同，也就是分类器中的 `count`。
 
-`key_length` specifies the total length of `keys` in bytes.
-In other words, it equals the sum total of `length` of all
-selectors in `selectors` in the classifier specified by
-`classifier_id`.
+`key_length` 指定 `keys` 的总字节长度。也就是说，它等于 `classifier_id` 所指定分类器中 `selectors` 各选择器 `length` 之和。
 
-For example, if a classifier object's `selectors[0].type` is
-VIRTIO_NET_FF_MASK_TYPE_ETH and `selectors[1].type` is
-VIRTIO_NET_FF_MASK_TYPE_IPV6,
-then selectors[0].length is 14 and selectors[1].length is 40.
-Accordingly, the `key_length` is set to 54.
-This setting indicates that the `key` array's length is 54 bytes
-comprising a first byte array of 14 bytes for the
-Ethernet MAC header in bytes 0-13, immediately followed by 40 bytes for the
-IPv6 header in bytes 14-53.
+例如某个分类器对象的 `selectors[0].type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH、`selectors[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6，那么 selectors[0].length 为 14、selectors[1].length 为 40，相应地 `key_length` 为 54。这表示 `key` 数组长 54 字节：先是 0–13 字节的 14 字节以太网 MAC 头，紧接着是 14–53 字节的 40 字节 IPv6 头。
 
-When there are multiple selectors in the classifier object, the key bytes
-for (N){sup}`th` selector are set so that
-(N+1){sup}`th` selector can be matched.
+分类器对象中有多个选择器时，第（N）个选择器的键字节要设置成能让第（N+1）个选择器继续匹配。
 
-If `count` is 2 or more, key bytes of `EtherType`
-are set according to {ref}`IEEE 802 Ethertypes <intro:ieee-802-ethertypes>`
-for VIRTIO_NET_FF_MASK_TYPE_IPV4 or VIRTIO_NET_FF_MASK_TYPE_IPV6 respectively.
+若 `count` 为 2 或更大，`EtherType` 的键字节要按 {ref}`IEEE 802 Ethertypes <intro:ieee-802-ethertypes>` 分别对应 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6 设置。
 
-If `count` is more than 2, when `selector[1].type` is
-VIRTIO_NET_FF_MASK_TYPE_IPV4 or VIRTIO_NET_FF_MASK_TYPE_IPV6, key
-bytes of `Protocol` or `Next Header` is set as per
-`Protocol Numbers` defined {ref}`IANA Protocol Numbers <intro:iana-protocol-numbers>`
-respectively.
+若 `count` 大于 2，且 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6，则 `Protocol` 或 `Next Header` 的键字节分别按 {ref}`IANA Protocol Numbers <intro:iana-protocol-numbers>` 定义的 `Protocol Numbers` 设置。
 
-`action` is the action to take when a packet matches the
-`key` using the `classifier_id`. Supported actions are described in
-{numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap-flow-filter-rule-actions`.
+`action` 是用 `classifier_id` 判断报文与 `key` 匹配后要执行的动作。支持的动作见 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap-flow-filter-rule-actions`。
 
-`vq_index` specifies a receive virtqueue. When the `action` is set
-to VIRTIO_NET_FF_ACTION_DIRECT_RX_VQ, and the packet matches the `key`,
-the matching packet is directed to this virtqueue.
+`vq_index` 指定一条接收 virtqueue。当 `action` 为 VIRTIO_NET_FF_ACTION_DIRECT_RX_VQ、且报文与 `key` 匹配时，匹配的报文被导向该 virtqueue。
 
-Note that at most one action is ever taken for a given packet. If a rule is
-applied and an action is taken, the action of other rules is not taken.
+注意，对一个报文最多只执行一个动作。若某条规则被应用并执行了动作，其他规则的动作就不再执行。
 
 (devicenormative:device-types-network-device-device-operation-flow-filter)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Flow filter
+#### 设备要求：流过滤器
 
-When the device supports flow filter operations,
+当设备支持流过滤器操作时：
 
-- the device MUST set VIRTIO_NET_FF_RESOURCE_CAP, VIRTIO_NET_FF_SELECTOR_CAP
-  and VIRTIO_NET_FF_ACTION_CAP capability in the `supported_caps` in the
-  command VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY.
+- 设备**必须**在 VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY 命令的 `supported_caps` 中
+  给出 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP 和
+  VIRTIO_NET_FF_ACTION_CAP capability。
 
-- the device MUST support the administration commands
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE,
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY, VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY,
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for the resource types
-  VIRTIO_NET_RESOURCE_OBJ_FF_GROUP, VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER and
-  VIRTIO_NET_RESOURCE_OBJ_FF_RULE.
+- 对资源类型 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、
+  VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 和 VIRTIO_NET_RESOURCE_OBJ_FF_RULE，
+  设备**必须**支持管理命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、
+  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY、
+  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY。
 
-When any of the VIRTIO_NET_FF_RESOURCE_CAP, VIRTIO_NET_FF_SELECTOR_CAP, or
-VIRTIO_NET_FF_ACTION_CAP capability is disabled, the device SHOULD set
-`status` to VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE for the commands
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE,
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY, VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY,
-and VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY. These commands apply to the resource
-`type` of VIRTIO_NET_RESOURCE_OBJ_FF_GROUP, VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER, and
-VIRTIO_NET_RESOURCE_OBJ_FF_RULE.
+当 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP、VIRTIO_NET_FF_ACTION_CAP 中任何一个被禁用时，对于资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER、VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。
 
-The device SHOULD set `status` to VIRTIO_ADMIN_STATUS_EINVAL for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE when the resource `type`
-is VIRTIO_NET_RESOURCE_OBJ_FF_GROUP, if a flow filter group already exists
-with the supplied `group_priority`.
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、且已存在具有所给 `group_priority` 的流过滤组时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL。
 
-The device SHOULD set `status` to VIRTIO_ADMIN_STATUS_ENOSPC for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE when the resource `type`
-is VIRTIO_NET_RESOURCE_OBJ_FF_GROUP, if the number of flow filter group
-objects in the device exceeds the lower of the configured driver
-capabilities `groups_limit` and `rules_per_group_limit`.
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、且设备中流过滤组对象的数量超过所配置驱动能力 `groups_limit` 与 `rules_per_group_limit` 中较小者时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_ENOSPC。
 
-The device SHOULD set `status` to VIRTIO_ADMIN_STATUS_ENOSPC for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE when the resource `type` is
-VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER, if the number of flow filter selector
-objects in the device exceeds the configured driver capability
-`classifiers_limit`.
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER、且设备中流过滤器选择器对象的数量超过所配置驱动能力 `classifiers_limit` 时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_ENOSPC。
 
-The device SHOULD set `status` to VIRTIO_ADMIN_STATUS_EBUSY for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for a flow filter group when
-the flow filter group has one or more flow filter rules depending on it.
+当某流过滤组上还依赖着一条或多条流过滤规则时，对其实施 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_EBUSY。
 
-The device SHOULD set `status` to VIRTIO_ADMIN_STATUS_EBUSY for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for a flow filter classifier when
-the flow filter classifier has one or more flow filter rules depending on it.
+当某流过滤器分类器上还依赖着一条或多条流过滤规则时，对其实施 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_EBUSY。
 
-The device SHOULD fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE for the
-flow filter rule resource object if,
+出现下列情况时，设备**应当**让流过滤规则资源对象的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
-- `vq_index` is not a valid receive virtqueue index for
-  the VIRTIO_NET_FF_ACTION_DIRECT_RX_VQ action,
+- 对 VIRTIO_NET_FF_ACTION_DIRECT_RX_VQ 动作来说，`vq_index` 不是有效的
+  接收 virtqueue 索引；
 
-- `priority` is greater than or equal to
-        `last_rule_priority`,
+- `priority` 大于或等于 `last_rule_priority`；
 
-- `id` is greater than or equal to `rules_limit` or
-        greater than or equal to `rules_per_group_limit`, whichever is lower,
+- `id` 大于或等于 `rules_limit`，或者大于或等于 `rules_per_group_limit`
+  （以较小者为准）；
 
-- the length of `keys` and the length of all the mask bytes of
-        `selectors[].mask` as referred by `classifier_id` differs,
+- `keys` 的长度与 `classifier_id` 所指 `selectors[].mask` 各掩码字节总长度
+  不一致；
 
-- the supplied `action` is not supported in the capability VIRTIO_NET_FF_ACTION_CAP.
+- 所给 `action` 在 capability VIRTIO_NET_FF_ACTION_CAP 中不受支持。
 
-When the flow filter directs a packet to the virtqueue identified by
-`vq_index` and if the receive virtqueue is reset, the device
-MUST drop such packets.
+当流过滤器把报文导向 `vq_index` 所指的 virtqueue、而该接收 virtqueue 正在复位时，设备**必须**丢弃这类报文。
 
-Upon applying a flow filter rule to a packet, the device MUST STOP any further
-application of rules and cease applying any other steering configurations.
+对流过滤规则应用于某个报文之后，设备**必须**停止继续应用规则，并停止应用其他任何分流配置。
 
-For multiple flow filter groups, the device MUST apply the rules from
-the group with the highest priority. If any rule from this group is applied,
-the device MUST ignore the remaining groups. If none of the rules from the
-highest priority group match, the device MUST apply the rules from
-the group with the next highest priority, until either a rule matches or
-all groups have been attempted.
+存在多个流过滤组时，设备**必须**从优先级最高的组开始应用规则。该组中只要有规则被应用，设备**必须**忽略其余各组。如果优先级最高的组中没有任何规则匹配，设备**必须**按优先级依次应用次高组的规则，直到某条规则匹配，或所有组都试过。
 
-The device MUST apply the rules within the group from the highest to the
-lowest priority until a rule matches the packet, and the device MUST take
-the action. If an action is taken, the device MUST not take any other
-action for this packet.
+组内规则，设备**必须**按优先级从高到低应用，直到某条规则匹配并执行动作。一旦执行了动作，设备**必须**不再为该报文执行其他动作。
 
-The device MAY apply the rules with the same `rule_priority` in any
-order within the group.
+组内 `rule_priority` 相同的规则，设备**可以**按任意顺序应用。
 
-The device MUST process incoming packets in the following order:
+设备**必须**按下面的顺序处理接收报文：
 
-- apply the steering configuration received using control virtqueue
-        commands VIRTIO_NET_CTRL_RX, VIRTIO_NET_CTRL_MAC, and
-        VIRTIO_NET_CTRL_VLAN.
+- 应用通过控制 virtqueue 命令 VIRTIO_NET_CTRL_RX、VIRTIO_NET_CTRL_MAC 和
+        VIRTIO_NET_CTRL_VLAN 下发的分流配置。
 
-- apply flow filter rules if any.
+- 应用流过滤规则（如果有）。
 
-- if no filter rule is applied, apply the steering configuration
-        received using the command VIRTIO_NET_CTRL_MQ_RSS_CONFIG
-        or according to automatic receive steering.
+- 若没有应用任何过滤规则，则应用通过 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令下发的
+        分流配置，或按自动接收分流处理。
 
-When processing an incoming packet, if the packet is dropped at any stage, the device
-MUST skip further processing.
+处理接收报文时，只要报文在任一阶段被丢弃，设备**必须**跳过后续处理。
 
-When the device drops the packet due to the configuration done using the control
-virtqueue commands VIRTIO_NET_CTRL_RX or VIRTIO_NET_CTRL_MAC or VIRTIO_NET_CTRL_VLAN,
-the device MUST skip flow filter rules for this packet.
+当设备因控制 virtqueue 命令 VIRTIO_NET_CTRL_RX、VIRTIO_NET_CTRL_MAC 或 VIRTIO_NET_CTRL_VLAN 所做的配置而丢弃报文时，设备**必须**对该报文跳过流过滤规则。
 
-When the device performs flow filter match operations and if the operation
-result did not have any match in all the groups, the receive packet processing
-continues to next level, i.e. to apply configuration done using
-VIRTIO_NET_CTRL_MQ_RSS_CONFIG command.
+设备进行流过滤匹配、而所有组都没有匹配时，接收报文的处理继续进入下一层，即应用通过 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令所做的配置。
 
-The device MUST support the creation of flow filter classifier objects
-using the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE with `flags`
-set to VIRTIO_NET_FF_MASK_F_PARTIAL_MASK;
-this support is required even if all the bits of the masks are set for
-a field in `selectors`, provided that partial masking is supported
-for the selectors.
+设备**必须**支持在 `flags` 置为 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK 的情况下，用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令创建流过滤器分类器对象；只要选择器支持部分掩码，即使 `selectors` 中某字段的掩码位全部置起，也必须支持这样做。
 
 (drivernormative:device-types-network-device-device-operation-flow-filter)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Flow filter
+#### 驱动要求：流过滤器
 
-The driver MUST enable VIRTIO_NET_FF_RESOURCE_CAP, VIRTIO_NET_FF_SELECTOR_CAP,
-and VIRTIO_NET_FF_ACTION_CAP capabilities to use flow filter.
+驱动**必须**启用 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP 和 VIRTIO_NET_FF_ACTION_CAP 这几个 capabilities 才能使用流过滤器。
 
-The driver SHOULD NOT remove a flow filter group using the command
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY when one or more flow filter rules
-depend on that group. The driver SHOULD only destroy the group after
-all the associated rules have been destroyed.
+当某个流过滤组上还依赖着一条或多条流过滤规则时，驱动**不应当**用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令删除该组。驱动**应当**在所有相关规则销毁之后，再销毁该组。
 
-The driver SHOULD NOT remove a flow filter classifier using the command
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY when one or more flow filter rules
-depend on the classifier. The driver SHOULD only destroy the classifier
-after all the associated rules have been destroyed.
+当某个流过滤器分类器上还依赖着一条或多条流过滤规则时，驱动**不应当**用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令删除该分类器。驱动**应当**在所有相关规则销毁之后，再销毁该分类器。
 
-The driver SHOULD NOT add multiple flow filter rules with the same
-`rule_priority` within a flow filter group, as these rules MAY match
-the same packet. The driver SHOULD assign different `rule_priority`
-values to different flow filter rules if multiple rules may match a single
-packet.
+驱动**不应当**在同一个流过滤组内添加多条 `rule_priority` 相同的规则，因为这些规则可能匹配同一个报文。如果多条规则可能匹配同一个报文，驱动**应当**为它们分配不同的 `rule_priority`。
 
-For the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE, when creating a resource
-of `type` VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER, the driver MUST set:
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 的资源时，驱动**必须**设置：
 
-- `selectors[0].type` to VIRTIO_NET_FF_MASK_TYPE_ETH.
+- `selectors[0].type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH。
 
-- `selectors[1].type` to VIRTIO_NET_FF_MASK_TYPE_IPV4 or
-        VIRTIO_NET_FF_MASK_TYPE_IPV6 when `count` is more than 1,
+- `count` 大于 1 时，`selectors[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或
+        VIRTIO_NET_FF_MASK_TYPE_IPV6。
 
-- `selectors[2].type` VIRTIO_NET_FF_MASK_TYPE_UDP or
-        VIRTIO_NET_FF_MASK_TYPE_TCP when `count` is more than 2.
+- `count` 大于 2 时，`selectors[2].type` 为 VIRTIO_NET_FF_MASK_TYPE_UDP 或
+        VIRTIO_NET_FF_MASK_TYPE_TCP。
 
-For the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE, when creating a resource
-of `type` VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER, the driver MUST set:
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 的资源时，驱动**必须**设置：
 
-- `selectors[0].mask` bytes to all 1s for the `EtherType`
-         when `count` is 2 or more.
+- `count` 为 2 或更大时，`selectors[0].mask` 中 `EtherType` 对应的字节全为 1。
 
-- `selectors[1].mask` bytes to all 1s for `Protocol` or `Next Header`
-         when `selector[1].type` is VIRTIO_NET_FF_MASK_TYPE_IPV4 or VIRTIO_NET_FF_MASK_TYPE_IPV6,
-         and when `count` is more than 2.
+- `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6、
+        且 `count` 大于 2 时，`selectors[1].mask` 中 `Protocol` 或 `Next Header`
+        对应的字节全为 1。
 
-For the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE, the resource `type`
-VIRTIO_NET_RESOURCE_OBJ_FF_RULE, if the corresponding classifier object's
-`count` is 2 or more, the driver MUST SET the `keys` bytes of
-`EtherType` in accordance with
-{ref}`IEEE 802 Ethertypes <intro:ieee-802-ethertypes>`
-for either VIRTIO_NET_FF_MASK_TYPE_IPV4 or VIRTIO_NET_FF_MASK_TYPE_IPV6.
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令中 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的资源，若相应分类器对象的 `count` 为 2 或更大，驱动**必须**按 {ref}`IEEE 802 Ethertypes <intro:ieee-802-ethertypes>`，分别针对 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6 设置 `EtherType` 的 `keys` 字节。
 
-For the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE, when creating a resource of
-`type` VIRTIO_NET_RESOURCE_OBJ_FF_RULE, if the corresponding classifier
-object's `count` is more than 2, and the `selector[1].type` is either
-VIRTIO_NET_FF_MASK_TYPE_IPV4 or VIRTIO_NET_FF_MASK_TYPE_IPV6, the driver MUST
-set the `keys` bytes for the `Protocol` or `Next Header`
-according to {ref}`IANA Protocol Numbers <intro:iana-protocol-numbers>` respectively.
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的资源时，若相应分类器对象的 `count` 大于 2、且 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6，驱动**必须**按 {ref}`IANA Protocol Numbers <intro:iana-protocol-numbers>` 分别设置 `Protocol` 或 `Next Header` 的 `keys` 字节。
 
-The driver SHOULD set all the bits for a field in the mask of a selector in both the
-capability and the classifier object, unless the VIRTIO_NET_FF_MASK_F_PARTIAL_MASK
-is enabled.
+除非启用了 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK，驱动在 capability 和分类器对象中为选择器掩码的某个字段设置的位，都**应当**全置为 1。
 
 (sec:device-types-network-device-device-operation-ipsec-operation)=
-### IPsec Operation
+### IPsec 操作
 
-A network device can support the processing of IPsec operations when
-VIRTIO_NET_F_IPSEC feature is negotiated. In addition to standard packet
-processing, the IPsec protocol processing is also handled by the network device.
-This occurs both pre-transmit and post-receive, providing inline IPsec capabilities.
+协商 VIRTIO_NET_F_IPSEC 特性后，网络设备可以支持 IPsec 操作的处理。除常规报文处理之外，IPsec 协议处理也由网络设备承担，位置在发送之前和接收之后，从而提供内联 IPsec 能力。
 
-IPsec Inbound processing: In receive path the device performs decryption,
-authentication, integrity checking and remove additional headers, including
-tunnel header if in tunnel mode, as well as the ESP/AH header from the packet
-(See {ref}`[IPSEC] <intro:ipsec>`). The resulting packet contains only the plain data.
+IPsec 入方向处理：在接收路径上，设备对报文执行解密、认证、完整性检查，去掉附加头部（隧道模式下包括隧道头）以及 ESP/AH 头（见 {ref}`[IPSEC] <intro:ipsec>`）。处理得到的报文只含明文数据。
 
-IPsec Outbound processing: In transmit path the device performs encryption,
-attach ICV, update/add IP header and add ESP/AH header/trailer to the packet
-and transmit.
+IPsec 出方向处理：在发送路径上，设备对报文执行加密、附加 ICV、更新/添加 IP 头、添加 ESP/AH 头及尾部，然后发送。
 
 (par:device-types-network-device-device-operation-ipsec-operation-packet-processing-order)=
-#### Packet processing order
+#### 报文处理顺序
 
-If an IPsec action rule, either VIRTIO_NET_FF_ACTION_IPSEC or VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE,
-is matched during flow filter processing, IPsec processing is applied on the packet.
-In the case of VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE, the packet goes through IPsec processing and
-is then recirculated only once to avoid the infinite loops in the device. When a packet is
-recirculated, it undergoes flow filters processing again with the updated packet content.
+如果在流过滤处理中匹配到 IPsec 动作规则（VIRTIO_NET_FF_ACTION_IPSEC 或 VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE），就对报文应用 IPsec 处理。对于 VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE，报文经过 IPsec 处理后只再回流一次，以免设备中出现死循环。报文回流时会带着更新后的内容再次经过流过滤处理。
 
-See {numref}`{number} <sec:device-types-network-device-device-operation-flow-filter>`
-for details about flow filter.
+流过滤器的细节见 {numref}`{number} <sec:device-types-network-device-device-operation-flow-filter>`。
 
-Note that there is a small race condition where a SA object might be destroyed
-while a recieve packet is still inflight. The driver SHOULD handle this situation
-appropriately.
+注意存在一个小的竞态：某个 SA 对象可能在某接收报文还在处理途中时就被销毁。驱动**应当**妥善处理这种情况。
 
 (par:device-types-network-device-device-operation-ipsec-operation-device-and-driver-capabilities)=
-#### Device and driver capabilities
+#### 设备与驱动的 capabilities
 
-The device and the driver indicate IPsec SA resource limits using the capability
+设备与驱动通过
 {ref}`VIRTIO_NET_IPSEC_RESOURCE_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap>`
-The {ref}`VIRTIO_NET_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>`
-capability specifies which IPsec protocol capabilities the device supports. The driver indicates
-the IPsec parameters by setting the IPsec SA capability prior to adding any resource objects.
+capability 表明 IPsec SA 资源限制。
+{ref}`VIRTIO_NET_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>`
+capability 说明设备支持哪些 IPsec 协议能力。驱动在添加任何资源对象之前先设置 IPsec SA capability，以此表明所用的 IPsec 参数。
 
 (par:device-types-network-device-device-operation-ipsec-operation-resource-objects)=
-#### Resource objects
+#### 资源对象
 
-The driver controls the IPsec SA resource object using administration commands described in
-{numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>`.
+驱动用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>` 中所述的管理命令来管理 IPsec SA 资源对象。
 
-The IPsec SA resource object contains necessary parameters for packet
-encryption and decryption. These include the SPI, tunnel headers, IPsec mode,
-IPsec options, and data specific to cipher and authentication.
+IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道头、IPsec 模式、IPsec 选项，以及加密和认证专属的数据。
 
-See {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`.
+见 {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`。
 
-See {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-inbound-sa>`.
+见 {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-inbound-sa>`。
 
 (devicenormative:device-types-network-device-device-operation-ipsec-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: IPsec Operation
+#### 设备要求：IPsec 操作
 
-When the device supports IPsec operations,
+当设备支持 IPsec 操作时：
 
-- the device MUST set VIRTIO_NET_IPSEC_RESOURCE_CAP, VIRTIO_NET_IPSEC_SA_CAP
-  capability in the `supported_caps` in the command VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY.
+- 设备**必须**在 VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY 命令的 `supported_caps` 中
+  给出 VIRTIO_NET_IPSEC_RESOURCE_CAP、VIRTIO_NET_IPSEC_SA_CAP capability。
 
-- the device MUST support the administration commands
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE,
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY, VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY,
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for the resource types
-  VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA and VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA.
+- 对资源类型 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 和
+  VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA，设备**必须**支持管理命令
+  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、
+  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY。
 
-When any of the VIRTIO_NET_IPSEC_RESOURCE_CAP or VIRTIO_NET_IPSEC_SA_CAP
-capability is disabled, the device MUST set `status` to
-VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE for the commands
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE,
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY, VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY,
-and VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for the resource types
-VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA and VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA.
+当 VIRTIO_NET_IPSEC_RESOURCE_CAP 或 VIRTIO_NET_IPSEC_SA_CAP capability 中任何一个被禁用时，对于资源类型 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 和 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA，设备**必须**对 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。
 
-The device MUST set `status` to VIRTIO_ADMIN_STATUS_EEXIT for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE when the resource `type`
-is VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA or VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA,
-if the object already exists with the supplied `id`.
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA、且所给 `id` 对应的对象已存在时，设备**必须**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EEXIT。
 
-The device MUST fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE for the
-VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA object if,
+对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
-- `id` is greater than or equal to `outb_sa_limit`.
+- `id` 大于或等于 `outb_sa_limit`。
 
-- the supplied SA parameters, such as mode, options, cipher and authentication
-        algorithms are not supported in the capabitlity VIRTIO_NET_IPSEC_SA_CAP.
+- 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
+        VIRTIO_NET_IPSEC_SA_CAP 中不受支持。
 
-The device MUST fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE for the
-VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA object if,
+对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
-- `id` is greater than or equal to `inb_sa_limit`.
+- `id` 大于或等于 `inb_sa_limit`。
 
-- the supplied SA parameters, such as mode, options, cipher and authentication
-        algorithms are not supported in the capabitlity VIRTIO_NET_IPSEC_SA_CAP.
+- 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
+        VIRTIO_NET_IPSEC_SA_CAP 中不受支持。
 
-The device SHOULD maintain a table for subsequent lookups to inbound/outbound data
-with the corresponding SA based on the supplied `id`.
+设备**应当**维护一张表，供后续按所给 `id` 查找对应的 SA 来处理入方向/出方向数据。
 
-The device MUST allow recreating the resource objects using the command
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE which was previously destroyed using
-the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY respectively without
-undergoing a device reset.
+对于此前用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 销毁的资源对象，设备**必须**允许用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 重新创建，且不需要经历设备复位。
 
-The device MAY fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE with
-the `status` set to VIRTIO_ADMIN_STATUS_EINVAL for the
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTB_SA or VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INB_SA
-commands if the resource object with the same `spi` already exists.
+如果具有相同 `spi` 的资源对象已经存在，设备**可以**让 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INB_SA 命令的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 失败，并把 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL。
 
-On device reset, the device MUST destroy all the resource objects which have been created.
+设备复位时，设备**必须**销毁所有已创建的资源对象。
 
 (drivernormative:device-types-network-device-device-operation-ipsec-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: IPsec Operation
+#### 驱动要求：IPsec 操作
 
-The driver MUST query the capabilities using VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY
-to discover the capability types the device offers.
+驱动**必须**用 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 查询 capabilities，以发现设备提供哪些 capability 类型。
 
-The driver MUST get VIRTIO_NET_IPSEC_RESOURCE_CAP and VIRTIO_NET_IPSEC_SA_CAP
-if listed in VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY command result, using
-VIRTION_ADMIN_CMD_DEVICE_CAP_GET to discover the capabilities the device is
-able to offer.
-The driver MUST set VIRTIO_NET_IPSEC_RESOURCE_CAP and VIRTIO_NET_IPSEC_SA_CAP
-using VIRTIO_ADMIN_CMD_DEVICE_CAP_SET to indicate the device which capability
-the driver uses.
+如果 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP 出现在 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 命令的结果中，驱动**必须**用 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 取得它们，以了解设备能够提供哪些能力。
+驱动**必须**用 VIRTIO_ADMIN_CMD_DEVICE_CAP_SET 设置 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP，告知设备自己使用哪种能力。
 
-For the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE, when creating a resource
-VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA, the driver MUST set all the parameters
-in `struct virtio_crypto_resource_obj_ipsec_sa` with relevant values.
-And when create a resource object VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA,
-the driver MUST set all the parameters except
-`struct virtio_crypto_ipsec_tunnel_param`.
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 资源时，驱动**必须**把 `struct virtio_crypto_resource_obj_ipsec_sa` 中的所有参数都设为相关取值。而创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 资源对象时，驱动**必须**设置除 `struct virtio_crypto_ipsec_tunnel_param` 之外的所有参数。
 
-The driver SHOULD NOT add multiple inbound SA objects with the same `spi`.
+驱动**不应当**添加多个 `spi` 相同的入方向 SA 对象。
 
-In the outbound data path, the driver MUST ensure that packets do
-not exceed the PMTU prior to transmission to the device.
-(Refer to {ref}`[IPSEC] <intro:ipsec>` for a detailed description of PMTU)
+在出方向数据路径上，驱动**必须**保证报文发给设备之前不超过 PMTU（PMTU 的详细说明见 {ref}`[IPSEC] <intro:ipsec>`）。
 
 (sec:device-types-network-device-legacy-interface-framing-requirements)=
-### Legacy Interface: Framing Requirements
+### 传统接口：分帧要求
 
-When using legacy interfaces, transitional drivers which have not
-negotiated VIRTIO_F_ANY_LAYOUT MUST use a single descriptor for the
-`struct virtio_net_hdr` on both transmit and receive, with the
-network data in the following descriptors.
+使用传统接口时，没有协商 VIRTIO_F_ANY_LAYOUT 的过渡驱动，在发送和接收两个方向上对 `struct virtio_net_hdr` 都**必须**只用一个描述符，网络数据放在随后的描述符中。
 
-Additionally, when using the control virtqueue (see {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>`)
-, transitional drivers which have not
-negotiated VIRTIO_F_ANY_LAYOUT MUST:
+此外，使用控制 virtqueue（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>`）时，没有协商 VIRTIO_F_ANY_LAYOUT 的过渡驱动**必须**：
 
-- for all commands, use a single 2-byte descriptor including the first two
-  fields: `class` and `command`
+- 对所有命令，用一个 2 字节描述符包含前两个字段 `class` 和 `command`；
 
-- for all commands except VIRTIO_NET_CTRL_MAC_TABLE_SET
-  use a single descriptor including command-specific-data
-  with no padding.
+- 对除 VIRTIO_NET_CTRL_MAC_TABLE_SET 之外的所有命令，用一个描述符包含
+  command-specific-data，不加填充。
 
-- for the VIRTIO_NET_CTRL_MAC_TABLE_SET command use exactly
-  two descriptors including command-specific-data with no padding:
-  the first of these descriptors MUST include the
-  virtio_net_ctrl_mac table structure for the unicast addresses with no padding,
-  the second of these descriptors MUST include the
-  virtio_net_ctrl_mac table structure for the multicast addresses
-  with no padding.
+- 对 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令，正好用两个描述符包含
+  command-specific-data，不加填充：其中第一个描述符**必须**包含单播地址的
+  virtio_net_ctrl_mac 表结构（不加填充），第二个描述符**必须**包含组播地址的
+  virtio_net_ctrl_mac 表结构（不加填充）。
 
-- for all commands, use a single 1-byte descriptor for the
-  `ack` field
+- 对所有命令，用一个 1 字节描述符装 `ack` 字段。
 
-See {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing>`.
+见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing>`。
 
-[^fn1]: Due to various bugs in implementations, this field is not useful
-    as a guarantee of the transport header size.
+[^fn1]: 由于实现中存在各种缺陷，该字段不能用作传输层头长度的保证。
 
-[^fn2]: This case is not handled by some older hardware, so is called out
-    specifically in the protocol.
+[^fn2]: 某些较老的硬件不处理这种情况，因此协议中特意把它单独列了出来。
 
-[^fn3]: Since there are no guarantees, it can use a hash filter or
-    silently switch to allmulti or promiscuous mode if it is given too
-    many addresses.
+[^fn3]: 由于没有保证，如果给定的地址太多，设备可以用哈希过滤，
+    或者干脆切到全组播或混杂模式。

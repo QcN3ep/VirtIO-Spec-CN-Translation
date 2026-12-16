@@ -1,29 +1,23 @@
 (sec:device-types-sound-device)=
-# Sound Device
+# 声音设备
 
-The virtio sound card is a virtual audio device supporting input and output PCM
-streams.
+virtio 声卡是一个虚拟音频设备，支持输入和输出 PCM 流。
 
-A device is managed by control requests and can send various notifications
-through dedicated queues. A driver can transmit PCM frames using message-based
-transport or shared memory.
+设备由控制请求管理，并可通过专用队列发出各种通知。驱动传输 PCM 帧时，既可以用基于消息的传输方式，也可以用共享内存。
 
-A small part of the specification reuses existing layouts and values from the
-High Definition Audio specification ({ref}`HDA <intro:hda>`). It allows to
-provide the same functionality and assist in two possible cases:
+本规范有一小部分复用了高清晰度音频规范（{ref}`HDA <intro:hda>`）中已有的布局和取值。这样做在于提供相同的功能，并在两种情形下都有帮助：
 
-1. implementation of a universal sound driver,
+1. 实现一个通用声音驱动；
 
-2. implementation of a sound driver as part of the High Definition Audio
-   subsystem.
+2. 实现一个作为高清晰度音频子系统一部分的声音驱动。
 
 (sec:device-types-sound-device-device-id)=
-## Device ID
+## 设备 ID
 
 25
 
 (sec:device-types-sound-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : controlq
@@ -37,23 +31,22 @@ provide the same functionality and assist in two possible cases:
 3
 : rxq
 
-The control queue is used for sending control messages from the driver to
-the device.
+控制队列用于从驱动向设备发送控制消息。
 
-The event queue is used for sending notifications from the device to the driver.
+事件队列用于从设备向驱动发送通知。
 
-The tx queue is used to send PCM frames for output streams.
+tx 队列用于为输出流发送 PCM 帧。
 
-The rx queue is used to receive PCM frames from input streams.
+rx 队列用于从输入流接收 PCM 帧。
 
 (sec:device-types-sound-device-feature-bits)=
-## Feature Bits
+## 特性位
 
 VIRTIO_SND_F_CTLS (0)
-: Device supports control elements.
+: 设备支持控制项。
 
 (sec:device-types-sound-device-device-configuration-layout)=
-## Device Configuration Layout
+## 设备配置布局
 
 ```c
 struct virtio_snd_config {
@@ -64,61 +57,50 @@ struct virtio_snd_config {
 };
 ```
 
-A configuration space contains the following fields:
+配置空间包含以下字段：
 
 `jacks`
-: (driver-read-only) indicates a total number of all available
-  jacks.
+: （驱动只读）表明所有可用插孔的总数。
 
 `streams`
-: (driver-read-only) indicates a total number of all available
-  PCM streams.
+: （驱动只读）表明所有可用 PCM 流的总数。
 
 `chmaps`
-: (driver-read-only) indicates a total number of all available
-  channel maps.
+: （驱动只读）表明所有可用声道映射的总数。
 
 `controls`
-: (driver-read-only) indicates a total number of all available
-  control elements if VIRTIO_SND_F_CTLS has been negotiated.
+: （驱动只读）表明所有可用控制项的总数，前提是协商了 VIRTIO_SND_F_CTLS。
 
-## Device Initialization
+## 设备初始化
 
-1. Configure the control, event, tx and rx queues.
+1. 配置控制队列、事件队列、tx 队列和 rx 队列。
 
-2. Read the `jacks` field and send a control request to query information
-   about the available jacks.
+2. 读取 `jacks` 字段，发送控制请求查询各插孔的信息。
 
-3. Read the `streams` field and send a control request to query information
-   about the available PCM streams.
+3. 读取 `streams` 字段，发送控制请求查询各 PCM 流的信息。
 
-4. Read the `chmaps` field and send a control request to query information
-   about the available channel maps.
+4. 读取 `chmaps` 字段，发送控制请求查询各声道映射的信息。
 
-5. If VIRTIO_SND_F_CTLS has been negotiated, read the `controls` field
-   and send a control request to query information about the available control elements.
+5. 如果协商了 VIRTIO_SND_F_CTLS，读取 `controls` 字段，并发送控制请求
+   查询各控制项的信息。
 
-6. Populate the event queue with empty buffers.
+6. 在事件队列中放入空缓冲区。
 
 (drivernormative:device-types-sound-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Initialization
+### 驱动要求：设备初始化
 
-- The driver MUST NOT read the `controls` field
-  if VIRTIO_SND_F_CTLS has not been negotiated.
+- 若未协商 VIRTIO_SND_F_CTLS，驱动**不得**读取 `controls` 字段。
 
-- The driver MUST populate the event queue with empty buffers of at least
-  the struct virtio_snd_event size.
+- 驱动**必须**在事件队列中放入空缓冲区，大小至少为 struct virtio_snd_event。
 
-- The driver MUST NOT put a device-readable buffers in the event queue.
+- 驱动**不得**把设备可读的缓冲区放进事件队列。
 
 (sec:device-types-sound-device-device-operation)=
-## Device Operation
+## 设备操作
 
-All control messages are placed into the control queue and all notifications
-are placed into the event queue. They use the following layout structure and
-definitions:
+所有控制消息都放在控制队列中，所有通知都放在事件队列中。它们使用下面的布局结构和定义：
 
 ```c
 enum {
@@ -176,44 +158,39 @@ struct virtio_snd_event {
 };
 ```
 
-A generic control message consists of a request part and a response part.
+一般控制消息由请求部分和响应部分组成。
 
-A request part has, or consists of, a common header containing the following
-device-readable field:
-
-`code`
-: specifies a device request type (VIRTIO_SND_R_*).
-
-A response part has, or consists of, a common header containing the following
-device-writable field:
+请求部分带有一个公共头部（或本身就是这个头部），其中含如下设备可读字段：
 
 `code`
-: indicates a device request status (VIRTIO_SND_S_*).
+: 指明设备请求类型（VIRTIO_SND_R_*）。
 
-The status field can take one of the following values:
+响应部分带有一个公共头部（或本身就是这个头部），其中含如下设备可写字段：
 
-- VIRTIO_SND_S_OK - success.
+`code`
+: 表示设备请求的状态（VIRTIO_SND_S_*）。
 
-- VIRTIO_SND_S_BAD_MSG - a control message is malformed or contains invalid
-  parameters.
+状态字段可以取下列值：
 
-- VIRTIO_SND_S_NOT_SUPP - requested operation or parameters are not supported.
+- VIRTIO_SND_S_OK——成功。
 
-- VIRTIO_SND_S_IO_ERR - an I/O error occurred.
+- VIRTIO_SND_S_BAD_MSG——控制消息格式有误，或含非法参数。
 
-The request part may be followed by an additional device-readable payload,
-and the response part may be followed by an additional device-writable payload.
+- VIRTIO_SND_S_NOT_SUPP——所请求的操作或参数不受支持。
 
-An event notification contains the following device-writable fields:
+- VIRTIO_SND_S_IO_ERR——发生了 I/O 错误。
+
+请求部分后面还可以跟设备可读的附加载荷，响应部分后面也可以跟设备可写的附加载荷。
+
+事件通知包含以下设备可写字段：
 
 `hdr`
-: indicates an event type (VIRTIO_SND_EVT_*).
+: 指明事件类型（VIRTIO_SND_EVT_*）。
 
 `data`
-: indicates an optional event data.
+: 表示可选的事件数据。
 
-For all entities involved in the exchange of audio data, the device uses one of
-the following data flow directions:
+对于参与音频数据交换的所有实体，设备使用下列数据流方向之一：
 
 ```c
 enum {
@@ -223,10 +200,9 @@ enum {
 ```
 
 (sec:device-types-sound-device-device-operation-item-information-request)=
-### Item Information Request
+### 条目信息请求
 
-A special control message is used to request information about any kind of
-configuration item. The request part uses the following structure definition:
+有一条专门的控制消息，用来查询任何一类配置条目的信息。请求部分使用下面的结构定义：
 
 ```c
 struct virtio_snd_query_info {
@@ -237,28 +213,22 @@ struct virtio_snd_query_info {
 };
 ```
 
-The request contains the following device-readable fields:
+请求包含以下设备可读字段：
 
 `hdr`
-: specifies a particular item request type (VIRTIO_SND_R_*_INFO).
+: 指明具体的条目请求类型（VIRTIO_SND_R_*_INFO）。
 
 `start_id`
-: specifies the starting identifier for the item (the range
-  of available identifiers is limited by the total number of particular items that
-  is indicated in the device configuration space).
+: 指明条目的起始标识符（可用标识符的范围受设备配置空间中给出的
+  该类条目总数限制）。
 
 `count`
-: specifies the number of items for which information is
-  requested (the total number of particular items is indicated in the device
-  configuration space).
+: 指明要查询信息的条目数量（该类条目总数在设备配置空间中给出）。
 
 `size`
-: specifies the size of the structure containing information
-  for one item (used for backward compatibility).
+: 指明存放单个条目信息所用结构的大小（用于向后兼容）。
 
-The response consists of the virtio_snd_hdr structure (contains the request
-status code), followed by the device-writable information structures of the
-item. Each information structure begins with the following common header:
+响应由 virtio_snd_hdr 结构（含请求状态码）和随后的、设备可写的条目信息结构组成。每个信息结构都以如下公共头部开始：
 
 ```c
 struct virtio_snd_info {
@@ -266,45 +236,35 @@ struct virtio_snd_info {
 };
 ```
 
-The header contains the following field:
+该头部包含如下字段：
 
 `hda_fn_nid`
-: indicates a function group node identifier
-  (see {ref}`HDA <intro:hda>`, section 7.1.2). This field can be used to link
-  together different types of resources (e.g. jacks with streams and channel maps
-  with streams).
+: 表示功能组节点标识符（见 {ref}`HDA <intro:hda>` 第 7.1.2 节）。
+  该字段可以用来把不同类型的资源关联起来（例如把插孔与流关联、
+  把声道映射与流关联）。
 
 (drivernormative:device-types-sound-device-item-information-request)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Item Information Request
+### 驱动要求：条目信息请求
 
-- The driver MUST NOT set `start_id` and `count` such that
-  `start_id` + `count` is greater than the total number of particular
-  items that is indicated in the device configuration space.
+- 驱动设置的 `start_id` 和 `count`，**不得**使 `start_id` + `count`
+  大于设备配置空间中给出的该类条目总数。
 
-- The driver MUST provide a buffer of sizeof(struct virtio_snd_hdr) +
-  `count` * `size` bytes for the response.
+- 驱动**必须**为响应提供 sizeof(struct virtio_snd_hdr) +
+  `count` * `size` 字节的缓冲区。
 
 (sec:device-types-sound-device-device-operation-relationships-with-hda)=
-### Relationships with the High Definition Audio Specification
+### 与高清晰度音频规范的关系
 
-The High Definition Audio specification introduces the codec as part of the
-hardware that implements some of the functionality. The codec architecture and
-capabilities are described by tree structure of special nodes each of which is
-either a function module or a function group (see {ref}`HDA <intro:hda>` for
-details).
+高清晰度音频规范把编解码器（codec）视为实现部分功能的硬件的一部分。编解码器的体系结构和能力用一个特殊节点构成的树来描述，每个节点要么是功能模块（function module），要么是功能组（function group），详见 {ref}`HDA <intro:hda>`。
 
-The virtio sound specification assumes that a single codec is implemented in the
-device. Function module nodes are simulated by item information structures,
-and function group nodes are simulated by the `hda_fn_nid` field in each
-such structure.
+virtio 声音规范假定设备中只实现了一个编解码器。功能模块节点由条目信息结构模拟，功能组节点则由每个信息结构中的 `hda_fn_nid` 字段模拟。
 
 (sec:device-types-sound-device-device-operation-jack-control-messages)=
-### Jack Control Messages
+### 插孔控制消息
 
-A jack control request has, or consists of, a common header with the following
-layout structure:
+插孔控制请求带有一个公共头部（或本身就是这个头部），布局如下：
 
 ```c
 struct virtio_snd_jack_hdr {
@@ -313,22 +273,19 @@ struct virtio_snd_jack_hdr {
 };
 ```
 
-The header consists of the following device-readable fields:
+该头部由以下设备可读字段组成：
 
 `hdr`
-: specifies a request type (VIRTIO_SND_R_JACK_*).
+: 指明请求类型（VIRTIO_SND_R_JACK_*）。
 
 `jack_id`
-: specifies a jack identifier from 0 to `jacks` - 1.
+: 指明插孔标识符，取值从 0 到 `jacks` - 1。
 
 #### VIRTIO_SND_R_JACK_INFO
 
-Query information about the available jacks.
+查询可用插孔的信息。
 
-The request consists of the virtio_snd_query_info structure
-(see {ref}`sec:device-types-sound-device-device-operation-item-information-request`).
-The response consists of the virtio_snd_hdr structure, followed by the following
-jack information structures:
+请求由 virtio_snd_query_info 结构组成（见 {ref}`sec:device-types-sound-device-device-operation-item-information-request`）。响应由 virtio_snd_hdr 结构以及随后的如下插孔信息结构组成：
 
 ```c
 /* supported jack features */
@@ -347,41 +304,36 @@ struct virtio_snd_jack_info {
 };
 ```
 
-The structure contains the following device-writable fields:
+该结构包含以下设备可写字段：
 
 `features`
-: indicates a supported feature bit map:
+: 表示支持的特性位图：
 
-  - VIRTIO_SND_JACK_F_REMAP - jack remapping support.
+  - VIRTIO_SND_JACK_F_REMAP——支持插孔重映射。
 
 `hda_reg_defconf`
-: indicates a pin default configuration value
-  (see {ref}`HDA <intro:hda>`, section 7.3.3.31).
+: 表示引脚默认配置值（见 {ref}`HDA <intro:hda>` 第 7.3.3.31 节）。
 
 `hda_reg_caps`
-: indicates a pin capabilities value
-  (see {ref}`HDA <intro:hda>`, section 7.3.4.9).
+: 表示引脚能力值（见 {ref}`HDA <intro:hda>` 第 7.3.4.9 节）。
 
 `connected`
-: indicates the current jack connection status
-  (1 - connected, 0 - disconnected).
+: 表示插孔当前的连接状态（1 为已连接，0 为未连接）。
 
 (devicenormative:device-types-sound-device-device-operation-jack-information)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Jack Information
+##### 设备要求：插孔信息
 
-- The device MUST NOT set undefined feature values.
+- 设备**不得**设置未定义的特性能取值。
 
-- The device MUST initialize the `padding` bytes to 0.
+- 设备**必须**把 `padding` 各字节初始化为 0。
 
 #### VIRTIO_SND_R_JACK_REMAP
 
-If the VIRTIO_SND_JACK_F_REMAP feature bit is set in the jack information,
-then the driver can send a control request to change the association and/or
-sequence number for the specified jack ID.
+如果插孔信息中置起了 VIRTIO_SND_JACK_F_REMAP 特性位，驱动就可以发送控制请求，修改指定插孔 ID 的关联关系（association）和/或序号（sequence）。
 
-The request uses the following structure and layout definitions:
+该请求使用下面的结构和布局定义：
 
 ```c
 struct virtio_snd_jack_remap {
@@ -391,34 +343,32 @@ struct virtio_snd_jack_remap {
 };
 ```
 
-The request contains the following device-readable fields:
+请求包含以下设备可读字段：
 
 `association`
-: specifies the selected association number.
+: 指明所选的关联编号。
 
 `sequence`
-: specifies the selected sequence number.
+: 指明所选的序号。
 
-### Jack Notifications
+### 插孔通知
 
-Jack notifications consist of a virtio_snd_event structure, which has the following
-device-writable fields:
+插孔通知由 virtio_snd_event 结构构成，其中含以下设备可写字段：
 
 `hdr`
-: indicates a jack event type:
+: 指明插孔事件类型：
 
-  - VIRTIO_SND_EVT_JACK_CONNECTED - an external device has been connected to the jack.
+  - VIRTIO_SND_EVT_JACK_CONNECTED——有外部设备接入该插孔。
 
-  - VIRTIO_SND_EVT_JACK_DISCONNECTED - an external device has been disconnected from the jack.
+  - VIRTIO_SND_EVT_JACK_DISCONNECTED——外部设备已从该插孔断开。
 
 `data`
-: indicates a jack identifier from 0 to `jacks` - 1.
+: 指明插孔标识符，取值从 0 到 `jacks` - 1。
 
 (sec:device-types-sound-device-device-operation-pcm-control-messages)=
-### PCM Control Messages
+### PCM 控制消息
 
-A PCM control request has, or consists of, a common header with the following
-layout structure:
+PCM 控制请求带有一个公共头部（或本身就是这个头部），布局如下：
 
 ```c
 struct virtio_snd_pcm_hdr {
@@ -427,61 +377,57 @@ struct virtio_snd_pcm_hdr {
 };
 ```
 
-The header consists of the following device-readable fields:
+该头部由以下设备可读字段组成：
 
 `hdr`
-: specifies request type (VIRTIO_SND_R_PCM_*).
+: 指明请求类型（VIRTIO_SND_R_PCM_*）。
 
 `stream_id`
-: specifies a PCM stream identifier from 0 to `streams` - 1.
+: 指明 PCM 流标识符，取值从 0 到 `streams` - 1。
 
-#### PCM Command Lifecycle
+#### PCM 命令生命周期
 
-A PCM stream has the following command lifecycle:
+一条 PCM 流的命令生命周期如下：
 
-1. SET PARAMETERS
+1. SET PARAMETERS（设置参数）
 
-   The driver negotiates the stream parameters (format, transport, etc) with
-   the device.
+   驱动与设备协商流参数（格式、传输方式等）。
 
-   Possible valid transitions: set parameters, prepare.
+   可能的合法状态转移：设置参数、准备。
 
-2. PREPARE
+2. PREPARE（准备）
 
-   The device prepares the stream (allocates resources, etc).
+   设备准备该流（分配资源等）。
 
-   Possible valid transitions: set parameters, prepare, start, release.
+   可能的合法状态转移：设置参数、准备、启动、释放。
 
-3. Output only: the driver transfers data for pre-buffing.
+3. 仅输出流：驱动传输数据用于预缓冲。
 
-4. START
+4. START（启动）
 
-   The device starts the stream (unmute, putting into running state, etc).
+   设备启动该流（解除静音、进入运行状态等）。
 
-   Possible valid transitions: stop.
+   可能的合法状态转移：停止。
 
-5. The driver transfers data to/from the stream.
+5. 驱动向流传输数据，或从流接收数据。
 
-6. STOP
+6. STOP（停止）
 
-   The device stops the stream (mute, putting into non-running state, etc).
+   设备停止该流（静音、进入非运行状态等）。
 
-   Possible valid transitions: start, release.
+   可能的合法状态转移：启动、释放。
 
-7. RELEASE
+7. RELEASE（释放）
 
-   The device releases the stream (frees resources, etc).
+   设备释放该流（释放资源等）。
 
-   Possible valid transitions: set parameters, prepare.
+   可能的合法状态转移：设置参数、准备。
 
 #### VIRTIO_SND_R_PCM_INFO
 
-Query information about the available streams.
+查询可用流的信息。
 
-The request consists of the virtio_snd_query_info structure
-(see {ref}`sec:device-types-sound-device-device-operation-item-information-request`).
-The response consists of the virtio_snd_hdr structure, followed by the following
-stream information structures:
+请求由 virtio_snd_query_info 结构组成（见 {ref}`sec:device-types-sound-device-device-operation-item-information-request`）。响应由 virtio_snd_hdr 结构以及随后的如下流信息结构组成：
 
 ```c
 /* supported PCM stream features */
@@ -557,57 +503,53 @@ struct virtio_snd_pcm_info {
 };
 ```
 
-The structure contains the following device-writable fields:
+该结构包含以下设备可写字段：
 
 `features`
-: indicates a bit map of the supported features, which can
-  be negotiated by setting the stream parameters:
+: 表示支持特性的位图，这些特性可以通过设置流参数来协商：
 
-  - VIRTIO_SND_PCM_F_SHMEM_HOST - supports sharing a host memory with a guest,
+  - VIRTIO_SND_PCM_F_SHMEM_HOST——支持与客户机共享主机内存；
 
-  - VIRTIO_SND_PCM_F_SHMEM_GUEST - supports sharing a guest memory with a host,
+  - VIRTIO_SND_PCM_F_SHMEM_GUEST——支持与主机共享客户机内存；
 
-  - VIRTIO_SND_PCM_F_MSG_POLLING - supports polling mode for message-based
-    transport,
+  - VIRTIO_SND_PCM_F_MSG_POLLING——基于消息的传输支持轮询模式；
 
-  - VIRTIO_SND_PCM_F_EVT_SHMEM_PERIODS - supports elapsed period notifications
-    for shared memory transport,
+  - VIRTIO_SND_PCM_F_EVT_SHMEM_PERIODS——共享内存传输支持周期到期通知；
 
-  - VIRTIO_SND_PCM_F_EVT_XRUNS - supports underrun/overrun notifications.
+  - VIRTIO_SND_PCM_F_EVT_XRUNS——支持欠载/溢出通知。
 
 `formats`
-: indicates a supported sample format bit map.
+: 表示支持的采样格式位图。
 
 `rates`
-: indicates a supported frame rate bit map.
+: 表示支持的帧率位图。
 
 `direction`
-: indicates the direction of data flow (VIRTIO_SND_D_*).
+: 表示数据流方向（VIRTIO_SND_D_*）。
 
 `channels_min`
-: indicates a minimum number of supported channels.
+: 表示支持的最小声道数。
 
 `channels_max`
-: indicates a maximum number of supported channels.
+: 表示支持的最大声道数。
 
-Only interleaved samples are supported.
+只支持交织（interleaved）样本。
 
 (devicenormative:device-types-sound-device-device-operation-pcm-stream-information)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Stream Information
+##### 设备要求：流信息
 
-- The device MUST NOT set undefined feature, format, rate and direction
-  values.
+- 设备**不得**设置未定义的特性能、格式、帧率和方向取值。
 
-- The device MUST initialize the `padding` bytes to 0.
+- 设备**必须**把 `padding` 各字节初始化为 0。
 
 (sec:device-types-sound-device-device-operation-pcm-stream-parameters)=
 #### VIRTIO_SND_R_PCM_SET_PARAMS
 
-Set selected stream parameters for the specified stream ID.
+为指定流 ID 设置所选参数。
 
-The request uses the following structure and layout definitions:
+该请求使用下面的结构和布局定义：
 
 ```c
 struct virtio_snd_pcm_set_params {
@@ -623,128 +565,114 @@ struct virtio_snd_pcm_set_params {
 };
 ```
 
-The request contains the following device-readable fields:
+请求包含以下设备可读字段：
 
 `buffer_bytes`
-: specifies the size of the hardware buffer used by
-  the driver.
+: 指明驱动所用硬件缓冲区的大小。
 
 `period_bytes`
-: specifies the size of the hardware period used by
-  the driver.
+: 指明驱动所用硬件周期的大小。
 
 `features`
-: specifies a selected feature bit map:
+: 指明所选特性的位图：
 
-  - VIRTIO_SND_PCM_F_SHMEM_HOST - use shared memory allocated by the host
-    (is a placeholder and MUST NOT be selected at the moment),
+  - VIRTIO_SND_PCM_F_SHMEM_HOST——使用由主机分配的共享内存
+    （目前是占位，**不得**选用）；
 
-  - VIRTIO_SND_PCM_F_SHMEM_GUEST - use shared memory allocated by the guest
-    (is a placeholder and MUST NOT be selected at the moment),
+  - VIRTIO_SND_PCM_F_SHMEM_GUEST——使用由客户机分配的共享内存
+    （目前是占位，**不得**选用）；
 
-  - VIRTIO_SND_PCM_F_MSG_POLLING - suppress available buffer notifications
-    for tx and rx queues (device should poll virtqueue),
+  - VIRTIO_SND_PCM_F_MSG_POLLING——抑制 tx、rx 队列的可用缓冲区通知
+    （设备应当轮询 virtqueue）；
 
-  - VIRTIO_SND_PCM_F_EVT_SHMEM_PERIODS - enable elapsed period notifications
-    for shared memory transport,
+  - VIRTIO_SND_PCM_F_EVT_SHMEM_PERIODS——为共享内存传输启用周期到期通知；
 
-  - VIRTIO_SND_PCM_F_EVT_XRUNS - enable underrun/overrun notifications.
+  - VIRTIO_SND_PCM_F_EVT_XRUNS——启用欠载/溢出通知。
 
 `channels`
-: specifies a selected number of channels.
+: 指明所选的声道数。
 
 `format`
-: specifies a selected sample format (VIRTIO_SND_PCM_FMT_*).
+: 指明所选的采样格式（VIRTIO_SND_PCM_FMT_*）。
 
 `rate`
-: specifies a selected frame rate (VIRTIO_SND_PCM_RATE_*).
+: 指明所选的帧率（VIRTIO_SND_PCM_RATE_*）。
 
 (devicenormative:device-types-sound-device-device-operation-pcm-stream-parameters)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Stream Parameters
+##### 设备要求：流参数
 
-- If the device has an intermediate buffer, its size MUST be no less than
-  the specified `buffer_bytes` value.
+- 如果设备内部有中间缓冲区，其大小**必须**不小于所指定的 `buffer_bytes` 值。
 
 (drivernormative:device-types-sound-device-device-operation-pcm-stream-parameters)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Stream Parameters
+##### 驱动要求：流参数
 
-- `period_bytes` MUST be a divider `buffer_bytes`, i.e. `buffer_bytes` % `period_bytes` == 0.
+- `period_bytes` **必须**能整除 `buffer_bytes`，即 `buffer_bytes` % `period_bytes` == 0。
 
-- The driver MUST NOT set undefined feature, format and rate values.
+- 驱动**不得**设置未定义的特性能、格式和帧率取值。
 
-- The driver MUST NOT set the feature, format, and rate that are not specified
-  in the stream configuration.
+- 驱动**不得**设置流配置中未给出的特性、格式和帧率。
 
-- The driver MUST NOT set the `channels` value as less than the `channels_min`
-  or greater than the `channels_max` values specified in the stream configuration.
+- 驱动设置的 `channels` 值，**不得**小于 `channels_min`，也**不得**大于流
+  配置中给出的 `channels_max`。
 
-- The driver MUST NOT set the VIRTIO_SND_PCM_F_SHMEM_HOST and VIRTIO_SND_PCM_F_SHMEM_GUEST
-  bits at the same time.
+- 驱动**不得**同时置起 VIRTIO_SND_PCM_F_SHMEM_HOST 和
+  VIRTIO_SND_PCM_F_SHMEM_GUEST 两个位。
 
-- The driver MUST initialize the `padding` byte to 0.
+- 驱动**必须**把 `padding` 字节初始化为 0。
 
-- If the bits associated with the shared memory are not selected, the driver
-  MUST use the tx and rx queues for data transfer
-  (see {ref}`sec:device-types-sound-device-device-operation-pcm-io-messages`).
+- 若未选用与共享内存相关的位，驱动**必须**用 tx、rx 队列传输数据
+  （见 {ref}`sec:device-types-sound-device-device-operation-pcm-io-messages`）。
 
 #### VIRTIO_SND_R_PCM_PREPARE
 
-Prepare a stream with specified stream ID.
+准备指定流 ID 的流。
 
 #### VIRTIO_SND_R_PCM_RELEASE
 
-Release a stream with specified stream ID.
+释放指定流 ID 的流。
 
 (devicenormative:device-types-sound-device-device-operation-pcm-stream-release)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Stream Release
+##### 设备要求：流释放
 
-- The device MUST complete all pending I/O messages for the specified
-  stream ID.
+- 设备**必须**完成指定流 ID 上所有待处理的 I/O 消息。
 
-- The device MUST NOT complete the control request while there are pending
-  I/O messages for the specified stream ID.
+- 指定流 ID 上还有待处理的 I/O 消息时，设备**不得**完成该控制请求。
 
 #### VIRTIO_SND_R_PCM_START
 
-Start a stream with specified stream ID.
+启动指定流 ID 的流。
 
 #### VIRTIO_SND_R_PCM_STOP
 
-Stop a stream with specified stream ID.
+停止指定流 ID 的流。
 
-### PCM Notifications
+### PCM 通知
 
-The device can announce support for different PCM events using feature bits
-in the stream information structure. To enable notifications, the driver
-must negotiate these features using the set stream parameters request
-(see {numref}`{number} <sec:device-types-sound-device-device-operation-pcm-stream-parameters>`).
+设备可以在流信息结构里通过特性位声明自己支持哪些 PCM 事件。要启用通知，驱动必须用设置流参数请求协商这些特性（见 {numref}`{number} <sec:device-types-sound-device-device-operation-pcm-stream-parameters>`）。
 
-PCM stream notifications consist of a virtio_snd_event structure, which has the
-following device-writable fields:
+PCM 流通知由 virtio_snd_event 结构构成，其中含以下设备可写字段：
 
 `hdr`
-: indicates a PCM stream event type:
+: 指明 PCM 流事件类型：
 
-  - VIRTIO_SND_EVT_PCM_PERIOD_ELAPSED - a hardware buffer period has elapsed,
-    the period size is controlled using the `period_bytes` field.
+  - VIRTIO_SND_EVT_PCM_PERIOD_ELAPSED——硬件缓冲区的一个周期已到期，
+    周期大小由 `period_bytes` 字段控制。
 
-  - VIRTIO_SND_EVT_PCM_XRUN - an underflow for the output stream or an overflow
-    for the input stream has occurred.
+  - VIRTIO_SND_EVT_PCM_XRUN——输出流发生了下溢，或输入流发生了上溢。
 
 `data`
-: indicates a PCM stream identifier from 0 to `streams` - 1.
+: 指明 PCM 流标识符，取值从 0 到 `streams` - 1。
 
 (sec:device-types-sound-device-device-operation-pcm-io-messages)=
-### PCM I/O Messages
+### PCM I/O 消息
 
-An I/O message consists of the header part, followed by the buffer, and then
-the status part.
+一条 I/O 消息由头部、随后的缓冲区和最后的状态部分组成。
 
 ```c
 /* an I/O header */
@@ -759,90 +687,74 @@ struct virtio_snd_pcm_status {
 };
 ```
 
-The header part consists of the following device-readable field:
+头部由如下设备可读字段组成：
 
 `stream_id`
-: specifies a PCM stream identifier from 0 to `streams` - 1.
+: 指明 PCM 流标识符，取值从 0 到 `streams` - 1。
 
-The status part consists of the following device-writable fields:
+状态部分由如下设备可写字段组成：
 
 `status`
-: contains VIRTIO_SND_S_OK if an operation is successful,
-  and VIRTIO_SND_S_IO_ERR otherwise.
+: 操作成功时为 VIRTIO_SND_S_OK，否则为 VIRTIO_SND_S_IO_ERR。
 
 `latency_bytes`
-: indicates the current device latency.
+: 表示设备当前的时延。
 
-Since all buffers in the queue (with one exception) should be of the size
-`period_bytes`, the completion of such an I/O request can be considered an
-elapsed period notification.
+由于队列中的所有缓冲区（只有一个例外）大小都应当是 `period_bytes`，一个 I/O 请求完成，就可以视为一次周期到期通知。
 
-#### Output Stream
+#### 输出流
 
-In case of an output stream, the header is followed by a device-readable buffer
-containing PCM frames for writing to the device. All messages are placed into
-the tx queue.
+对输出流，头部之后跟着一个设备可读缓冲区，其中存放要写入设备的 PCM 帧。所有消息都放进 tx 队列。
 
 (devicenormative:device-types-sound-device-device-operation-pcm-output-stream)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Output Stream
+##### 设备要求：输出流
 
-- The device MUST NOT complete the I/O request until the buffer is totally
-  consumed.
+- 缓冲区被完全消费之前，设备**不得**完成该 I/O 请求。
 
 (drivernormative:device-types-sound-device-device-operation-pcm-output-stream)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Output Stream
+##### 驱动要求：输出流
 
-- The driver SHOULD populate the tx queue with `period_bytes` sized
-  buffers. The only exception is the end of the stream.
+- 驱动**应当**在 tx 队列中放入大小为 `period_bytes` 的缓冲区，唯一的例外是
+  流的末尾。
 
-- The driver MUST NOT place device-writable buffers into the tx queue.
+- 驱动**不得**把设备可写的缓冲区放进 tx 队列。
 
-#### Input Stream
+#### 输入流
 
-In case of an input stream, the header is followed by a device-writable buffer
-being populated with PCM frames from the device. All messages are placed into
-the rx queue.
+对输入流，头部之后跟着一个设备可写缓冲区，由设备填入 PCM 帧。所有消息都放进 rx 队列。
 
-A used descriptor specifies the length of the buffer that was written by the
-device. It should be noted that the length value contains the size of the
-virtio_snd_pcm_status structure plus the size of the recorded frames.
+已用描述符会给出设备写入的缓冲区长度。要注意，这个长度值包含 virtio_snd_pcm_status 结构的大小加上所录帧的大小。
 
 (devicenormative:device-types-sound-device-device-operation-pcm-input-stream)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Input Stream
+##### 设备要求：输入流
 
-- The device MUST NOT complete the I/O request until the buffer is full.
-  The only exception is the end of the stream.
+- 缓冲区填满之前，设备**不得**完成该 I/O 请求，唯一的例外是流的末尾。
 
 (drivernormative:device-types-sound-device-device-operation-pcm-input-stream)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Input Stream
+##### 驱动要求：输入流
 
-- The driver SHOULD populate the rx queue with `period_bytes` sized
-  empty buffers before starting the stream.
+- 启动流之前，驱动**应当**在 rx 队列中放入大小为 `period_bytes` 的空缓冲区。
 
-- The driver MUST NOT place device-readable buffers into the rx queue.
+- 驱动**不得**把设备可读的缓冲区放进 rx 队列。
 
 (sec:device-types-sound-device-device-operation-channel-map-control-messages)=
-### Channel Map Control Messages
+### 声道映射控制消息
 
-A device can provide one or more channel maps assigned to all streams with
-the same data flow direction in the same function group.
+设备可以提供一到多个声道映射，把它们分配给同一功能组中数据流方向相同的所有流。
 
 #### VIRTIO_SND_R_CHMAP_INFO
 
-Query information about the available channel maps.
+查询可用声道映射的信息。
 
-The request consists of the virtio_snd_query_info structure
-(see {ref}`sec:device-types-sound-device-device-operation-item-information-request`).
-The response consists of the virtio_snd_hdr structure, followed by the following
-channel map information structures:
+请求由 virtio_snd_query_info 结构组成（见 {ref}`sec:device-types-sound-device-device-operation-item-information-request`）。响应由 virtio_snd_hdr 结构以及随后的如下声道映射信息结构组成：
 
 ```c
 /* standard channel position definition */
@@ -897,39 +809,34 @@ struct virtio_snd_chmap_info {
 };
 ```
 
-The structure contains the following device-writable fields:
+该结构包含以下设备可写字段：
 
 `direction`
-: indicates the direction of data flow (VIRTIO_SND_D_*).
+: 表示数据流方向（VIRTIO_SND_D_*）。
 
 `channels`
-: indicates the number of valid channel position values.
+: 表示有效声道位置值的个数。
 
 `positions`
-: indicates channel position values (VIRTIO_SND_CHMAP_*).
+: 表示各声道位置值（VIRTIO_SND_CHMAP_*）。
 
 (devicenormative:device-types-sound-device-device-operation-channel-map-information)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Channel Map Information
+##### 设备要求：声道映射信息
 
-- The device MUST NOT set undefined direction values.
+- 设备**不得**设置未定义的方向取值。
 
-- The device MUST NOT set the channels value to more than VIRTIO_SND_CHMAP_MAX_SIZE.
+- 设备**不得**把 channels 值设得大于 VIRTIO_SND_CHMAP_MAX_SIZE。
 
 (sec:device-types-sound-device-device-operation-control-elements)=
-### Control Elements
+### 控制项
 
-Control elements can be used to set the volume level, mute/unmute the audio
-signal, switch different modes/states of the virtual sound device, etc. Design
-of virtual audio controls is based on and derived from ALSA audio controls.
+控制项可用来设置音量、对音频信号静音或取消静音、切换虚拟声音设备的不同模式/状态等。虚拟音频控制项的设计以 ALSA 音频控制项为基础并从中派生。
 
-The device informs about the support of audio controls by setting the
-VIRTIO_SND_F_CTLS feature bit. If VIRTIO_SND_F_CTLS has been negotiated, the
-following messages are available for manipulation of control elements.
+设备通过置起 VIRTIO_SND_F_CTLS 特性位表示支持音频控制项。若协商了 VIRTIO_SND_F_CTLS，就可以用下面这些消息来操作控制项。
 
-A control request has, or consists of, a common header with the following
-layout structure:
+控制请求带有一个公共头部（或本身就是这个头部），布局如下：
 
 ```c
 struct virtio_snd_ctl_hdr {
@@ -938,24 +845,19 @@ struct virtio_snd_ctl_hdr {
 };
 ```
 
-The header consists of the following device-readable fields:
+该头部由以下设备可读字段组成：
 
 `hdr`
-: specifies request type (VIRTIO_SND_R_CTL_*).
+: 指明请求类型（VIRTIO_SND_R_CTL_*）。
 
 `control_id`
-: specifies a control element identifier from 0 to
-  `virtio_snd_config::controls` - 1.
+: 指明控制项标识符，取值从 0 到 `virtio_snd_config::controls` - 1。
 
-#### Query information
+#### 查询信息
 
-The VIRTIO_SND_R_CTL_INFO control message is used to query basic information
-about the available control elements.
+VIRTIO_SND_R_CTL_INFO 控制消息用来查询可用控制项的基本信息。
 
-The request consists of the virtio_snd_query_info structure
-(see {ref}`sec:device-types-sound-device-device-operation-item-information-request`).
-The response consists of the virtio_snd_hdr structure, followed by the following
-control element information structures:
+请求由 virtio_snd_query_info 结构组成（见 {ref}`sec:device-types-sound-device-device-operation-item-information-request`）。响应由 virtio_snd_hdr 结构以及随后的如下控制项信息结构组成：
 
 ```c
 enum {
@@ -1010,103 +912,91 @@ struct virtio_snd_ctl_info {
 };
 ```
 
-The structure contains the following device-writable fields:
+该结构包含以下设备可写字段：
 
 `role`
-: indicates a role for the element. If the field value
-  is not equal to UNDEFINED, then the least significant bit indicates the direction
-  of data flow (VIRTIO_SND_D_*), and (`role` & 0xfffffffe) >> 1 is equal to
-  one of the following values (VIRTIO_SND_CTL_ROLE_*):
+: 表示该控制项的角色。若该字段的值不等于 UNDEFINED，则最低位表示数据流
+  方向（VIRTIO_SND_D_*），而 (`role` & 0xfffffffe) >> 1 等于下列值之一
+  （VIRTIO_SND_CTL_ROLE_*）：
 
   VOLUME
-  : is for a volume control.
+  : 音量控制。
 
   MUTE
-  : is for a mute switch.
+  : 静音开关。
 
   GAIN
-  : is for a gain control.
+  : 增益控制。
 
 `type`
-: indicates the element value type (VIRTIO_SND_CTL_TYPE_*):
+: 表示控制项的值类型（VIRTIO_SND_CTL_TYPE_*）：
 
   BOOLEAN
-  : This is a special case of the INTEGER type, which can take only
-    two values: 0 (off) and 1 (on).
+  : INTEGER 类型的特例，只能取两个值：0（关）和 1（开）。
 
   INTEGER
-  : 32-bit integer values.
+  : 32 位整数值。
 
   INTEGER64
-  : 64-bit integer values.
+  : 64 位整数值。
 
   ENUMERATED
-  : The value is represented by an array of ASCII strings.
+  : 值由 ASCII 字符串数组表示。
 
   BYTES
-  : 8-bit integer values.
+  : 8 位整数值。
 
   IEC958
-  : This element is connected to the digital audio interface.
-    The value is in the form of the virtio_snd_ctl_iec958 structure.
+  : 该控制项接在数字音频接口上，值以 virtio_snd_ctl_iec958
+    结构的形式给出。
 
 `access`
-: indicates a bit mask describing access rights to the
-  element (VIRTIO_SND_CTL_ACCESS_*):
+: 表示描述该控制项访问权限的位掩码（VIRTIO_SND_CTL_ACCESS_*）：
 
   READ
-  : It is possible to read the value.
+  : 可以读取该值。
 
   WRITE
-  : It is possible to write (change) the value.
+  : 可以写入（修改）该值。
 
   VOLATILE
-  : The value may be changed without a notification.
+  : 该值可能在没有通知的情况下变化。
 
   INACTIVE
-  : The element does actually nothing, but may be updated.
+  : 该控制项实际上什么也不做，但可以被更新。
 
   TLV_READ
-  : It is possible to read metadata.
+  : 可以读取元数据。
 
   TLV_WRITE
-  : It is possible to write (change) metadata.
+  : 可以写入（修改）元数据。
 
   TLV_COMMAND
-  : It is possible to execute a command for metadata.
+  : 可以执行针对元数据的命令。
 
 `count`
-: indicates the number of `type` members that represent
-  the value of the element.
+: 表示用多少个 `type` 成员来表示该控制项的值。
 
 `index`
-: indicates the index for an element with a non-unique `name`.
+: 表示在 `name` 不唯一的情况下该控制项的索引。
 
 `name`
-: indicates the name identifier string for the element.
+: 表示该控制项的名称标识字符串。
 
 `value`
-: indicates some additional information about the value for
-  certain types of elements:
+: 对某些类型的控制项给出关于其取值的附加信息：
 
   `integer`
   : —
 
   `integer64`
-  : `min` and `max` indicate minimum and maximum
-    element values. `step` indicates a fixed step size for changing the element
-    value between minimum and maximum values. The special value 0 means that the step
-    has variable size.
+  : `min` 和 `max` 给出控制项的最小值和最大值。`step` 给出在最小值
+    与最大值之间改变控制项取值时的固定步长。特殊值 0 表示步长可变。
 
   `enumerated`
-  : `items` indicates the number of items from which
-    the element value can be selected.
+  : `items` 给出可供选择控制项取值的条目数量。
 
-To query an array of items for elements with the ENUMERATED type, an additional
-VIRTIO_SND_R_CTL_ENUM_ITEMS control message is used. The request consists of the
-virtio_snd_ctl_hdr structure. The response consists of the virtio_snd_hdr structure,
-followed by an array of size `value.enumerated.items`, consisting of the following
-structures:
+要查询 ENUMERATED 类型控制项的条目数组，另有一条 VIRTIO_SND_R_CTL_ENUM_ITEMS 控制消息。请求由 virtio_snd_ctl_hdr 结构组成。响应由 virtio_snd_hdr 结构和一个大小为 `value.enumerated.items` 的数组组成，数组元素结构如下：
 
 ```c
 struct virtio_snd_ctl_enum_item {
@@ -1114,21 +1004,19 @@ struct virtio_snd_ctl_enum_item {
 };
 ```
 
-The structure contains the only device-writable field:
+该结构只含一个设备可写字段：
 
 `item`
-: indicates the name of an available element option.
+: 表示一个可用选项的名称。
 
 (devicenormative:device-types-sound-device-device-operation-control-element-information)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Control Element Information
+##### 设备要求：控制项信息
 
-- The device MUST NOT set undefined `role`, `type` and
-  `access` values.
+- 设备**不得**设置未定义的 `role`、`type` 和 `access` 取值。
 
-- The device MUST set the `count` to a value other than zero. The maximum
-  allowed value depends on the element type:
+- 设备**必须**把 `count` 设为非零值。允许的最大值取决于控制项类型：
 
   BOOLEAN
   : 128
@@ -1148,23 +1036,17 @@ The structure contains the only device-writable field:
   IEC958
   : 1
 
-- The device MUST set `name` and `item` fields to a non-empty
-  0-terminated ASCII strings.
+- 设备**必须**把 `name` 和 `item` 字段设为非空、以 0 结尾的 ASCII 字符串。
 
-- The device MUST ensure that the combination (`name`, `index`)
-  is unique for each available element.
+- 设备**必须**保证（`name`、`index`）这一组合对每个可用控制项都是唯一的。
 
-#### Value
+#### 取值
 
-If the element has VIRTIO_SND_CTL_ACCESS_READ access right, then the driver
-can issue VIRTIO_SND_R_CTL_READ request to the device to read the element's
-value.
+若控制项具有 VIRTIO_SND_CTL_ACCESS_READ 访问权限，驱动就可以向设备发出 VIRTIO_SND_R_CTL_READ 请求，读取该控制项的取值。
 
-If the element has VIRTIO_SND_CTL_ACCESS_WRITE access right, then the driver
-can issue VIRTIO_SND_R_CTL_WRITE request to the device to write the element's
-value.
+若控制项具有 VIRTIO_SND_CTL_ACCESS_WRITE 访问权限，驱动就可以向设备发出 VIRTIO_SND_R_CTL_WRITE 请求，写入该控制项的取值。
 
-The following structure and layout definitions are used in read and write requests:
+读写请求中使用下面的结构和布局定义：
 
 ```c
 struct virtio_snd_ctl_iec958 {
@@ -1185,66 +1067,49 @@ struct virtio_snd_ctl_value {
 };
 ```
 
-The element value structure consists of a single `value` union, which
-contains the following fields:
+控制项取值结构只含一个 `value` 联合体，其中包含以下字段：
 
 `integer`
-: specifies values for an element of type BOOLEAN or
-  INTEGER.
+: 为 BOOLEAN 或 INTEGER 类型的控制项给出取值。
 
 `integer64`
-: specifies values for an element of type INTEGER64.
+: 为 INTEGER64 类型的控制项给出取值。
 
 `enumerated`
-: specifies indexes of items for an element of type
-  ENUMERATED.
+: 为 ENUMERATED 类型的控制项给出条目索引。
 
 `bytes`
-: specifies values for an element of type BYTES.
+: 为 BYTES 类型的控制项给出取值。
 
 `iec958`
-: specifies a value for an element of type IEC958.
+: 为 IEC958 类型的控制项给出取值。
 
-For all types, except for IEC958, the array contains `count` values
-(the `count` is reported in the element information structure).
+除 IEC958 之外，所有类型的数组都含 `count` 个值（`count` 在控制项信息结构中给出）。
 
-A read request consists of a (device-readable) virtio_snd_ctl_hdr structure
-containing request, followed by (device-writable) virtio_snd_hdr and
-virtio_snd_ctl_value structures, into which the status of the request and
-the current value of the element will be written.
+读请求由设备可读的 virtio_snd_ctl_hdr 结构（含请求）和设备可写的 virtio_snd_hdr、virtio_snd_ctl_value 结构组成，后两者用于写入请求状态和控制项的当前取值。
 
-A write request consists of (device-readable) virtio_snd_ctl_hdr and
-virtio_snd_ctl_value structures containing request and the new element value,
-followed by (device-writable) virtio_snd_hdr structure, into which the status
-of the request will be written.
+写请求由设备可读的 virtio_snd_ctl_hdr、virtio_snd_ctl_value 结构（含请求和新的控制项取值）和设备可写的 virtio_snd_hdr 结构组成，后者用于写入请求状态。
 
 (drivernormative:device-types-sound-device-device-operation-control-element-value)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Control Element Value
+##### 驱动要求：控制项取值
 
-- The driver MUST NOT send READ request if the element does not have ACCESS_READ access right.
+- 若控制项没有 ACCESS_READ 访问权限，驱动**不得**发送 READ 请求。
 
-- The driver MUST NOT send WRITE request if the element does not have ACCESS_WRITE access right.
+- 若控制项没有 ACCESS_WRITE 访问权限，驱动**不得**发送 WRITE 请求。
 
-#### Metadata
+#### 元数据
 
-Metadata can be used to provide additional (arbitrary) information about the
-element (e.g. dB range).
+元数据可用于提供关于控制项的附加（任意）信息，例如 dB 范围。
 
-If the element has VIRTIO_SND_CTL_ACCESS_TLV_READ access right, then the driver
-can issue VIRTIO_SND_R_CTL_TLV_READ request to the device to read the element's
-metadata.
+若控制项具有 VIRTIO_SND_CTL_ACCESS_TLV_READ 访问权限，驱动就可以向设备发出 VIRTIO_SND_R_CTL_TLV_READ 请求，读取该控制项的元数据。
 
-If the element has VIRTIO_SND_CTL_ACCESS_TLV_WRITE access right, then the driver
-can issue VIRTIO_SND_R_CTL_TLV_WRITE request to the device to write the element's
-metadata.
+若控制项具有 VIRTIO_SND_CTL_ACCESS_TLV_WRITE 访问权限，驱动就可以向设备发出 VIRTIO_SND_R_CTL_TLV_WRITE 请求，写入该控制项的元数据。
 
-If the element has VIRTIO_SND_CTL_ACCESS_TLV_COMMAND access right, then the driver
-can issue VIRTIO_SND_R_CTL_TLV_COMMAND request to the device to execute a command
-for element's metadata.
+若控制项具有 VIRTIO_SND_CTL_ACCESS_TLV_COMMAND 访问权限，驱动就可以向设备发出 VIRTIO_SND_R_CTL_TLV_COMMAND 请求，执行针对该控制项元数据的命令。
 
-All information related to metadata is presented in the form of TLV (Type-Length-Value):
+所有与元数据相关的信息都以 TLV（类型-长度-值）形式呈现：
 
 ```c
 struct virtio_snd_ctl_tlv {
@@ -1254,56 +1119,45 @@ struct virtio_snd_ctl_tlv {
 };
 ```
 
-The structure contains the following fields:
+该结构包含以下字段：
 
 `type`
-: specifies metadata type. ALSA defines several standard metadata
-  types for control elements, details of which can be found in various ALSA documentation.
-  Device implementers can also define their own types and formats.
+: 指明元数据类型。ALSA 为控制项定义了若干标准元数据类型，细节可见
+  各种 ALSA 文档。设备实现者也可以自行定义类型和格式。
 
 `length`
-: specifies the `value` length in bytes aligned to 4.
+: 指明 `value` 的长度（字节），按 4 对齐。
 
 `value`
-: contains metadata in form of an array of 4-byte integers.
+: 以 4 字节整数数组的形式存放元数据。
 
-A read request consists of a (device-readable) virtio_snd_ctl_hdr structure
-containing request, followed by (device-writable) virtio_snd_hdr and
-virtio_snd_ctl_tlv structures, into which the status of the request and
-element's metadata will be written.
+读请求由设备可读的 virtio_snd_ctl_hdr 结构（含请求）和设备可写的 virtio_snd_hdr、virtio_snd_ctl_tlv 结构组成，后两者用于写入请求状态和控制项的元数据。
 
-A write and command requests consist of (device-readable) virtio_snd_ctl_hdr and
-virtio_snd_ctl_tlv structures containing request and element's metadata/command
-content, followed by (device-writable) virtio_snd_hdr structure, into which the
-status of the request will be written.
+写请求和命令请求由设备可读的 virtio_snd_ctl_hdr、virtio_snd_ctl_tlv 结构（含请求和控制项的元数据/命令内容）和设备可写的 virtio_snd_hdr 结构组成，后者用于写入请求状态。
 
 (devicenormative:device-types-sound-device-device-operation-control-element-metadata)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Control Element Metadata
+##### 设备要求：控制项元数据
 
-- For a read request, if there is not enough space in the `value` field,
-  the device SHOULD write as much as it can and successfully complete the request.
+- 对读请求，如果 `value` 字段空间不足，设备**应当**尽量多写，并让请求成功完成。
 
 (drivernormative:device-types-sound-device-device-operation-control-element-metadata)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Control Element Metadata
+##### 驱动要求：控制项元数据
 
-- The driver MUST NOT send TLV_READ request if the element does not have
-  ACCESS_TLV_READ access right.
+- 若控制项没有 ACCESS_TLV_READ 访问权限，驱动**不得**发送 TLV_READ 请求。
 
-- The driver MUST NOT send TLV_WRITE request if the element does not have
-  ACCESS_TLV_WRITE access right.
+- 若控制项没有 ACCESS_TLV_WRITE 访问权限，驱动**不得**发送 TLV_WRITE 请求。
 
-- The driver MUST NOT send TLV_COMMAND request if the element does not have
-  ACCESS_TLV_COMMAND access right.
+- 若控制项没有 ACCESS_TLV_COMMAND 访问权限，驱动**不得**发送 TLV_COMMAND 请求。
 
-- The driver MUST NOT submit the `value` field larger than 65536 bytes.
+- 驱动提交的 `value` 字段**不得**超过 65536 字节。
 
-#### Notifications
+#### 通知
 
-The notification uses the following structure and layout definitions:
+通知使用下面的结构和布局定义：
 
 ```c
 enum {
@@ -1319,28 +1173,27 @@ struct virtio_snd_ctl_event {
 };
 ```
 
-The structure contains the following device-writable fields:
+该结构包含以下设备可写字段：
 
 `control_id`
-: indicates a control element identifier from 0 to
-  `virtio_snd_config::controls` - 1.
+: 指明控制项标识符，取值从 0 到 `virtio_snd_config::controls` - 1。
 
 `mask`
-: indicates a bit mask describing the reason(s) for sending
-  the notification (VIRTIO_SND_CTL_EVT_MASK_*):
+: 表示描述发送该通知原因（可能不止一个）的位掩码
+  （VIRTIO_SND_CTL_EVT_MASK_*）：
 
   VALUE
-  : means the element's value has changed.
+  : 表示控制项的取值发生了变化。
 
   INFO
-  : means the element's information has changed.
+  : 表示控制项的信息发生了变化。
 
   TLV
-  : means the element's metadata has changed.
+  : 表示控制项的元数据发生了变化。
 
 (devicenormative:device-types-sound-device-device-operation-control-element-notifications)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Control Element Notifications
+##### 设备要求：控制项通知
 
-- The device MUST NOT set undefined `mask` values.
+- 设备**不得**设置未定义的 `mask` 取值。
