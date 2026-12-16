@@ -1,56 +1,51 @@
 (sec:device-types-entropy-device)=
-# Entropy Device
+# 熵设备
 
-The virtio entropy device supplies high-quality randomness for
-guest use.
+virtio 熵设备向客户机提供高质量的随机数据。
 
 (sec:device-types-entropy-device-device-id)=
-## Device ID
+## 设备 ID
 
   4
 
 (sec:device-types-entropy-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : requestq
 
 (sec:device-types-entropy-device-feature-bits)=
-## Feature bits
+## 特性位
 
-  None currently defined
+  目前没有定义
 
 (sec:device-types-entropy-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-  None currently defined.
+  目前没有定义。
 
 (sec:device-types-entropy-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-1. The virtqueue is initialized
+1. 初始化 virtqueue。
 
 (sec:device-types-entropy-device-device-operation)=
-## Device Operation
+## 设备操作
 
-When the driver requires random bytes, it places the descriptor
-of one or more buffers in the queue. It will be completely filled
-by random data by the device.
+驱动需要随机字节时，把一个或多个缓冲区的描述符放进队列。设备会用随机数据把这些缓冲区完全填满。
 
 (drivernormative:device-types-entropy-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Operation
+### 驱动要求：设备操作
 
-The driver MUST NOT place device-readable buffers into the queue.
+驱动**不得**把设备可读的缓冲区放进该队列。
 
-The driver MUST examine the length written by the device to determine
-how many random bytes were received.
+驱动**必须**检查设备写入的长度，据此判断收到了多少随机字节。
 
 (devicenormative:device-types-entropy-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation
+### 设备要求：设备操作
 
-The device MUST place one or more random bytes into the buffer, but it
-MAY use less than the entire buffer length.
+设备**必须**向缓冲区写入一个或多个随机字节，但**可以**少于缓冲区的总长度。

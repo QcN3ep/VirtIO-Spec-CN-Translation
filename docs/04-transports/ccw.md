@@ -1,33 +1,16 @@
 (sec:virtio-transport-options-virtio-over-channel-i-o)=
-# Virtio Over Channel I/O
+# 通道 I/O 上的 Virtio
 
-S/390 based virtual machines support neither PCI nor MMIO, so a
-different transport is needed there.
+基于 S/390 的虚拟机既不支持 PCI，也不支持 MMIO，因此需要另有一套传输方式。
 
-virtio-ccw uses the standard channel I/O based mechanism used for
-the majority of devices on S/390. A virtual channel device with a
-special control unit type acts as proxy to the virtio device
-(similar to the way virtio-pci uses a PCI device) and
-configuration and operation of the virtio device is accomplished
-(mostly) via channel commands. This means virtio devices are
-discoverable via standard operating system algorithms, and adding
-virtio support is mainly a question of supporting a new control
-unit type.
+virtio-ccw 沿用 S/390 上大多数设备所用的标准通道 I/O 机制。一台控制单元类型特殊的虚拟通道设备充当 virtio 设备的代理（类似 virtio-pci 借用 PCI 设备的方式），virtio 设备的配置和操作大部分都通过通道命令完成。这样一来，virtio 设备可以用操作系统的标准算法发现，要支持 virtio，主要就是支持一种新的控制单元类型。
 
-As the S/390 is a big endian machine, the data structures transmitted
-via channel commands are big-endian: this is made clear by use of
-the types be16, be32 and be64.
+S/390 是大端机器，所以通道命令传输的数据结构也是大端序的。结构里特意用了 be16、be32、be64 这几种类型，就是为了把这一点写明白。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-basic-concepts)=
-## Basic Concepts
+## 基本概念
 
-As a proxy device, virtio-ccw uses a channel-attached I/O control
-unit with a special control unit type (0x3832) and a control unit
-model corresponding to the attached virtio device's subsystem
-device ID, accessed via a virtual I/O subchannel and a virtual
-channel path of type 0x32. This proxy device is discoverable via
-normal channel subsystem device discovery (usually a STORE
-SUBCHANNEL loop) and answers to the basic channel commands:
+作为代理设备，virtio-ccw 使用一个挂在通道上的 I/O 控制单元，其控制单元类型为 0x3832，控制单元型号则与所挂 virtio 设备的子系统设备 ID 相对应；访问要经过一条虚拟 I/O 子通道和一条类型为 0x32 的虚拟通道路径。这个代理设备可以通过通道子系统的常规设备发现流程找到（通常是一个 STORE SUBCHANNEL 循环），并响应以下基本通道命令：
 
 - NO-OPERATION (0x03)
 
@@ -37,51 +20,46 @@ SUBCHANNEL loop) and answers to the basic channel commands:
 
 - SENSE ID (0xe4)
 
-For a virtio-ccw proxy device, SENSE ID will return the following
-information:
+对 virtio-ccw 代理设备来说，SENSE ID 会返回下面的信息：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Bytes
-  - Description
-  - Contents
+* - 字节
+  - 说明
+  - 内容
 * - 0
-  - reserved
+  - 保留
   - 0xff
 * - 1-2
-  - control unit type
+  - 控制单元类型
   - 0x3832
 * - 3
-  - control unit model
+  - 控制单元型号
   - \<virtio device id\>
 * - 4-5
-  - device type
-  - zeroes (unset)
+  - 设备类型
+  - 全零（未设置）
 * - 6
-  - device model
-  - zeroes (unset)
+  - 设备型号
+  - 全零（未设置）
 * - 7-255
-  - extended SenseId data
-  - zeroes (unset)
+  - 扩展 SenseId 数据
+  - 全零（未设置）
 ::::
 
-A virtio-ccw proxy device facilitates:
+virtio-ccw 代理设备为以下几件事提供便利：
 
-- Discovery and attachment of virtio devices (as described above).
+- 发现并挂接 virtio 设备（如上所述）。
 
-- Initialization of virtqueues and transport-specific facilities (using
-        virtio-specific channel commands).
+- 初始化 virtqueue 和传输专属设施（使用 virtio 专用的通道命令）。
 
-- Notifications (via hypercall and a combination of I/O interrupts
-        and indicator bits).
+- 发送通知（通过 hypercall，以及 I/O 中断与指示位的组合）。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-basic-concepts-channel-commands-for-virtio)=
-### Channel Commands for Virtio
+### 用于 Virtio 的通道命令
 
-In addition to the basic channel commands, virtio-ccw defines a
-set of channel commands related to configuration and operation of
-virtio:
+除基本通道命令之外，virtio-ccw 还定义了一组用于配置和操作 virtio 的通道命令：
 
 ```c
 #define CCW_CMD_SET_VQ 0x13
@@ -100,64 +78,45 @@ virtio:
 ```
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-basic-concepts-notifications)=
-### Notifications
+### 通知
 
-Available buffer notifications are realized as a hypercall. No additional
-setup by the driver is needed. The operation of available buffer
-notifications is described in section {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-guest-host-notification>`.
+可用缓冲区通知通过 hypercall 实现，驱动不需要额外设置。可用缓冲区通知的工作过程见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-guest-host-notification>` 节。
 
-Used buffer notifications are realized either as so-called classic or
-adapter I/O interrupts depending on a transport level negotiation. The
-initialization is described in sections {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-classic-queue-indicators>` and {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-two-stage-queue-indicators>` respectively.  The
-operation of each flavor is described in sections {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-classic-i-o-interrupts>` and
-{numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts>` respectively.
+已用缓冲区通知则做成所谓的“经典 I/O 中断”或“适配器 I/O 中断”，用哪一种取决于传输层的协商结果。两种方式的初始化分别见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-classic-queue-indicators>` 节和第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-two-stage-queue-indicators>` 节，工作过程分别见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-classic-i-o-interrupts>` 节和第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts>` 节。
 
-Configuration change notifications are done using so-called classic I/O
-interrupts. The initialization is described in section {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-configuration-change-indicators>` and
-the operation in section {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-classic-i-o-interrupts>`.
+配置变更通知使用所谓的经典 I/O 中断。初始化见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-configuration-change-indicators>` 节，工作过程见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-classic-i-o-interrupts>` 节。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-basic-concepts)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Basic Concepts
+### 设备要求：基本概念
 
-The virtio-ccw device acts like a normal channel device, as specified
-in {ref}`[S390 PoP] <intro:s390-pop>` and {ref}`[S390 Common I/O] <intro:s390-common-i-o>`. In particular:
+virtio-ccw 设备的行为与普通通道设备一致，具体规定见 {ref}`[S390 PoP] <intro:s390-pop>` 和 {ref}`[S390 Common I/O] <intro:s390-common-i-o>`。主要有以下几点：
 
-- A device MUST post a unit check with command reject for any command
-    it does not support.
+- 对于任何不支持的命令，设备**必须**给出单元检查（unit check），并带命令拒绝（command reject）。
 
-- If a driver did not suppress length checks for a channel command,
-    the device MUST present a subchannel status as detailed in the
-    architecture when the actual length did not match the expected length.
+- 如果驱动没有对某条通道命令抑制长度检查，而实际长度与期望长度不符，设备**必须**按体系结构的规定给出子通道状态。
 
-- If a driver did suppress length checks for a channel command, the
-    device MUST present a check condition if the transmitted data does
-    not contain enough data to process the command. If the driver submitted
-    a buffer that was too long, the device SHOULD accept the command.
+- 如果驱动对某条通道命令抑制了长度检查，而传输的数据不足以处理该命令，设备**必须**给出校验条件（check condition）；若驱动提交的缓冲区过长，设备**应当**接受该命令。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-basic-concepts)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Basic Concepts
+### 驱动要求：基本概念
 
-A driver for virtio-ccw devices MUST check for a control unit
-type of 0x3832 and MUST ignore the device type and model.
+virtio-ccw 设备的驱动**必须**检查控制单元类型是否为 0x3832，并**必须**忽略设备类型和型号。
 
-A driver SHOULD attempt to provide the correct length in a channel
-command even if it suppresses length checks for that command.
+即使驱动对某条通道命令抑制了长度检查，也**应当**尽量给出正确的长度。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-virtio-ccw uses several channel commands to set up a device.
+virtio-ccw 用若干条通道命令来完成设备设置。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-the-virtio-revision)=
-### Setting the Virtio Revision
+### 设置 Virtio 修订版本
 
-CCW_CMD_SET_VIRTIO_REV is issued by the driver to set the revision of
-the virtio-ccw transport it intends to drive the device with. It uses the
-following communication structure:
+驱动发出 CCW_CMD_SET_VIRTIO_REV，用来设定它打算用哪个版本的 virtio-ccw 传输来驱动设备。该命令使用如下通信结构：
 
 ```c
 struct virtio_rev_info {
@@ -167,10 +126,9 @@ struct virtio_rev_info {
 };
 ```
 
-`revision` contains the desired revision id, `length` the length of the
-data portion and `data` revision-dependent additional desired options.
+`revision` 是期望的修订版本号，`length` 是数据部分的长度，`data` 放与修订版本相关的附加选项。
 
-The following values are supported:
+支持以下取值：
 
 ::::{list-table}
 :header-rows: 1
@@ -178,11 +136,11 @@ The following values are supported:
 * - `revision`
   - `length`
   - `data`
-  - remarks
+  - 备注
 * - 0
   - 0
   - \<empty\>
-  - legacy interface; transitional devices only
+  - 传统接口；仅过渡设备使用
 * - 1
   - 0
   - \<empty\>
@@ -190,73 +148,50 @@ The following values are supported:
 * - 2
   - 0
   - \<empty\>
-  - CCW_CMD_READ_STATUS support
+  - 支持 CCW_CMD_READ_STATUS
 * - 3-n
   -
   -
-  - reserved for later revisions
+  - 保留给后续修订版本
 ::::
 
-Note that a change in the virtio standard does not necessarily
-correspond to a change in the virtio-ccw revision.
+需要注意，virtio 标准的版本变化不一定对应 virtio-ccw 修订版本的变化。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-the-virtio-revision)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Setting the Virtio Revision
+#### 设备要求：设置 Virtio 修订版本
 
-A device MUST post a unit check with command reject for any `revision`
-it does not support. For any invalid combination of `revision`, `length`
-and `data`, it MUST post a unit check with command reject as well. A
-non-transitional device MUST reject revision id 0.
+对于任何不支持的 `revision`，设备**必须**给出单元检查并带命令拒绝。`revision`、`length` 和 `data` 的任何非法组合，同样**必须**给出单元检查并带命令拒绝。非过渡设备**必须**拒绝修订版本号 0。
 
-A device SHOULD answer with command reject to any virtio-ccw specific
-channel command that is not contained in the revision selected by the
-driver.
+对于驱动所选修订版本中未包含的任何 virtio-ccw 专用通道命令，设备**应当**以命令拒绝作答。
 
-A device MUST answer with command reject to any attempt to select a different revision
-after a revision has been successfully selected by the driver.
+驱动成功选定某个修订版本之后，设备对任何试图改选其他修订版本的请求都**必须**以命令拒绝作答。
 
-A device MUST treat the revision as unset from the time the associated
-subchannel has been enabled until a revision has been successfully set
-by the driver. This implies that revisions are not persistent across
-disabling and enabling of the associated subchannel.
+从相关子通道被启用开始，直到驱动成功设定修订版本为止，设备**必须**把修订版本视为未设定。这意味着修订版本不会在子通道禁用再启用之后保留下来。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-the-virtio-revision)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Setting the Virtio Revision
+#### 驱动要求：设置 Virtio 修订版本
 
-A driver SHOULD start with trying to set the highest revision it
-supports and continue with lower revisions if it gets a command reject.
+驱动**应当**先尝试设定自己支持的最高修订版本，遇到命令拒绝再依次往低版本试。
 
-A driver MUST NOT issue any other virtio-ccw specific channel commands
-prior to setting the revision.
+设定修订版本之前，驱动**不得**发出任何其他 virtio-ccw 专用通道命令。
 
-After a revision has been successfully selected by the driver, it
-MUST NOT attempt to select a different revision.
+驱动成功选定某个修订版本之后，**不得**再试图改选其他修订版本。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-the-virtio-revision-legacy-interfaces-a-note-on-setting-the-virtio-revision)=
-#### Legacy Interfaces: A Note on Setting the Virtio Revision
+#### 传统接口：关于设置 Virtio 修订版本的说明
 
-A legacy device will not support the CCW_CMD_SET_VIRTIO_REV and answer
-with a command reject. A non-transitional driver MUST stop trying to
-operate this device in that case. A transitional driver MUST operate
-the device as if it had been able to set revision 0.
+传统设备不支持 CCW_CMD_SET_VIRTIO_REV，会以命令拒绝作答。遇到这种情况，非过渡驱动**必须**放弃操作该设备；过渡驱动则**必须**按“已设定为修订版本 0”来操作该设备。
 
-A legacy driver will not issue the CCW_CMD_SET_VIRTIO_REV prior to
-issuing other virtio-ccw specific channel commands. A non-transitional
-device therefore MUST answer any such attempts with a command reject.
-A transitional device MUST assume in this case that the driver is a
-legacy driver and continue as if the driver selected revision 0. This
-implies that the device MUST reject any command not valid for revision
-0, including a subsequent CCW_CMD_SET_VIRTIO_REV.
+传统驱动在发出其他 virtio-ccw 专用通道命令之前，不会先发 CCW_CMD_SET_VIRTIO_REV。因此非过渡设备对这类尝试**必须**一律以命令拒绝作答。过渡设备遇到这种情况，**必须**假定对方是传统驱动，并按驱动已选定修订版本 0 继续处理。这意味着设备**必须**拒绝所有对修订版本 0 无效的命令，包括随后发来的 CCW_CMD_SET_VIRTIO_REV。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-configuring-a-virtqueue)=
-### Configuring a Virtqueue
+### 配置 virtqueue
 
-CCW_CMD_READ_VQ_CONF is issued by the driver to obtain information
-about a queue. It uses the following structure for communicating:
+驱动发出 CCW_CMD_READ_VQ_CONF，以取得队列的相关信息。该命令使用下面的结构进行通信：
 
 ```c
 struct vq_config_block {
@@ -265,12 +200,9 @@ struct vq_config_block {
 };
 ```
 
-The requested number of buffers for queue `index` is returned in
-`max_queue_size`.
+队列 `index` 可用的缓冲区数量通过 `max_queue_size` 返回。
 
-Afterwards, CCW_CMD_SET_VQ is issued by the driver to inform the
-device about the location used for its queue. The transmitted
-structure is
+随后驱动发出 CCW_CMD_SET_VQ，把队列所用的位置告知设备。传输的结构是：
 
 ```c
 struct vq_info_block {
@@ -283,23 +215,19 @@ struct vq_info_block {
 };
 ```
 
-`desc`, `driver` and `device` contain the guest
-addresses for the descriptor area,
-available area and used area for queue `index`, respectively. The actual
-virtqueue size (number of allocated buffers) is transmitted in `size`.
+`desc`、`driver` 和 `device` 分别是队列 `index` 的描述符区、可用区和已用区在客户机中的地址。实际的 virtqueue 长度（已分配的缓冲区数量）通过 `size` 传输。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-configuring-a-virtqueue)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Configuring a Virtqueue
+#### 设备要求：配置 virtqueue
 
-`res0` is reserved and MUST be ignored by the device.
+`res0` 为保留字段，设备**必须**忽略。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-configuring-a-virtqueue-legacy-interface-a-note-on-configuring-a-virtqueue)=
-#### Legacy Interface: A Note on Configuring a Virtqueue
+#### 传统接口：关于配置 virtqueue 的说明
 
-For a legacy driver or for a driver that selected revision 0,
-CCW_CMD_SET_VQ uses the following communication block:
+对于传统驱动，或选定了修订版本 0 的驱动，CCW_CMD_SET_VQ 使用下面这个通信块：
 
 ```c
 struct vq_info_block_legacy {
@@ -310,65 +238,43 @@ struct vq_info_block_legacy {
 };
 ```
 
-`queue` contains the guest address for queue `index`,
-`size` the number of buffers
-and `align` the alignment. The queue layout follows {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>`.
+`queue` 是队列 `index` 在客户机中的地址，`size` 是缓冲区数量，`align` 是对齐值。队列布局遵循 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>`。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-communicating-status-information)=
-### Communicating Status Information
+### 传递状态信息
 
-The driver changes the status of a device via the
-CCW_CMD_WRITE_STATUS command, which transmits an 8 bit status
-value.
+驱动通过 CCW_CMD_WRITE_STATUS 命令改变设备状态，该命令传输一个 8 位状态值。
 
-As described in
-{numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-feature-bits>`,
-a device sometimes fails to set the `device status` field: For example, it
-might fail to accept the FEATURES_OK status bit during device initialization.
+如 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-feature-bits>` 所述，设备有时会没能写入 `device status` 字段。比如在设备初始化期间，它可能没能接受 FEATURES_OK 状态位。
 
-With revision 2, CCW_CMD_READ_STATUS is defined: It reads an 8 bit status
-value from the device and acts as a reverse operation to CCW_CMD_WRITE_STATUS.
+从修订版本 2 起定义了 CCW_CMD_READ_STATUS：它从设备读回一个 8 位状态值，作用与 CCW_CMD_WRITE_STATUS 相反。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-communicating-status-information)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Communicating Status Information
+#### 驱动要求：传递状态信息
 
-If the device posts a unit check with command reject in response to the
-CCW_CMD_WRITE_STATUS command, the driver MUST assume that the device failed
-to set the status and the `device status` field retained
-its previous value.
+如果设备对 CCW_CMD_WRITE_STATUS 命令给出单元检查并带命令拒绝，驱动**必须**认为设备没能写入状态，`device status` 字段仍保持原值。
 
-If at least revision 2 has been negotiated, the driver SHOULD use the
-CCW_CMD_READ_STATUS command to retrieve the `device status` field after
-a configuration change has been detected.
+如果至少协商到修订版本 2，那么在检测到配置变更之后，驱动**应当**用 CCW_CMD_READ_STATUS 命令取回 `device status` 字段。
 
-If not at least revision 2 has been negotiated, the driver MUST NOT attempt
-to issue the CCW_CMD_READ_STATUS command.
+如果没有协商到修订版本 2，驱动**不得**试图发出 CCW_CMD_READ_STATUS 命令。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-communicating-status-information)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Communicating Status Information
+#### 设备要求：传递状态信息
 
-If the device fails to set the `device status` field
-to the value written by the driver, the device MUST assure
-that the `device status` field is left unchanged and
-MUST post a unit check with command reject.
+如果设备没能把 `device status` 字段设成驱动写入的值，设备**必须**保证该字段保持不变，并**必须**给出单元检查并带命令拒绝。
 
-If at least revision 2 has been negotiated, the device MUST return the
-current `device status` field if the CCW_CMD_READ_STATUS
-command is issued.
+如果至少协商到修订版本 2，那么在收到 CCW_CMD_READ_STATUS 命令时，设备**必须**返回当前的 `device status` 字段。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-handling-device-features)=
-### Handling Device Features
+### 处理设备特性
 
-Feature bits are arranged in an array of 32 bit values, making
-for a total of 8192 feature bits. Feature bits are in
-little-endian byte order.
+特性位按 32 位值的数组排列，总共 8192 个特性位。特性位采用小端字节序。
 
-The CCW commands dealing with features use the following
-communication block:
+处理特性的 CCW 命令使用如下通信块：
 
 ```c
 struct virtio_feature_desc {
@@ -377,91 +283,56 @@ struct virtio_feature_desc {
 };
 ```
 
-`features` are the 32 bits of features currently accessed, while
-`index` describes which of the feature bit values is to be
-accessed. No padding is added at the end of the structure, it is
-exactly 5 bytes in length.
+`features` 是当前访问的 32 个特性位，`index` 指明访问的是哪一组特性位值。结构末尾没有填充，长度正好 5 字节。
 
-The guest obtains the device's device feature set via the
-CCW_CMD_READ_FEAT command. The device stores the features at `index`
-to `features`.
+客户机通过 CCW_CMD_READ_FEAT 命令取得设备的特性集合：设备把 `index` 所指的那一组特性写入 `features`。
 
-For communicating its supported features to the device, the driver
-uses the CCW_CMD_WRITE_FEAT command, denoting a `features`/`index`
-combination.
+驱动要向设备表明自己支持哪些特性，则使用 CCW_CMD_WRITE_FEAT 命令，给出一组 `features`/`index`。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-device-configuration)=
-### Device Configuration
+### 设备配置
 
-The device's configuration space is located in host memory.
+设备的配置空间位于主机内存中。
 
-To obtain information from the configuration space, the driver
-uses CCW_CMD_READ_CONF, specifying the guest memory for the device
-to write to.
+驱动要读取配置空间，使用 CCW_CMD_READ_CONF，并指定一块客户机内存供设备写入。
 
-For changing configuration information, the driver uses
-CCW_CMD_WRITE_CONF, specifying the guest memory for the device to
-read from.
+要修改配置信息，驱动使用 CCW_CMD_WRITE_CONF，并指定一块客户机内存供设备读取。
 
-In both cases, the complete configuration space is transmitted.  This
-allows the driver to compare the new configuration space with the old
-version, and keep a generation count internally whenever it changes.
+这两种情况下传输的都是完整的配置空间。这样一来，驱动可以把新旧配置空间作比较，并在配置发生变化时于内部维护一个生成计数。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators)=
-### Setting Up Indicators
+### 设置指示位
 
-In order to set up the indicator bits for host->guest notification,
-the driver uses different channel commands depending on whether it
-wishes to use traditional I/O interrupts tied to a subchannel or
-adapter I/O interrupts for virtqueue notifications. For any given
-device, the two mechanisms are mutually exclusive.
+为了设置主机 → 客户机通知所用的指示位，驱动要按自己的选择使用不同的通道命令：virtqueue 通知可以走绑定在子通道上的传统 I/O 中断，也可以走适配器 I/O 中断。对同一个设备来说，这两种机制互斥。
 
-For the configuration change indicators, only a mechanism using
-traditional I/O interrupts is provided, regardless of whether
-traditional or adapter I/O interrupts are used for virtqueue
-notifications.
+配置变更指示位则只提供了基于传统 I/O 中断的机制，无论 virtqueue 通知用的是传统 I/O 中断还是适配器 I/O 中断。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-classic-queue-indicators)=
-#### Setting Up Classic Queue Indicators
+#### 设置经典队列指示位
 
-Indicators for notification via classic I/O interrupts are contained
-in a 64 bit value per virtio-ccw proxy device.
+经典 I/O 中断通知所用的指示位，每个 virtio-ccw 代理设备占一个 64 位值。
 
-To communicate the location of the indicator bits for host->guest
-notification, the driver uses the CCW_CMD_SET_IND command,
-pointing to a location containing the guest address of the
-indicators in a 64 bit value.
+驱动用 CCW_CMD_SET_IND 命令告知这些指示位的位置；命令指向的位置里存放着一个 64 位值，即指示位在客户机中的地址。
 
-If the driver has already set up two-staged queue indicators via the
-CCW_CMD_SET_IND_ADAPTER command, the device MUST post a unit check
-with command reject to any subsequent CCW_CMD_SET_IND command.
+如果驱动已经用 CCW_CMD_SET_IND_ADAPTER 设置过两段式队列指示位，那么设备对之后任何 CCW_CMD_SET_IND 命令都**必须**给出单元检查并带命令拒绝。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-configuration-change-indicators)=
-#### Setting Up Configuration Change Indicators
+#### 设置配置变更指示位
 
-Indicators for configuration change host->guest notification are
-contained in a 64 bit value per virtio-ccw proxy device.
+配置变更的主机 → 客户机通知所用的指示位，每个 virtio-ccw 代理设备占一个 64 位值。
 
-To communicate the location of the indicator bits used in the
-configuration change host->guest notification, the driver issues the
-CCW_CMD_SET_CONF_IND command, pointing to a location containing the
-guest address of the indicators in a 64 bit value.
+驱动用 CCW_CMD_SET_CONF_IND 命令告知这些指示位的位置；命令指向的位置里存放着一个 64 位值，即指示位在客户机中的地址。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-two-stage-queue-indicators)=
-#### Setting Up Two-Stage Queue Indicators
+#### 设置两段式队列指示位
 
-Indicators for notification via adapter I/O interrupts consist of
-two stages:
+适配器 I/O 中断通知所用的指示位分两级：
 
-- a summary indicator byte covering the virtqueues for one or more
-    virtio-ccw proxy devices
+- 一个汇总指示字节，覆盖一个或多个 virtio-ccw 代理设备的 virtqueue
 
-- a set of contiguous indicator bits for the virtqueues for a
-    virtio-ccw proxy device
+- 一组连续的指示位，对应一个 virtio-ccw 代理设备的各 virtqueue
 
-To communicate the location of the summary and queue indicator bits,
-the driver uses the CCW_CMD_SET_IND_ADAPTER command with the following
-payload:
+驱动用 CCW_CMD_SET_IND_ADAPTER 命令告知汇总指示位和队列指示位的位置，负载如下：
 
 ```c
 struct virtio_thinint_area {
@@ -472,176 +343,129 @@ struct virtio_thinint_area {
 } __attribute__ ((packed));
 ```
 
-`summary_indicator` contains the guest address of the 8 bit summary
-indicator.
-`indicator` contains the guest address of an area wherein the indicators
-for the devices are contained, starting at `bit_nr`, one bit per
-virtqueue of the device. Bit numbers start at the left, i.e. the most
-significant bit in the first byte is assigned the bit number 0.
-`isc` contains the I/O interruption subclass to be used for the adapter
-I/O interrupt. It MAY be different from the isc used by the proxy
-virtio-ccw device's subchannel.
-No padding is added at the end of the structure, it is exactly 25 bytes
-in length.
+`summary_indicator` 是 8 位汇总指示位在客户机中的地址。
+`indicator` 是一块区域的客户机地址，各设备的指示位就放在这块区域里，从 `bit_nr` 开始，设备的每个 virtqueue 占一位。位号从左边算起，即第一个字节的最高位是 0 号位。
+`isc` 是适配器 I/O 中断要使用的 I/O 中断子类，它可以与该 virtio-ccw 代理设备子通道所用的 isc 不同。
+结构末尾没有填充，长度正好 25 字节。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-two-stage-queue-indicators)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Setting Up Two-Stage Queue Indicators
+##### 设备要求：设置两段式队列指示位
 
-If the driver has already set up classic queue indicators via the
-CCW_CMD_SET_IND command, the device MUST post a unit check with
-command reject to any subsequent CCW_CMD_SET_IND_ADAPTER command.
+如果驱动已经用 CCW_CMD_SET_IND 设置过经典队列指示位，那么设备对之后任何 CCW_CMD_SET_IND_ADAPTER 命令都**必须**给出单元检查并带命令拒绝。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-legacy-interfaces-a-note-on-setting-up-indicators)=
-#### Legacy Interfaces: A Note on Setting Up Indicators
+#### 传统接口：关于设置指示位的说明
 
-In some cases, legacy devices will only support classic queue indicators;
-in that case, they will reject CCW_CMD_SET_IND_ADAPTER as they don't know that
-command. Some legacy devices will support two-stage queue indicators, though,
-and a driver will be able to successfully use CCW_CMD_SET_IND_ADAPTER to set
-them up.
+有些传统设备只支持经典队列指示位，这种情况下它们不认识 CCW_CMD_SET_IND_ADAPTER，会直接拒绝。不过也有部分传统设备支持两段式队列指示位，驱动用 CCW_CMD_SET_IND_ADAPTER 就能顺利设置好。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation)=
-## Device Operation
+## 设备操作
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification)=
-### Host->Guest Notification
+### 主机 → 客户机通知
 
-There are two modes of operation regarding host->guest notification,
-classic I/O interrupts and adapter I/O interrupts. The mode to be
-used is determined by the driver by using CCW_CMD_SET_IND respectively
-CCW_CMD_SET_IND_ADAPTER to set up queue indicators.
+主机 → 客户机通知有两种工作方式：经典 I/O 中断和适配器 I/O 中断。用哪一种由驱动决定——它设置队列指示位时用的是 CCW_CMD_SET_IND 还是 CCW_CMD_SET_IND_ADAPTER。
 
-For configuration changes, the driver always uses classic I/O
-interrupts.
+配置变更则始终使用经典 I/O 中断。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-classic-i-o-interrupts)=
-#### Notification via Classic I/O Interrupts
+#### 通过经典 I/O 中断通知
 
-If the driver used the CCW_CMD_SET_IND command to set up queue
-indicators, the device will use classic I/O interrupts for
-host->guest notification about virtqueue activity.
+如果驱动用 CCW_CMD_SET_IND 设置队列指示位，设备就会用经典 I/O 中断来做 virtqueue 活动的主机 → 客户机通知。
 
-For notifying the driver of virtqueue buffers, the device sets the
-corresponding bit in the guest-provided indicators. If an
-interrupt is not already pending for the subchannel, the device
-generates an unsolicited I/O interrupt.
+要通知驱动某个 virtqueue 有缓冲区，设备会在客户机提供的指示位中置起对应位。如果该子通道上还没有待处理的中断，设备会主动产生一次非请求 I/O 中断。
 
-If the device wants to notify the driver about configuration
-changes, it sets bit 0 in the configuration indicators and
-generates an unsolicited I/O interrupt, if needed. This also
-applies if adapter I/O interrupts are used for queue notifications.
+设备要通知配置变更，就在配置指示位中置起 0 号位，需要时再产生一次非请求 I/O 中断。即使队列通知用的是适配器 I/O 中断，这一条同样适用。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts)=
-#### Notification via Adapter I/O Interrupts
+#### 通过适配器 I/O 中断通知
 
-If the driver used the CCW_CMD_SET_IND_ADAPTER command to set up
-queue indicators, the device will use adapter I/O interrupts for
-host->guest notification about virtqueue activity.
+如果驱动用 CCW_CMD_SET_IND_ADAPTER 设置队列指示位，设备就会用适配器 I/O 中断来做 virtqueue 活动的主机 → 客户机通知。
 
-For notifying the driver of virtqueue buffers, the device sets the
-bit in the guest-provided indicator area at the corresponding offset.
-The guest-provided summary indicator is set to 0x01. An adapter I/O
-interrupt for the corresponding interruption subclass is generated.
+要通知驱动某个 virtqueue 有缓冲区，设备在客户机提供的指示区中按对应偏移置位，把客户机提供的汇总指示位置为 0x01，并针对相应的中断子类产生一次适配器 I/O 中断。
 
-The recommended way to process an adapter I/O interrupt by the driver
-is as follows:
+驱动处理适配器 I/O 中断，推荐按下面的顺序：
 
-- Process all queue indicator bits associated with the summary indicator.
+- 先处理该汇总指示位对应的所有队列指示位。
 
-- Clear the summary indicator, performing a synchronization (memory
-  barrier) afterwards.
+- 清除汇总指示位，随后做一次同步（内存屏障）。
 
-- Process all queue indicator bits associated with the summary indicator
-  again.
+- 再处理一遍该汇总指示位对应的所有队列指示位。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Notification via Adapter I/O Interrupts
+##### 设备要求：通过适配器 I/O 中断通知
 
-The device SHOULD only generate an adapter I/O interrupt if the
-summary indicator had not been set prior to notification.
+只有在发出通知之前汇总指示位尚未置起时，设备才**应当**产生适配器 I/O 中断。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Notification via Adapter I/O Interrupts
+##### 驱动要求：通过适配器 I/O 中断通知
 
-The driver
-MUST clear the summary indicator after receiving an adapter I/O
-interrupt before it processes the queue indicators.
+驱动收到适配器 I/O 中断后，**必须**先清除汇总指示位，再处理各队列指示位。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-legacy-interfaces-a-note-on-host-guest-notification)=
-#### Legacy Interfaces: A Note on Host->Guest Notification
+#### 传统接口：关于主机 → 客户机通知的说明
 
-As legacy devices and drivers support only classic queue indicators,
-host->guest notification will always be done via classic I/O interrupts.
+传统设备和驱动只支持经典队列指示位，因此主机 → 客户机通知总是通过经典 I/O 中断完成。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-guest-host-notification)=
-### Guest->Host Notification
+### 客户机 → 主机通知
 
-For notifying the device of virtqueue buffers, the driver
-unfortunately can't use a channel command (the asynchronous
-characteristics of channel I/O interact badly with the host block
-I/O backend). Instead, it uses a diagnose 0x500 call with subcode
-3 specifying the queue, as follows:
+驱动要通知设备某个 virtqueue 上有缓冲区，可惜没法用通道命令（通道 I/O 的异步特性与主机块 I/O 后端配合得不好）。它改用 subcode 为 3 的 diagnose 0x500 调用，在调用中指明队列，具体如下：
 
 ::::{list-table}
 :header-rows: 1
 
 * - GPR
-  - Input Value
-  - Output Value
+  - 输入值
+  - 输出值
 * - 1
   - 0x3
   -
 * - 2
-  - Subchannel ID
-  - Host Cookie
+  - 子通道 ID
+  - 主机 Cookie
 * - 3
-  - Notification data
+  - 通知数据
   -
 * - 4
-  - Host Cookie
+  - 主机 Cookie
   -
 ::::
 
-When VIRTIO_F_NOTIFICATION_DATA has not been negotiated,
-the `Notification data` contains the virtqueue index.
+未协商 VIRTIO_F_NOTIFICATION_DATA 时，`Notification data` 就是 virtqueue 索引。
 
-When VIRTIO_F_NOTIFICATION_DATA has been negotiated,
-the value has the following format:
+协商了 VIRTIO_F_NOTIFICATION_DATA 时，该值的格式如下：
 
 ```{literalinclude} ../code/notifications-be.c
 :language: c
 ```
 
-See {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`
-for the definition of the components.
+各字段的含义见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-guest-host-notification)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Guest->Host Notification
+#### 设备要求：客户机 → 主机通知
 
-The device MUST ignore bits 0-31 (counting from the left) of GPR2.
-This aligns passing the subchannel ID with the way it is passed
-for the existing I/O instructions.
+设备**必须**忽略 GPR2 中从左数起的 0–31 位。这样，传递子通道 ID 的方式就与现有 I/O 指令保持一致。
 
-The device MAY return a 64-bit host cookie in GPR2 to speed up the
-notification execution.
+设备**可以**在 GPR2 中返回一个 64 位主机 Cookie，以加快通知的执行。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-guest-host-notification)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Guest->Host Notification
+#### 驱动要求：客户机 → 主机通知
 
-For each notification, the driver SHOULD use GPR4 to pass the host cookie received in GPR2 from the previous notification.
+每次通知时，驱动**应当**把上一次通知中从 GPR2 收到的主机 Cookie 通过 GPR4 传回去。
 
 ::::{note}
-For example:
+例如：
 
 ```c
 info->cookie = do_notify(schid,
@@ -651,48 +475,37 @@ info->cookie = do_notify(schid,
 ::::
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-resetting-devices)=
-### Resetting Devices
+### 复位设备
 
-In order to reset a device, a driver sends the
-CCW_CMD_VDEV_RESET command. This command does not carry any payload.
+驱动复位设备时发送 CCW_CMD_VDEV_RESET 命令，该命令不带任何负载。
 
-The device signals completion of the virtio reset operation through successful
-conclusion of the CCW_CMD_VDEV_RESET channel command. In particular, the
-command not only triggers the reset operation, but the reset operation is
-already completed when the operation concludes successfully.
+设备通过 CCW_CMD_VDEV_RESET 通道命令成功结束来表示 virtio 复位已完成。具体说来，这条命令不仅触发复位，而且命令成功结束时，复位本身也已经做完了。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-resetting-devices)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Resetting Devices
+#### 设备要求：复位设备
 
-The device MUST finish the virtio reset operation and reinitialize
-`device status` to zero before it concludes the CCW_CMD_VDEV_RESET
-command successfully.
+设备**必须**先完成 virtio 复位，并把 `device status` 重新初始化为零，然后才能让 CCW_CMD_VDEV_RESET 命令成功结束。
 
-The device MUST NOT send notifications or interact with the queues after
-it signaled successful conclusion of the CCW_CMD_VDEV_RESET command.
+设备一旦表示 CCW_CMD_VDEV_RESET 命令已成功结束，就**不得**再发送通知，也**不得**再与各队列交互。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-resetting-devices)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Resetting Devices
+#### 驱动要求：复位设备
 
-The driver MAY consider the virtio reset operation to be complete already after
-successful conclusion of the CCW_CMD_VDEV_RESET channel command, although it
-MAY also choose to verify reset completion by reading `device status` via
-CCW_CMD_READ_STATUS and checking whether it is 0 afterwards.
+CCW_CMD_VDEV_RESET 通道命令成功结束后，驱动**可以**直接认为 virtio 复位已完成；不过它**也可以**再通过 CCW_CMD_READ_STATUS 读一次 `device status`，确认其值为 0，以此核实复位确实完成。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-features-reserved-for-future-use)=
-## Features reserved for future use
+## 保留备将来使用的特性
 
-Devices and drivers utilizing Virtio over channel I/O
-do not support the following features:
+使用通道 I/O 上的 Virtio 的设备和驱动不支持以下特性：
 
 - VIRTIO_F_ADMIN_VQ
 
 - VIRTIO_F_RING_RESET
 
-- Shared memory regions including VIRTIO_PMEM_F_SHMEM_REGION
+- 共享内存区域，包括 VIRTIO_PMEM_F_SHMEM_REGION
 
-These features are reserved for future use.
+这些特性保留备将来使用。

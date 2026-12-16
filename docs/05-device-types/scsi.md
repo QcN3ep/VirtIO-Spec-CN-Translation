@@ -1,34 +1,25 @@
 (sec:device-types-scsi-host-device)=
-# SCSI Host Device
+# SCSI 主机设备
 
-The virtio SCSI host device groups together one or more virtual
-logical units (such as disks), and allows communicating to them
-using the SCSI protocol. An instance of the device represents a
-SCSI host to which many targets and LUNs are attached.
+virtio SCSI 主机设备把若干个虚拟逻辑单元（例如磁盘）归组在一起，并允许用 SCSI 协议与它们通信。设备的一个实例代表一台 SCSI 主机，上面挂着多个目标和 LUN。
 
-The virtio SCSI device services two kinds of requests:
+virtio SCSI 设备处理两类请求：
 
-- command requests for a logical unit;
+- 面向某个逻辑单元的命令请求；
 
-- task management functions related to a logical unit, target or
-    command.
+- 与逻辑单元、目标或命令相关的任务管理功能。
 
-The device is also able to send out notifications about added and
-removed logical units. Together, these capabilities provide a
-SCSI transport protocol that uses virtqueues as the transfer
-medium. In the transport protocol, the virtio driver acts as the
-initiator, while the virtio SCSI host provides one or more
-targets that receive and process the requests.
+设备还能发出逻辑单元新增、移除的通知。把这些能力合在一起，就构成一套以 virtqueue 为传输媒介的 SCSI 传输协议。在这套协议中，virtio 驱动充当发起方（initiator），virtio SCSI 主机则提供一个或多个接收并处理请求的目标（target）。
 
-This section relies on definitions from {ref}`SAM <intro:sam>`.
+本节沿用 {ref}`SAM <intro:sam>` 中的定义。
 
 (sec:device-types-scsi-host-device-device-id)=
-## Device ID
+## 设备 ID
 
   8
 
 (sec:device-types-scsi-host-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : controlq
@@ -40,30 +31,26 @@ This section relies on definitions from {ref}`SAM <intro:sam>`.
 : request queues
 
 (sec:device-types-scsi-host-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_SCSI_F_INOUT (0)
-: A single request can include both
-      device-readable and device-writable data buffers.
+: 单个请求中可以同时包含设备可读和设备可写的数据缓冲区。
 
 VIRTIO_SCSI_F_HOTPLUG (1)
-: The host SHOULD enable reporting of
-      hot-plug and hot-unplug events for LUNs and targets on the SCSI bus.
-      The guest SHOULD handle hot-plug and hot-unplug events.
+: 主机**应当**允许报告 SCSI 总线上 LUN 和目标的热插入、热拔除
+      事件。客户机**应当**处理这些热插拔事件。
 
 VIRTIO_SCSI_F_CHANGE (2)
-: The host will report changes to LUN
-      parameters via a VIRTIO_SCSI_T_PARAM_CHANGE event; the guest
-      SHOULD handle them.
+: 主机会通过 VIRTIO_SCSI_T_PARAM_CHANGE 事件报告 LUN
+      参数的变化，客户机**应当**处理。
 
 VIRTIO_SCSI_F_T10_PI (3)
-: The extended fields for T10 protection
-      information (DIF/DIX) are included in the SCSI request header.
+: SCSI 请求头中包含 T10 保护信息（DIF/DIX）的扩展字段。
 
 (sec:device-types-scsi-host-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-  All fields of this configuration are always available.
+  该配置的所有字段始终可用。
 
 ```c
 struct virtio_scsi_config {
@@ -81,118 +68,89 @@ struct virtio_scsi_config {
 ```
 
 `num_queues`
-: is the total number of request virtqueues exposed by
-      the device. The driver MAY use only one request queue,
-      or it can use more to achieve better performance.
+: 设备提供的请求 virtqueue 总数。驱动**可以**只用 1 个请求队列，
+      也可以用更多以获得更好的性能。
 
 `seg_max`
-: is the maximum number of segments that can be in a
-      command. A bidirectional command can include `seg_max` input
-      segments and `seg_max` output segments.
+: 一条命令中可以包含的最大分段数。双向命令可以包含 `seg_max` 个
+      输入分段和 `seg_max` 个输出分段。
 
 `max_sectors`
-: is a hint to the driver about the maximum transfer
-      size to use.
+: 给驱动的提示，说明应使用的最大传输大小。
 
 `cmd_per_lun`
-: tells the driver the maximum number of
-      linked commands it can send to one LUN.
+: 告知驱动，对单个 LUN 最多可以发送多少条链接命令。
 
 `event_info_size`
-: is the maximum size that the device will fill
-      for buffers that the driver places in the eventq. It is
-      written by the device depending on the set of negotiated
-      features.
+: 对于驱动放进 eventq 的缓冲区，设备最多会填充多少字节。该值由
+      设备根据协商后的特性集合写入。
 
 `sense_size`
-: is the maximum size of the sense data that the
-      device will write. The default value is written by the device
-      and MUST be 96, but the driver can modify it. It is
-      restored to the default when the device is reset.
+: 设备会写入的感知数据（sense data）最大长度。默认值由设备写入，
+      **必须**是 96，但驱动可以修改；设备复位后恢复为默认值。
 
 `cdb_size`
-: is the maximum size of the CDB that the driver will
-      write. The default value is written by the device and MUST
-      be 32, but the driver can likewise modify it. It is
-      restored to the default when the device is reset.
+: 驱动会写入的 CDB 最大长度。默认值由设备写入，**必须**是 32，
+      驱动同样可以修改；设备复位后恢复为默认值。
 
-`max_channel`, `max_target` and `max_lun`
-: can be
-      used by the driver as hints to constrain scanning the logical units
-      on the host to channel/target/logical unit numbers that are less than
-      or equal to the value of the fields.  `max_channel` SHOULD
-      be zero.  `max_target` SHOULD be less than or equal to 255.
-      `max_lun` SHOULD be less than or equal to 16383.
+`max_channel`、`max_target` 和 `max_lun`
+: 驱动可以将它们用作提示，把主机上逻辑单元的扫描范围约束在
+      小于或等于这些字段取值的通道号、目标号和逻辑单元号之内。
+      `max_channel` **应当**为零，`max_target` **应当**小于或等于 255，
+      `max_lun` **应当**小于或等于 16383。
 
 (drivernormative:device-types-scsi-host-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device configuration layout
+### 驱动要求：设备配置布局
 
-The driver MUST NOT write to device configuration fields other than
-`sense_size` and `cdb_size`.
+除 `sense_size` 和 `cdb_size` 之外，驱动**不得**写设备配置字段。
 
-The driver MUST NOT send more than `cmd_per_lun` linked commands
-to one LUN, and MUST NOT send more than the virtqueue size number of
-linked commands to one LUN.
+对单个 LUN，驱动发送的链接命令**不得**超过 `cmd_per_lun` 条，也**不得**超过该 virtqueue 的长度。
 
 (devicenormative:device-types-scsi-host-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device configuration layout
+### 设备要求：设备配置布局
 
-On reset, the device MUST set `sense_size` to 96 and
-`cdb_size` to 32.
+复位时，设备**必须**把 `sense_size` 设为 96，把 `cdb_size` 设为 32。
 
 (sec:device-types-scsi-host-device-device-configuration-layout-legacy-interface-device-configuration-layout)=
-### Legacy Interface: Device configuration layout
+### 传统接口：设备配置布局
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in struct virtio_scsi_config
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_scsi_config 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (devicenormative:device-types-scsi-host-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Device Initialization
+## 设备要求：设备初始化
 
-On initialization the driver SHOULD first discover the
-device's virtqueues.
+初始化时，驱动**应当**先发现设备的各个 virtqueue。
 
-If the driver uses the eventq, the driver SHOULD place at least one
-buffer in the eventq.
+如果驱动要用 eventq，**应当**在 eventq 中至少放一个缓冲区。
 
-The driver MAY immediately issue requests[^fn1] or task management functions[^fn2].
+驱动**可以**立刻发出请求[^fn1]或任务管理功能[^fn2]。
 
 (sec:device-types-scsi-host-device-device-operation)=
-## Device Operation
+## 设备操作
 
-Device operation consists of operating request queues, the control
-queue and the event queue.
+设备操作就是驱动请求队列、控制队列和事件队列。
 
 (sec:device-types-scsi-host-device-device-operation-legacy-interface-device-operation)=
-### Legacy Interface: Device Operation
+### 传统接口：设备操作
 
-When using the legacy interface, the driver SHOULD ignore the
-used length values.
+使用传统接口时，驱动**应当**忽略已用长度值。
 
 ::::{note}
-Historically, devices put the total descriptor length,
-or the total length of device-writable buffers there,
-even when only part of the buffers were actually written.
+过去有些设备会把描述符总长度、或设备可写缓冲区的总长度写在那里，哪怕实际只写了一部分。
 ::::
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-request-queues)=
-### Device Operation: Request Queues
+### 设备操作：请求队列
 
-The driver enqueues requests to an arbitrary request queue, and
-they are used by the device on that same queue. It is the
-responsibility of the driver to ensure strict request ordering
-for commands placed on different queues, because they will be
-consumed with no order constraints.
+驱动把请求排入任意一个请求队列，设备就在同一个队列上取用。放在不同队列上的命令之间没有顺序约束，因此严格的请求顺序要由驱动自己保证。
 
-Requests have the following format:
+请求的格式如下：
 
 ```c
 struct virtio_scsi_req_cmd {
@@ -242,152 +200,95 @@ struct virtio_scsi_req_cmd {
 #define VIRTIO_SCSI_S_ACA               3
 ```
 
-`lun` addresses the REPORT LUNS well-known logical unit, or
-a target and logical unit in the virtio-scsi device's SCSI domain.
-When used to address the REPORT LUNS logical unit, `lun` is 0xC1,
-0x01 and six zero bytes.  The virtio-scsi device SHOULD implement the
-REPORT LUNS well-known logical unit.
+`lun` 用于寻址 REPORT LUNS 这个众所周知的逻辑单元，或者 virtio-scsi 设备 SCSI 域中的某个目标和逻辑单元。用于寻址 REPORT LUNS 逻辑单元时，`lun` 为 0xC1、0x01 再加六个零字节。virtio-scsi 设备**应当**实现 REPORT LUNS 这个众所周知的逻辑单元。
 
-When used to address a target and logical unit, the only supported format
-for `lun` is: first byte set to 1, second byte set to target,
-third and fourth byte representing a single level LUN structure, followed
-by four zero bytes. With this representation, a virtio-scsi device can
-serve up to 256 targets and 16384 LUNs per target.  The device MAY also
-support having a well-known logical units in the third and fourth byte.
+用于寻址目标和逻辑单元时，`lun` 唯一支持的格式是：第一个字节为 1，第二个字节为目标号，第三、四个字节表示单级 LUN 结构，后面跟着四个零字节。按这种表示方式，一个 virtio-scsi 设备最多可服务 256 个目标、每个目标 16384 个 LUN。设备**可以**再支持在第三、四个字节中放众所周知的逻辑单元。
 
-`id` is the command identifier (“tag”).
+`id` 是命令标识符（“tag”）。
 
-`task_attr` defines the task attribute as in the table above, but
-all task attributes MAY be mapped to SIMPLE by the device.  Some commands
-are defined by SCSI standards as "implicit head of queue"; for such
-commands, all task attributes MAY also be mapped to HEAD OF QUEUE.
-Drivers and applications SHOULD NOT send a command with the ORDERED
-task attribute if the command has an implicit HEAD OF QUEUE attribute,
-because whether the ORDERED task attribute is honored is vendor-specific.
+`task_attr` 按上表定义任务属性，但设备**可以**把所有任务属性都映射为 SIMPLE。有些命令被 SCSI 标准定义为“隐式队首”（implicit head of queue）；对这类命令，所有任务属性也**可以**映射为 HEAD OF QUEUE。如果命令带有隐式的 HEAD OF QUEUE 属性，驱动和应用**不应当**以 ORDERED 任务属性发送它，因为 ORDERED 是否被遵守取决于厂商。
 
-`crn` may also be provided by clients, but is generally expected
-to be 0. The maximum CRN value defined by the protocol is 255, since
-CRN is stored in an 8-bit integer.
+`crn` 也可以由客户端提供，但一般都期望是 0。协议定义的最大 CRN 为 255，因为 CRN 存放在 8 位整数里。
 
-The CDB is included in `cdb` and its size, `cdb_size`,
-is taken from the configuration space.
+CDB 放在 `cdb` 中，其长度 `cdb_size` 取自配置空间。
 
-All of these fields are defined in {ref}`SAM <intro:sam>` and are
-always device-readable.
+以上字段的定义都见 {ref}`SAM <intro:sam>`，且始终是设备可读的。
 
-`pi_bytesout` determines the size of the `pi_out` field
-in bytes.  If it is nonzero, the `pi_out` field contains outgoing
-protection information for write operations.  `pi_bytesin` determines
-the size of the `pi_in` field in the device-writable section, in bytes.
-All three fields are only present if VIRTIO_SCSI_F_T10_PI has been negotiated.
+`pi_bytesout` 决定 `pi_out` 字段的字节数。非零时，`pi_out` 中存放写操作的发出方向保护信息。`pi_bytesin` 决定设备可写段中 `pi_in` 字段的字节数。这三个字段只有在协商了 VIRTIO_SCSI_F_T10_PI 时才存在。
 
-The remainder of the device-readable part is the data output buffer,
-`dataout`.
+设备可读部分的其余内容是数据输出缓冲区 `dataout`。
 
-`sense` and subsequent fields are always device-writable. `sense_len`
-indicates the number of bytes actually written to the sense
-buffer.
+`sense` 及其后各字段始终是设备可写的。`sense_len` 表示实际写入感知缓冲区的字节数。
 
-`residual` indicates the residual size,
-calculated as “data_length - number_of_transferred_bytes”, for
-read or write operations. For bidirectional commands, the
-number_of_transferred_bytes includes both read and written bytes.
-A `residual` that is less than the size of `datain` means that
-`dataout` was processed entirely. A `residual` that
-exceeds the size of `datain` means that `dataout` was
-processed partially and `datain` was not processed at
-all.
+`residual` 表示残余长度，按“数据长度 - 已传输字节数”计算，适用于读或写操作。对双向命令，已传输字节数包含读和写的字节。`residual` 小于 `datain` 的大小，说明 `dataout` 已全部处理完；`residual` 大于 `datain` 的大小，说明 `dataout` 只处理了一部分，而 `datain` 完全没处理。
 
-If the `pi_bytesin` is nonzero, the `pi_in` field contains
-incoming protection information for read operations.  `pi_in` is
-only present if VIRTIO_SCSI_F_T10_PI has been negotiated[^fn3].
+若 `pi_bytesin` 非零，`pi_in` 中存放读操作的接收方向保护信息。`pi_in` 只有在协商了 VIRTIO_SCSI_F_T10_PI 时才存在[^fn3]。
 
-The remainder of the device-writable part is the data input buffer,
-`datain`.
+设备可写部分的其余内容是数据输入缓冲区 `datain`。
 
 (devicenormative:device-types-scsi-host-device-device-operation-device-operation-request-queues)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Device Operation: Request Queues
+#### 设备要求：设备操作：请求队列
 
-The device MUST write the `status` byte as the status code as
-defined in {ref}`SAM <intro:sam>`.
+设备**必须**按 {ref}`SAM <intro:sam>` 中定义的 SCSI 状态码写入 `status` 字节。
 
-The device MUST write the `response` byte as one of the following:
+设备**必须**把 `response` 字节写成下列之一：
 
 VIRTIO_SCSI_S_OK
-: when the request was completed and the `status`
-    byte is filled with a SCSI status code (not necessarily
-    “GOOD”).
+: 请求已完成，且 `status` 字节中填入了 SCSI 状态码（不必是
+    “GOOD”）。
 
 VIRTIO_SCSI_S_OVERRUN
-: if the content of the CDB (such as the
-    allocation length, parameter length or transfer size) requires
-    more data than is available in the datain and dataout buffers.
+: CDB 的内容（例如分配长度、参数长度或传输大小）所需的数据，
+    超出了 datain 和 dataout 缓冲区所能提供的量。
 
 VIRTIO_SCSI_S_ABORTED
-: if the request was cancelled due to an
-    ABORT TASK or ABORT TASK SET task management function.
+: 请求因 ABORT TASK 或 ABORT TASK SET 任务管理功能而被取消。
 
 VIRTIO_SCSI_S_BAD_TARGET
-: if the request was never processed
-    because the target indicated by `lun` does not exist.
+: `lun` 所指的目标不存在，请求从未被处理。
 
 VIRTIO_SCSI_S_RESET
-: if the request was cancelled due to a bus
-    or device reset (including a task management function).
+: 请求因总线或设备复位（含任务管理功能）而被取消。
 
 VIRTIO_SCSI_S_TRANSPORT_FAILURE
-: if the request failed due to a
-    problem in the connection between the host and the target
-    (severed link).
+: 请求因主机与目标之间连接出现问题（链路中断）而失败。
 
 VIRTIO_SCSI_S_TARGET_FAILURE
-: if the target is suffering a
-    failure and to tell the driver not to retry on other paths.
+: 目标本身出了故障，并告知驱动不要换路径重试。
 
 VIRTIO_SCSI_S_NEXUS_FAILURE
-: if the nexus is suffering a failure
-    but retrying on other paths might yield a different result.
+: nexus 出了故障，但换路径重试可能得到不同结果。
 
 VIRTIO_SCSI_S_BUSY
-: if the request failed but retrying on the
-    same path is likely to work.
+: 请求失败，但同一路径重试很可能成功。
 
 VIRTIO_SCSI_S_FAILURE
-: for other host or driver error. In
-    particular, if neither `dataout` nor `datain` is empty, and the
-    VIRTIO_SCSI_F_INOUT feature has not been negotiated, the
-    request will be immediately returned with a response equal to
-    VIRTIO_SCSI_S_FAILURE.
+: 其他主机或驱动错误。具体来说，若 `dataout` 和 `datain`
+    都不为空，而未协商 VIRTIO_SCSI_F_INOUT 特性，该请求会立即
+    返回，response 等于 VIRTIO_SCSI_S_FAILURE。
 
-All commands must be completed before the virtio-scsi device is
-reset or unplugged.  The device MAY choose to abort them, or if
-it does not do so MUST pick the VIRTIO_SCSI_S_FAILURE response.
+virtio-scsi 设备被复位或拔出之前，所有命令都必须完成。设备**可以**选择中止它们；若不中止，就**必须**采用 VIRTIO_SCSI_S_FAILURE 这一响应。
 
 (drivernormative:device-types-scsi-host-device-device-operation-device-operation-request-queues)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: Request Queues
+#### 驱动要求：设备操作：请求队列
 
-`task_attr`, `prio` and `crn` SHOULD be zero.
+`task_attr`、`prio` 和 `crn` **应当**为零。
 
-Upon receiving a VIRTIO_SCSI_S_TARGET_FAILURE response, the driver
-SHOULD NOT retry the request on other paths.
+收到 VIRTIO_SCSI_S_TARGET_FAILURE 响应后，驱动**不应当**换路径重试该请求。
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-request-queues-legacy-interface-device-operation-request-queues)=
-#### Legacy Interface: Device Operation: Request Queues
+#### 传统接口：设备操作：请求队列
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in struct virtio_scsi_req_cmd
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_scsi_req_cmd 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-controlq)=
-### Device Operation: controlq
+### 设备操作：controlq
 
-The controlq is used for other SCSI transport operations.
-Requests have the following format:
+controlq 用于其他 SCSI 传输操作。请求的格式如下：
 
 escapechar=$
 
@@ -409,11 +310,11 @@ struct virtio_scsi_ctrl {
 #define VIRTIO_SCSI_S_INCORRECT_LUN            12
 ```
 
-The `type` identifies the remaining fields.
+`type` 决定其余字段的含义。
 
-The following commands are defined:
+定义了以下命令：
 
-- Task management function.
+- 任务管理功能。
 
   ```c
   #define VIRTIO_SCSI_T_TMF                      0
@@ -443,34 +344,27 @@ The following commands are defined:
   #define VIRTIO_SCSI_S_FUNCTION_REJECTED        11
   ```
 
-    The `type` is VIRTIO_SCSI_T_TMF; `subtype` defines which
-    task management function. All
-    fields except `response` are filled by the driver.
+    `type` 为 VIRTIO_SCSI_T_TMF，`subtype` 指明是哪个任务管理功能。
+    除 `response` 之外的字段都由驱动填写。
 
-    Other fields which are irrelevant for the requested TMF
-    are ignored but they are still present. `lun`
-    is in the same format specified for request queues; the
-    single level LUN is ignored when the task management function
-    addresses a whole I_T nexus. When relevant, the value of `id`
-    is matched against the id values passed on the requestq.
+    对所请求的 TMF 无关的其他字段会被忽略，但仍然存在。`lun`
+    的格式与请求队列中相同；当任务管理功能针对整个 I_T nexus 时，
+    单级 LUN 被忽略。在相关的情况下，`id` 的取值会与请求队列上
+    传过的 id 值进行比对。
 
-    The outcome of the task management function is written by the
-    device in `response`. The command-specific response
-    values map 1-to-1 with those defined in {ref}`SAM <intro:sam>`.
+    任务管理功能的结果由设备写入 `response`。这些命令专属的响应值
+    与 {ref}`SAM <intro:sam>` 中定义的响应值一一对应。
 
-    Task management function can affect the response value for commands that
-    are in the request queue and have not been completed yet.  For example,
-    the device MUST complete all active commands on a logical unit
-    or target (possibly with a VIRTIO_SCSI_S_RESET response code)
-    upon receiving a "logical unit reset" or "I_T nexus reset" TMF.
-    Similarly, the device MUST complete the selected commands (possibly
-    with a VIRTIO_SCSI_S_ABORTED response code) upon receiving an "abort
-    task" or "abort task set" TMF.  Such effects MUST take place before
-    the TMF itself is successfully completed, and the device MUST use
-    memory barriers appropriately in order to ensure that the driver sees
-    these writes in the correct order.
+    任务管理功能会影响请求队列中尚未完成命令的响应值。例如，设备
+    收到“logical unit reset”或“I_T nexus reset”TMF 时，**必须**让
+    某个逻辑单元或目标上所有活动命令完成（响应码可能是
+    VIRTIO_SCSI_S_RESET）。同样，收到“abort task”或“abort task set”
+    TMF 时，设备**必须**让被选中的命令完成（响应码可能是
+    VIRTIO_SCSI_S_ABORTED）。这些影响**必须**在 TMF 本身成功完成
+    之前生效，而且设备**必须**恰当使用内存屏障，确保驱动以正确的
+    顺序看到这些写入。
 
-- Asynchronous notification query.
+- 异步通知查询。
 
   ```c
   #define VIRTIO_SCSI_T_AN_QUERY                    1
@@ -493,20 +387,17 @@ The following commands are defined:
   #define VIRTIO_SCSI_EVT_ASYNC_DEVICE_BUSY         64
   ```
 
-    By sending this command, the driver asks the device which
-    events the given LUN can report, as described in paragraphs 6.6
-    and A.6 of {ref}`SCSI MMC <intro:scsi-mmc>`. The driver writes the
-    events it is interested in into `event_requested`; the device
-    responds by writing the events that it supports into
-    `event_actual`.
+    驱动发送这条命令，询问设备该 LUN 能够报告哪些事件，具体见
+    {ref}`SCSI MMC <intro:scsi-mmc>` 第 6.6 节和 A.6 节。驱动把
+    自己关心的事件写入 `event_requested`，设备把自己支持的事件
+    写入 `event_actual` 作为回应。
 
-    The `type` is VIRTIO_SCSI_T_AN_QUERY. `lun` and `event_requested`
-    are written by the driver. `event_actual` and `response`
-    fields are written by the device.
+    `type` 为 VIRTIO_SCSI_T_AN_QUERY。`lun` 和 `event_requested`
+    由驱动写入，`event_actual` 和 `response` 由设备写入。
 
-    No command-specific values are defined for the `response` byte.
+    `response` 字节没有定义命令专属取值。
 
-- Asynchronous notification subscription.
+- 异步通知订阅。
 
   ```c
   #define VIRTIO_SCSI_T_AN_SUBSCRIBE                2
@@ -522,46 +413,29 @@ The following commands are defined:
   };
   ```
 
-    By sending this command, the driver asks the specified LUN to
-    report events for its physical interface, again as described in
-     {ref}`SCSI MMC <intro:scsi-mmc>`. The driver writes the events it is
-    interested in into `event_requested`; the device responds by
-    writing the events that it supports into `event_actual`.
+    驱动发送这条命令，要求指定的 LUN 报告其物理接口上的事件，
+    同样依据 {ref}`SCSI MMC <intro:scsi-mmc>`。驱动把自己关心的事件
+    写入 `event_requested`，设备把自己支持的事件写入 `event_actual`
+    作为回应。
 
-    Event types are the same as for the asynchronous notification
-    query message.
+    事件类型与异步通知查询消息相同。
 
-    The `type` is VIRTIO_SCSI_T_AN_SUBSCRIBE. `lun` and
-    `event_requested` are written by the driver.
-    `event_actual` and `response` are written by the device.
+    `type` 为 VIRTIO_SCSI_T_AN_SUBSCRIBE。`lun` 和 `event_requested`
+    由驱动写入，`event_actual` 和 `response` 由设备写入。
 
-    No command-specific values are defined for the response byte.
+    响应字节没有定义命令专属取值。
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-controlq-legacy-interface-device-operation-controlq)=
-#### Legacy Interface: Device Operation: controlq
+#### 传统接口：设备操作：controlq
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in struct virtio_scsi_ctrl, struct
-virtio_scsi_ctrl_tmf, struct virtio_scsi_ctrl_an and struct
-virtio_scsi_ctrl_an
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_scsi_ctrl、struct virtio_scsi_ctrl_tmf、struct virtio_scsi_ctrl_an 和 struct virtio_scsi_ctrl_an 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-eventq)=
-### Device Operation: eventq
+### 设备操作：eventq
 
-The eventq is populated by the driver for the device to report information on logical
-units that are attached to it. In general, the device will not
-queue events to cope with an empty eventq, and will end up
-dropping events if it finds no buffer ready. However, when
-reporting events for many LUNs (e.g. when a whole target
-disappears), the device can throttle events to avoid dropping
-them. For this reason, placing 10-15 buffers on the event queue
-is sufficient.
+驱动填充 eventq，供设备报告挂在它上面的逻辑单元的信息。一般说来，设备不会为了应对 eventq 为空而把事件排队，一旦发现没有现成缓冲区，就会丢弃事件。不过在报告大量 LUN 的事件时（例如整个目标消失），设备可以对事件加以节制，以免丢弃。因此，在事件队列上放 10 到 15 个缓冲区就足够了。
 
-Buffers returned by the device on the eventq will be referred to
-as “events” in the rest of this section. Events have the
-following format:
+设备在 eventq 上归还的缓冲区，本节余下部分称为“事件”。事件的格式如下：
 
 ```c
 #define VIRTIO_SCSI_T_EVENTS_MISSED   0x80000000
@@ -574,33 +448,27 @@ struct virtio_scsi_event {
 };
 ```
 
-The devices sets bit 31 in `event` to report lost events
-due to missing buffers.
+设备在 `event` 中置起第 31 位，表示因缺少缓冲区而丢失了事件。
 
-The meaning of `reason` depends on the
-contents of `event`. The following events are defined:
+`reason` 的含义取决于 `event` 的内容。定义了以下事件：
 
-- No event.
+- 无事件。
 
   ```c
   #define VIRTIO_SCSI_T_NO_EVENT         0
   ```
 
-    This event is fired in the following cases:
+    该事件在下列情况下发出：
 
-  - When the device detects in the eventq a buffer that is
-        shorter than what is indicated in the configuration field, it
-        MAY use it immediately and put this dummy value in `event`.
-        A well-written driver will never observe this
-        situation.
+  - 设备在 eventq 中发现某个缓冲区短于配置字段所指的长度时，
+        **可以**立即使用它，并在这个 `event` 中填入该占位值。
+        写得好的驱动永远不会遇到这种情况。
 
-  - When events are dropped, the device MAY signal this event as
-        soon as the drivers makes a buffer available, in order to
-        request action from the driver. In this case, of course, this
-        event will be reported with the VIRTIO_SCSI_T_EVENTS_MISSED
-        flag.
+  - 事件被丢弃时，设备**可以**在驱动一放出缓冲区时就发出该事件，
+        以此请求驱动采取行动。这种情况下，该事件自然会带上
+        VIRTIO_SCSI_T_EVENTS_MISSED 标志。
 
-- Transport reset
+- 传输复位
 
   ```c
   #define VIRTIO_SCSI_T_TRANSPORT_RESET  1
@@ -610,159 +478,115 @@ contents of `event`. The following events are defined:
   #define VIRTIO_SCSI_EVT_RESET_REMOVED      2
   ```
 
-    By sending this event, the device signals that a logical unit
-    on a target has been reset, including the case of a new device
-    appearing or disappearing on the bus. The device fills in all
-    fields. `event` is set to
-    VIRTIO_SCSI_T_TRANSPORT_RESET. `lun` addresses a
-    logical unit in the SCSI host.
+    设备发出该事件，表示目标上的某个逻辑单元被复位了，也包括总线上
+    有新设备出现或消失的情况。所有字段都由设备填写。`event` 置为
+    VIRTIO_SCSI_T_TRANSPORT_RESET。`lun` 寻址 SCSI 主机中的某个
+    逻辑单元。
 
-    The `reason` value is one of the three \#define values appearing
-    above:
+    `reason` 取上面三个 \#define 值之一：
 
   VIRTIO_SCSI_EVT_RESET_REMOVED
-  : (“LUN/target removed”) is used
-        if the target or logical unit is no longer able to receive
-        commands.
+  : （“LUN/目标已移除”）用于目标或逻辑单元已无法再接收
+        命令的情况。
 
   VIRTIO_SCSI_EVT_RESET_HARD
-  : (“LUN hard reset”) is used if the
-        logical unit has been reset, but is still present.
+  : （“LUN 硬复位”）用于逻辑单元被复位、但仍然存在的情况。
 
   VIRTIO_SCSI_EVT_RESET_RESCAN
-  : (“rescan LUN/target”) is used if
-        a target or logical unit has just appeared on the device.
+  : （“重新扫描 LUN/目标”）用于目标或逻辑单元刚刚出现
+        在设备上的情况。
 
-    The “removed” and “rescan” events can happen when
-    VIRTIO_SCSI_F_HOTPLUG feature was negotiated; when sent for LUN 0,
-    they MAY apply to the entire target so the driver can ask the
-    initiator to rescan the target to detect this.
+    协商了 VIRTIO_SCSI_F_HOTPLUG 特性时，才可能出现“removed”和
+    “rescan”事件；针对 LUN 0 发出时，它们**可以**作用于整个目标，
+    这样驱动就可以让发起方重新扫描目标来发现变化。
 
-    Events will also be reported via sense codes (this obviously
-    does not apply to newly appeared buses or targets, since the
-    application has never discovered them):
+    这些事件也会通过感知码（sense code）报告（这条显然不适用于
+    新出现的总线或目标，因为应用从未发现过它们）：
 
-  - “LUN/target removed” maps to sense key ILLEGAL REQUEST, asc
-        0x25, ascq 0x00 (LOGICAL UNIT NOT SUPPORTED)
+  - “LUN/目标已移除”对应感知键 ILLEGAL REQUEST、asc 0x25、
+        ascq 0x00（LOGICAL UNIT NOT SUPPORTED）
 
-  - “LUN hard reset” maps to sense key UNIT ATTENTION, asc 0x29
-        (POWER ON, RESET OR BUS DEVICE RESET OCCURRED)
+  - “LUN 硬复位”对应感知键 UNIT ATTENTION、asc 0x29
+        （POWER ON, RESET OR BUS DEVICE RESET OCCURRED）
 
-  - “rescan LUN/target” maps to sense key UNIT ATTENTION, asc
-        0x3f, ascq 0x0e (REPORTED LUNS DATA HAS CHANGED)
+  - “重新扫描 LUN/目标”对应感知键 UNIT ATTENTION、asc 0x3f、
+        ascq 0x0e（REPORTED LUNS DATA HAS CHANGED）
 
-    The preferred way to detect transport reset is always to use
-    events, because sense codes are only seen by the driver when it
-    sends a SCSI command to the logical unit or target. However, in
-    case events are dropped, the initiator will still be able to
-    synchronize with the actual state of the controller if the
-    driver asks the initiator to rescan of the SCSI bus. During the
-    rescan, the initiator will be able to observe the above sense
-    codes, and it will process them as if it the driver had
-    received the equivalent event.
+    检测传输复位，首选方式始终是用事件，因为感知码只有驱动向逻辑单元
+    或目标发送 SCSI 命令时才能看到。不过万一事件丢失，只要驱动让发起方
+    重新扫描 SCSI 总线，发起方仍能与控制器的实际状态同步。重新扫描期间，
+    发起方就能看到上述感知码，并像驱动收到对应事件那样处理它们。
 
-- Asynchronous notification
+- 异步通知
 
   ```c
   #define VIRTIO_SCSI_T_ASYNC_NOTIFY     2
   ```
 
-    By sending this event, the device signals that an asynchronous
-    event was fired from a physical interface.
+    设备发出该事件，表示某个物理接口上触发了异步事件。
 
-    All fields are written by the device. `event` is set to
-    VIRTIO_SCSI_T_ASYNC_NOTIFY. `lun` addresses a logical
-    unit in the SCSI host. `reason` is a subset of the
-    events that the driver has subscribed to via the “Asynchronous
-    notification subscription” command.
+    所有字段都由设备填写。`event` 置为 VIRTIO_SCSI_T_ASYNC_NOTIFY。
+    `lun` 寻址 SCSI 主机中的某个逻辑单元。`reason` 是驱动通过
+    “异步通知订阅”命令订阅的事件的一个子集。
 
-- LUN parameter change
+- LUN 参数变化
 
   ```c
   #define VIRTIO_SCSI_T_PARAM_CHANGE  3
   ```
 
-    By sending this event, the device signals a change in the configuration parameters
-    of a logical unit, for example the capacity or cache mode.
-    `event` is set to VIRTIO_SCSI_T_PARAM_CHANGE.
-    `lun` addresses a logical unit in the SCSI host.
+    设备发出该事件，表示某个逻辑单元的配置参数发生变化，
+    例如容量或缓存模式。`event` 置为 VIRTIO_SCSI_T_PARAM_CHANGE。
+    `lun` 寻址 SCSI 主机中的某个逻辑单元。
 
-    The same event SHOULD also be reported as a unit attention condition.
-    `reason` contains the additional sense code and additional sense code qualifier,
-    respectively in bits 0... 7 and 8... 15.
+    同一件事**应当**也以 unit attention 条件的形式报告。`reason`
+    中分别是附加感知码（asc）和附加感知码限定符（ascq），
+    位于第 0–7 位和第 8–15 位。
 
   ::::{note}
-  For example, a change in capacity will be reported as asc 0x2a, ascq 0x09
-    (CAPACITY DATA HAS CHANGED).
+  例如容量变化会报告为 asc 0x2a、ascq 0x09
+    （CAPACITY DATA HAS CHANGED）。
   ::::
 
-    For MMC devices (inquiry type 5) there would be some overlap between this
-    event and the asynchronous notification event, so for simplicity the host never
-    reports this event for MMC devices.
+    对于 MMC 设备（inquiry type 为 5），该事件与异步通知事件会有
+    一些重叠，因此为简单起见，主机对 MMC 设备从不报告该事件。
 
 (drivernormative:device-types-scsi-host-device-device-operation-device-operation-eventq)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: eventq
+#### 驱动要求：设备操作：eventq
 
-The driver SHOULD keep the eventq populated with buffers.  These
-buffers MUST be device-writable, and SHOULD be at least
-`event_info_size` bytes long, and MUST be at least the size of
-struct virtio_scsi_event.
+驱动**应当**让 eventq 中始终有缓冲区。这些缓冲区**必须**是设备可写的，长度**应当**至少为 `event_info_size` 字节，且**必须**至少有 struct virtio_scsi_event 那么大。
 
-If `event` has bit 31 set, the driver SHOULD
-poll the logical units for unit attention conditions, and/or do
-whatever form of bus scan is appropriate for the guest operating
-system and SHOULD poll for asynchronous events manually using SCSI commands.
+若 `event` 的第 31 位置起，驱动**应当**轮询各逻辑单元是否有 unit attention 条件，并/或按客户机操作系统的习惯做一次适当的总线扫描，还**应当**用 SCSI 命令手工轮询异步事件。
 
-When receiving a VIRTIO_SCSI_T_TRANSPORT_RESET message with
-`reason` set to VIRTIO_SCSI_EVT_RESET_REMOVED or
-VIRTIO_SCSI_EVT_RESET_RESCAN for LUN 0, the driver SHOULD ask the
-initiator to rescan the target, in order to detect the case when an
-entire target has appeared or disappeared.
+当收到 `reason` 为 VIRTIO_SCSI_EVT_RESET_REMOVED 或 VIRTIO_SCSI_EVT_RESET_RESCAN、且针对 LUN 0 的 VIRTIO_SCSI_T_TRANSPORT_RESET 消息时，驱动**应当**让发起方重新扫描该目标，以发现整个目标出现或消失的情形。
 
 (devicenormative:device-types-scsi-host-device-device-operation-device-operation-eventq)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Device Operation: eventq
+#### 设备要求：设备操作：eventq
 
-The device MUST set bit 31 in `event` if events were lost due to
-missing buffers, and it MAY use a VIRTIO_SCSI_T_NO_EVENT event to report
-this.
+如果因缺少缓冲区而丢失了事件，设备**必须**在 `event` 中置起第 31 位，并且**可以**用一个 VIRTIO_SCSI_T_NO_EVENT 事件来报告这一点。
 
-The device MUST NOT send VIRTIO_SCSI_T_TRANSPORT_RESET messages
-with `reason` set to VIRTIO_SCSI_EVT_RESET_REMOVED or
-VIRTIO_SCSI_EVT_RESET_RESCAN unless VIRTIO_SCSI_F_HOTPLUG was negotiated.
+除非协商了 VIRTIO_SCSI_F_HOTPLUG，设备**不得**发送 `reason` 为 VIRTIO_SCSI_EVT_RESET_REMOVED 或 VIRTIO_SCSI_EVT_RESET_RESCAN 的 VIRTIO_SCSI_T_TRANSPORT_RESET 消息。
 
-The device MUST NOT report VIRTIO_SCSI_T_PARAM_CHANGE for MMC devices.
+设备**不得**对 MMC 设备报告 VIRTIO_SCSI_T_PARAM_CHANGE。
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-eventq-legacy-interface-device-operation-eventq)=
-#### Legacy Interface: Device Operation: eventq
+#### 传统接口：设备操作：eventq
 
-When using the legacy interface, transitional devices and drivers
-MUST format the fields in struct virtio_scsi_event
-according to the native endian of the guest rather than
-(necessarily when not using the legacy interface) little-endian.
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_scsi_event 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
 (sec:device-types-scsi-host-device-legacy-interface-framing-requirements)=
-### Legacy Interface: Framing Requirements
+### 传统接口：分帧要求
 
-When using legacy interfaces, transitional drivers which have not
-negotiated VIRTIO_F_ANY_LAYOUT MUST use a single descriptor for the
-`lun`, `id`, `task_attr`, `prio`,
-`crn` and `cdb` fields, and MUST only use a single
-descriptor for the `sense_len`, `residual`,
-`status_qualifier`, `status`, `response` and
-`sense` fields.
+使用传统接口时，没有协商 VIRTIO_F_ANY_LAYOUT 的过渡驱动，对 `lun`、`id`、`task_attr`、`prio`、`crn` 和 `cdb` 字段**必须**只用一个描述符，对 `sense_len`、`residual`、`status_qualifier`、`status`、`response` 和 `sense` 字段也**必须**只用一个描述符。
 
-[^fn1]: For example, INQUIRY
-    or REPORT LUNS.
+[^fn1]: 例如 INQUIRY 或 REPORT LUNS。
 
-[^fn2]: For example, I_T
-    RESET.
+[^fn2]: 例如 I_T RESET。
 
-[^fn3]: There
-      is no separate residual size for `pi_bytesout` and
-      `pi_bytesin`.  It can be computed from the `residual` field,
-      the size of the data integrity information per sector, and the sizes
-      of `pi_out`, `pi_in`, `dataout` and `datain`.
+[^fn3]: `pi_bytesout` 和 `pi_bytesin` 没有单独的残余长度。它可以由
+      `residual` 字段、每扇区数据完整性信息的大小，以及 `pi_out`、
+      `pi_in`、`dataout`、`datain` 的大小算出。

@@ -1,48 +1,38 @@
 (sec:device-types-iommu-device)=
-# IOMMU device
+# IOMMU 设备
 
-The virtio-iommu device manages Direct Memory Access (DMA) from one or
-more endpoints. It may act both as a proxy for physical IOMMUs managing
-devices assigned to the guest, and as virtual IOMMU managing emulated and
-paravirtualized devices.
+virtio-iommu 设备管理来自一个或多个端点的直接内存访问（DMA）。它既可以充当物理 IOMMU 的代理，管理分配给客户机的设备，也可以作为虚拟 IOMMU，管理模拟设备和半虚拟化设备。
 
-The driver first discovers endpoints managed by the virtio-iommu device
-using platform specific mechanisms. It then sends requests to create
-virtual address spaces and virtual-to-physical mappings for these
-endpoints. In its simplest form, the virtio-iommu supports four request
-types:
+驱动先用平台相关的手段发现由 virtio-iommu 设备管理的端点，然后发送请求，为这些端点创建虚拟地址空间以及虚实地址映射。最简单的形式下，virtio-iommu 支持四种请求：
 
-1. Create a domain and attach an endpoint to it.
+1. 创建一个域，并把端点挂到该域上。
 
      `attach(endpoint = 0x8, domain = 1)`
 
-2. Create a mapping between a range of guest-virtual and guest-physical
-     address.
+2. 在客户机虚拟地址与客户机物理地址之间建立一段范围的映射。
 
      `map(domain = 1, virt_start = 0x1000, virt_end = 0x1fff, phys = 0xa000, flags = READ)`
 
-     Endpoint 0x8, for example a hardware PCI endpoint with BDF 00:01.0, can
-     now read at addresses 0x1000-0x1fff. These accesses are translated
-     into system-physical addresses by the IOMMU.
+     例如 BDF 为 00:01.0 的硬件 PCI 端点 0x8，从现在起就可以读
+     0x1000–0x1fff 这些地址。这些访问由 IOMMU 翻译成系统物理地址。
 
-3. Remove the mapping.
+3. 删除该映射。
 
      `unmap(domain = 1, virt_start = 0x1000, virt_end = 0x1fff)`
 
-     Any access to addresses 0x1000-0x1fff by endpoint 0x8 would now be
-     rejected.
+     此后端点 0x8 对 0x1000–0x1fff 的任何访问都会被拒绝。
 
-4. Detach the device and remove the domain.
+4. 摘下设备并删除该域。
 
      `detach(endpoint = 0x8, domain = 1)`
 
 (sec:device-types-iommu-device-device-id)=
-## Device ID
+## 设备 ID
 
 23
 
 (sec:device-types-iommu-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : requestq
@@ -51,61 +41,51 @@ types:
 : eventq
 
 (sec:device-types-iommu-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_IOMMU_F_INPUT_RANGE (0)
-: Available range of virtual addresses is described in
-      `input_range`.
+: 可用的虚拟地址范围在 `input_range` 中给出。
 
 VIRTIO_IOMMU_F_DOMAIN_RANGE (1)
-: The number of domains supported is described in `domain_range`.
+: 支持的域数量在 `domain_range` 中给出。
 
 VIRTIO_IOMMU_F_MAP_UNMAP (2)
-: Map and unmap requests are available.[^fn1]
+: 提供 map 和 unmap 请求。[^fn1]
 
 VIRTIO_IOMMU_F_BYPASS (3)
-: Endpoints that are not attached to a domain are in bypass mode.
+: 未挂到任何域上的端点处于旁路模式。
 
 VIRTIO_IOMMU_F_PROBE (4)
-: The PROBE request is available.
+: 提供 PROBE 请求。
 
 VIRTIO_IOMMU_F_MMIO (5)
-: The VIRTIO_IOMMU_MAP_F_MMIO flag is available.
+: 提供 VIRTIO_IOMMU_MAP_F_MMIO 标志。
 
 VIRTIO_IOMMU_F_BYPASS_CONFIG (6)
-: Field `bypass` of struct virtio_iommu_config determines
-    whether endpoints that are not attached to a domain are in
-    bypass mode. Flag VIRTIO_IOMMU_ATTACH_F_BYPASS determines
-    whether endpoints that are attached to a domain are in bypass
-    mode.
+: struct virtio_iommu_config 的 `bypass` 字段决定未挂到任何域上的
+    端点是否处于旁路模式。标志 VIRTIO_IOMMU_ATTACH_F_BYPASS 决定
+    已挂到域上的端点是否处于旁路模式。
 
 (drivernormative:device-types-iommu-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Feature bits
+### 驱动要求：特性位
 
-The driver SHOULD accept any of the VIRTIO_IOMMU_F_INPUT_RANGE,
-VIRTIO_IOMMU_F_DOMAIN_RANGE and VIRTIO_IOMMU_F_PROBE feature bits if
-offered by the device.
+如果设备提供 VIRTIO_IOMMU_F_INPUT_RANGE、VIRTIO_IOMMU_F_DOMAIN_RANGE 和 VIRTIO_IOMMU_F_PROBE 这几个特性位，驱动**应当**接受。
 
 (devicenormative:device-types-iommu-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Feature bits
+### 设备要求：特性位
 
-The device SHOULD offer feature bit VIRTIO_IOMMU_F_MAP_UNMAP.
+设备**应当**提供特性位 VIRTIO_IOMMU_F_MAP_UNMAP。
 
-The VIRTIO_IOMMU_F_BYPASS_CONFIG feature supersedes
-VIRTIO_IOMMU_F_BYPASS. New devices SHOULD NOT offer
-VIRTIO_IOMMU_F_BYPASS. Devices SHOULD NOT offer both
-VIRTIO_IOMMU_F_BYPASS and VIRTIO_IOMMU_F_BYPASS_CONFIG.
+VIRTIO_IOMMU_F_BYPASS_CONFIG 特性取代 VIRTIO_IOMMU_F_BYPASS。新设备**不应当**提供 VIRTIO_IOMMU_F_BYPASS；设备也**不应当**同时提供 VIRTIO_IOMMU_F_BYPASS 和 VIRTIO_IOMMU_F_BYPASS_CONFIG。
 
 (sec:device-types-iommu-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-The `page_size_mask` field is always present. Availability of the
-others all depend on feature bits described in
-{numref}`{number} <sec:device-types-iommu-device-feature-bits>`.
+`page_size_mask` 字段总是存在，其余字段是否可用都取决于 {numref}`{number} <sec:device-types-iommu-device-feature-bits>` 中所述的特性位。
 
 ```c
 struct virtio_iommu_config {
@@ -127,61 +107,43 @@ struct virtio_iommu_config {
 (drivernormative:device-types-iommu-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device configuration layout
+### 驱动要求：设备配置布局
 
-When the VIRTIO_IOMMU_F_BYPASS_CONFIG feature is negotiated, the
-driver MAY write to `bypass`. The driver MUST NOT write to
-any other device configuration field.
+协商了 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性时，驱动**可以**写 `bypass`。驱动**不得**写其他任何设备配置字段。
 
-The driver MUST NOT write a value different than 0 or 1 to
-`bypass`. The driver SHOULD ignore bits 1-7 of
-`bypass`.
+驱动写入 `bypass` 的值**不得**是 0 或 1 之外的值。驱动**应当**忽略 `bypass` 的第 1–7 位。
 
 (devicenormative:device-types-iommu-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device configuration layout
+### 设备要求：设备配置布局
 
-The device MUST set at least one bit in `page_size_mask`, describing
-the page granularity. The device MAY set more than one bit in
-`page_size_mask`.
+设备**必须**在 `page_size_mask` 中至少置起一位，用以描述页粒度。设备**可以**在 `page_size_mask` 中置起多位。
 
-If the device offers the VIRTIO_IOMMU_F_BYPASS_CONFIG feature, it
-MAY initialize the `bypass` field to 1. Field
-`bypass` SHOULD NOT change on device reset, but SHOULD be
-restored to its initial value on system reset.
+如果设备提供 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性，**可以**把 `bypass` 字段初始化为 1。`bypass` 字段在设备复位时**不应当**变化，但在系统复位时**应当**恢复为初始值。
 
-The device MUST NOT present a value different than 0 or 1 in
-`bypass`.
+设备**不得**在 `bypass` 中呈现 0 或 1 之外的值。
 
 (sec:device-types-iommu-device-device-initialization)=
-## Device initialization
+## 设备初始化
 
-When the device is reset, endpoints are not attached to any domain.
+设备复位时，各端点都没有挂在任何域上。
 
-Future devices might support more modes of operation besides MAP/UNMAP.
-Drivers verify that devices set VIRTIO_IOMMU_F_MAP_UNMAP and fail
-gracefully if they don't.
+将来的设备可能会在 MAP/UNMAP 之外支持更多工作模式。驱动要确认设备置起了 VIRTIO_IOMMU_F_MAP_UNMAP；若没有，就优雅地失败。
 
 (drivernormative:device-types-iommu-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Initialization
+### 驱动要求：设备初始化
 
-The driver MUST NOT negotiate VIRTIO_IOMMU_F_MAP_UNMAP if it is incapable
-of sending VIRTIO_IOMMU_T_MAP and VIRTIO_IOMMU_T_UNMAP requests.
+如果驱动发不了 VIRTIO_IOMMU_T_MAP 和 VIRTIO_IOMMU_T_UNMAP 请求，就**不得**协商 VIRTIO_IOMMU_F_MAP_UNMAP。
 
-If the VIRTIO_IOMMU_F_PROBE feature is negotiated, the driver SHOULD send a
-VIRTIO_IOMMU_T_PROBE request for each endpoint before attaching the
-endpoint to a domain.
+如果协商了 VIRTIO_IOMMU_F_PROBE 特性，驱动**应当**在把端点挂到域上之前，为每个端点发送一条 VIRTIO_IOMMU_T_PROBE 请求。
 
 (sec:device-types-iommu-device-device-operations)=
-## Device operations
+## 设备操作
 
-Driver send requests on the request virtqueue, notifies the device and
-waits for the device to return the request with a status in the used ring.
-All requests are split in two parts: one device-readable, one device-
-writable.
+驱动在 request virtqueue 上发送请求，通知设备，然后等设备在已用环中带状态归还该请求。所有请求都分成两部分：一部分设备可读，一部分设备可写。
 
 ```c
 struct virtio_iommu_req_head {
@@ -195,7 +157,7 @@ struct virtio_iommu_req_tail {
 };
 ```
 
-Type may be one of:
+类型可以取：
 
 ```c
 #define VIRTIO_IOMMU_T_ATTACH     1
@@ -205,7 +167,7 @@ Type may be one of:
 #define VIRTIO_IOMMU_T_PROBE      5
 ```
 
-A few general-purpose status codes are defined here.
+这里定义几个通用状态码。
 
 ```c
 /* All good! Carry on. */
@@ -228,105 +190,76 @@ A few general-purpose status codes are defined here.
 #define VIRTIO_IOMMU_S_NOMEM      8
 ```
 
-When the device fails to parse a request, for instance if a request is too
-small for its type and the device cannot find the tail, then it is unable
-to set `status`. In that case, it returns the buffers without
-writing to them.
+设备解析请求失败时，例如请求相对其类型来说太小、设备找不到 tail 部分，它就没法设置 `status`。这种情况下，设备不写缓冲区，直接把缓冲区归还。
 
-Range limits of some request fields are described in the device
-configuration:
+某些请求字段的范围限制在设备配置中给出：
 
-- `page_size_mask` contains the bitmask of all page sizes that
-    can be mapped. The least significant bit set defines the page
-    granularity of IOMMU mappings.
+- `page_size_mask` 含所有可映射页大小的位掩码。其中置起的最低位
+    定义 IOMMU 映射的页粒度。
 
-    The smallest page granularity supported by the IOMMU is one byte. It is
-    legal for the driver to map one byte at a time if bit 0 of
-    `page_size_mask` is set.
+    IOMMU 支持的最小页粒度是一个字节。若 `page_size_mask` 的第 0 位置起，
+    驱动一次映射一个字节是合法的。
 
-    Other bits in `page_size_mask` are hints and describe larger page
-    sizes that the IOMMU device handles efficiently. For example, when the
-    device stores mappings using a page table tree, it may be able to
-    describe large mappings using a few leaf entries in intermediate tables,
-    rather than using lots of entries in the last level of the tree.
-    Creating mappings aligned on large page sizes can improve performance
-    since they require fewer page table and TLB entries.
+    `page_size_mask` 中的其他位是提示，描述 IOMMU 设备能高效处理的大页
+    尺寸。例如设备用页表树保存映射时，可以用中间层的少数几个叶子表项
+    描述大映射，而不必在树的最后一层堆上大量表项。按大页对齐建立映射
+    可以提升性能，因为需要的页表项和 TLB 项更少。
 
-- If the VIRTIO_IOMMU_F_DOMAIN_RANGE feature is offered,
-    `domain_range` describes the values supported in a `domain`
-    field. If the feature is not offered, any `domain` value is valid.
+- 如果提供了 VIRTIO_IOMMU_F_DOMAIN_RANGE 特性，`domain_range` 描述
+    `domain` 字段支持的取值。未提供该特性时，任何 `domain` 取值都有效。
 
-- If the VIRTIO_IOMMU_F_INPUT_RANGE feature is offered,
-    `input_range` contains the virtual address range that the IOMMU is
-    able to translate. Any mapping request to virtual addresses outside of
-    this range fails.
+- 如果提供了 VIRTIO_IOMMU_F_INPUT_RANGE 特性，`input_range` 给出 IOMMU
+    能够翻译的虚拟地址范围。任何指向该范围之外的虚拟地址的映射请求都会失败。
 
-    If the feature is not offered, virtual mappings span over the whole
-    64-bit address space (`start = 0, end = 0xffffffff ffffffff`)
+    未提供该特性时，虚拟映射覆盖整个 64 位地址空间
+    （`start = 0, end = 0xffffffff ffffffff`）。
 
-An endpoint is in bypass mode if:
+满足下列条件之一时，端点处于旁路模式：
 
-- the VIRTIO_IOMMU_F_BYPASS_CONFIG feature is offered and:
+- 提供了 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性，并且：
 
-  - config field `bypass` is 1 and the endpoint is
-            not attached to a domain. This applies even if the driver
-            does not accept the VIRTIO_IOMMU_F_BYPASS_CONFIG feature
-            and the device initializes field `bypass` to 1.
+  - 配置字段 `bypass` 为 1，且该端点未挂到任何域上。即使驱动不接受
+            VIRTIO_IOMMU_F_BYPASS_CONFIG 特性、而设备把 `bypass` 字段初始化为 1，
+            这一条同样适用。
 
-            or
+            或者
 
-  - the endpoint is attached to a domain with
-            VIRTIO_IOMMU_ATTACH_F_BYPASS.
+  - 该端点通过 VIRTIO_IOMMU_ATTACH_F_BYPASS 挂到了某个域上。
 
-    or
+    或者
 
-- the VIRTIO_IOMMU_F_BYPASS feature is negotiated and the
-      endpoint is not attached to a domain.
+- 协商了 VIRTIO_IOMMU_F_BYPASS 特性，且该端点未挂到任何域上。
 
-All accesses from an endpoint in bypass mode are allowed and
-translated by the IOMMU using the identity function.
+旁路模式下的端点，其所有访问都被允许，并由 IOMMU 按恒等函数翻译。
 
 (drivernormative:device-types-iommu-device-device-operations)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device operations
+### 驱动要求：设备操作
 
-The driver SHOULD set field `reserved` of struct
-virtio_iommu_req_head to zero and MUST ignore field `reserved` of
-struct virtio_iommu_req_tail.
+驱动**应当**把 struct virtio_iommu_req_head 的 `reserved` 字段置零，并**必须**忽略 struct virtio_iommu_req_tail 的 `reserved` 字段。
 
-When a device uses a buffer without having written to it (i.e.
-used length is zero), the driver SHOULD interpret it as a request failure.
+设备使用某个缓冲区却没有写入它（即已用长度为零）时，驱动**应当**把它理解为请求失败。
 
-If the VIRTIO_IOMMU_F_INPUT_RANGE feature is negotiated, the driver MUST
-NOT send requests with `virt_start` less than
-`input_range.start` or `virt_end` greater than
-`input_range.end`.
+如果协商了 VIRTIO_IOMMU_F_INPUT_RANGE 特性，驱动**不得**发送 `virt_start` 小于 `input_range.start`、或 `virt_end` 大于 `input_range.end` 的请求。
 
-If the VIRTIO_IOMMU_F_DOMAIN_RANGE feature is negotiated, the driver MUST
-NOT send requests with `domain` less than `domain_range.start`
-or greater than `domain_range.end`.
+如果协商了 VIRTIO_IOMMU_F_DOMAIN_RANGE 特性，驱动**不得**发送 `domain` 小于 `domain_range.start`、或大于 `domain_range.end` 的请求。
 
 (devicenormative:device-types-iommu-device-device-operations)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device operations
+### 设备要求：设备操作
 
-The device SHOULD set `status` to VIRTIO_IOMMU_S_OK if a request
-succeeds.
+请求成功时，设备**应当**把 `status` 置为 VIRTIO_IOMMU_S_OK。
 
-If a request `type` is not recognized, the device SHOULD NOT write
-the buffer and SHOULD set the used length to zero.
+若请求 `type` 无法识别，设备**不应当**写缓冲区，并**应当**把已用长度置为零。
 
-The device MUST ignore field `reserved` of struct
-virtio_iommu_req_head and SHOULD set field `reserved` of struct
-virtio_iommu_req_tail to zero.
+设备**必须**忽略 struct virtio_iommu_req_head 的 `reserved` 字段，并**应当**把 struct virtio_iommu_req_tail 的 `reserved` 字段置零。
 
-The device SHOULD NOT let unattached endpoints that are not in
-bypass mode access the guest-physical address space.
+设备**不应当**让未挂到域上、也不处于旁路模式的端点访问客户机物理地址空间。
 
 (sec:device-types-iommu-device-device-operations-attach-request)=
-### ATTACH request
+### ATTACH 请求
 
 ```c
 struct virtio_iommu_req_attach {
@@ -341,87 +274,52 @@ struct virtio_iommu_req_attach {
 #define VIRTIO_IOMMU_ATTACH_F_BYPASS  (1 << 0)
 ```
 
-Attach an endpoint to a domain. `domain` uniquely identifies a
-domain within the virtio-iommu device. If the domain doesn't exist in the
-device, it is created. Semantics of the `endpoint` identifier are
-platform specific, but the following rules apply:
+把一个端点挂到某个域上。`domain` 在 virtio-iommu 设备内唯一标识一个域。若该域在设备中不存在，则创建它。`endpoint` 标识符的语义与平台相关，但适用以下规则：
 
-- The endpoint ID uniquely identifies an endpoint from the
-    virtio-iommu point of view. Multiple endpoints whose DMA transactions
-    are not translated by the same virtio-iommu device can have the same
-    endpoint ID. Endpoints whose DMA transactions may be translated by the
-    same virtio-iommu device have different endpoint IDs.
+- 从 virtio-iommu 的角度看，端点 ID 唯一标识一个端点。若多个端点的
+    DMA 事务不由同一个 virtio-iommu 设备翻译，它们可以有相同的端点 ID；
+    DMA 事务可能由同一个 virtio-iommu 设备翻译的端点，其端点 ID 各不相同。
 
-- On some platforms, it might not be possible to completely isolate
-    two endpoints from each other. For example on a conventional PCI bus,
-    endpoints can snoop DMA transactions from other endpoints on the same
-    bus. Such limitations need to be communicated in a platform specific
-    way.
+- 有些平台上无法把两个端点完全隔离。例如在常规 PCI 总线上，端点可以
+   窥探同一总线上其他端点的 DMA 事务。这类限制需要用平台相关的方式告知。
 
-Multiple endpoints can be attached to the same domain. An endpoint can be
-attached to a single domain at a time. Endpoints attached to different
-domains are isolated from each other.
+多个端点可以挂到同一个域上。一个端点同一时间只能挂在一个域上。挂在不同域上的端点彼此隔离。
 
-When the VIRTIO_IOMMU_F_BYPASS_CONFIG is negotiated, the driver
-can set the VIRTIO_IOMMU_ATTACH_F_BYPASS flag to create a bypass
-domain. Endpoints attached to this domain are in bypass mode.
+协商了 VIRTIO_IOMMU_F_BYPASS_CONFIG 后，驱动可以置起 VIRTIO_IOMMU_ATTACH_F_BYPASS 标志，创建一个旁路域。挂在该域上的端点处于旁路模式。
 
 (drivernormative:device-types-iommu-device-device-operations-attach-request)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: ATTACH request
+#### 驱动要求：ATTACH 请求
 
-The driver SHOULD set `reserved` to zero.
+驱动**应当**把 `reserved` 置零。
 
-The driver SHOULD ensure that endpoints that cannot be isolated from each
-other are attached to the same domain.
+驱动**应当**保证无法相互隔离的端点挂在同一个域上。
 
-If the domain already exists and is a bypass domain, the driver
-SHOULD set the VIRTIO_IOMMU_ATTACH_F_BYPASS flag. If the domain
-exists and is not a bypass domain, the driver SHOULD NOT set the
-VIRTIO_IOMMU_ATTACH_F_BYPASS flag.
+如果该域已存在且是旁路域，驱动**应当**置起 VIRTIO_IOMMU_ATTACH_F_BYPASS 标志；如果该域已存在且不是旁路域，驱动**不应当**置起该标志。
 
 (devicenormative:device-types-iommu-device-device-operations-attach-request)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: ATTACH request
+#### 设备要求：ATTACH 请求
 
-If the `reserved` field of an ATTACH request is not zero, the device
-MUST reject the request and set `status` to VIRTIO_IOMMU_S_INVAL.
+如果 ATTACH 请求的 `reserved` 字段不为零，设备**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If the device does not recognize a `flags` bit, it MUST
-reject the request and set `status` to
-VIRTIO_IOMMU_S_INVAL.
+如果设备不认识 `flags` 中的某一位，**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If the endpoint identified by `endpoint` doesn't exist, the device
-MUST reject the request and set `status` to VIRTIO_IOMMU_S_NOENT.
+如果 `endpoint` 所指的端点不存在，设备**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_NOENT。
 
-If another endpoint is already attached to the domain identified by
-`domain`, then the device MAY attach the endpoint identified by
-`endpoint` to the domain. If it cannot do so, the device MUST reject
-the request and set `status` to VIRTIO_IOMMU_S_UNSUPP.
+如果已有另一个端点挂在 `domain` 所指的域上，设备**可以**把 `endpoint` 所指的端点挂到该域上；若不行，设备**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_UNSUPP。
 
-If the domain already exists and the VIRTIO_IOMMU_ATTACH_F_BYPASS
-flag is not consistent with that domain, the device SHOULD reject
-the request and set `status` to VIRTIO_IOMMU_S_INVAL.
+如果该域已存在，而 VIRTIO_IOMMU_ATTACH_F_BYPASS 标志与该域不一致，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If the endpoint identified by `endpoint` is already attached to
-another domain, then the device SHOULD first detach it from that domain
-and attach it to the one identified by `domain`. In that case the
-device SHOULD behave as if the driver issued a DETACH request with this
-`endpoint`, followed by the ATTACH request. If the device cannot do
-so, it MUST reject the request and set `status` to
-VIRTIO_IOMMU_S_UNSUPP.
+如果 `endpoint` 所指的端点已经挂在另一个域上，设备**应当**先把它从那个域上摘下，再挂到 `domain` 所指的域上。这种情况下，设备**应当**表现得像驱动先发了一条针对该 `endpoint` 的 DETACH 请求、随后再发 ATTACH 请求。若做不到，设备**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_UNSUPP。
 
-If properties of the endpoint (obtained with a PROBE request) are
-compatible with properties of other endpoints already attached to the
-requested domain, then the device SHOULD attach the endpoint. Otherwise
-the device SHOULD reject the request and set `status` to
-VIRTIO_IOMMU_S_UNSUPP.
+如果该端点的属性（由 PROBE 请求取得）与已挂在目标域上的其他端点的属性相容，设备**应当**把它挂上；否则设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_UNSUPP。
 
-A device that does not reject the request MUST attach the endpoint.
+未拒绝该请求的设备**必须**完成端点挂接。
 
-### DETACH request
+### DETACH 请求
 
 ```c
 struct virtio_iommu_req_detach {
@@ -433,42 +331,32 @@ struct virtio_iommu_req_detach {
 };
 ```
 
-Detach an endpoint from a domain. When this request completes,
-the endpoint cannot access any mapping from that domain anymore.
-However the endpoint may then be in bypass mode and access the
-guest-physical address space.
+把端点从某个域上摘下。该请求完成之后，该端点就无法再访问该域中的任何映射；不过它此时可能处于旁路模式，从而能访问客户机物理地址空间。
 
-After all endpoints have been successfully detached from a domain, it
-ceases to exist and its ID can be reused by the driver for another domain.
+所有端点都成功从某个域上摘下之后，该域即不复存在，其 ID 可由驱动用于其他域。
 
 (drivernormative:device-types-iommu-device-device-operations-detach-request)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: DETACH request
+#### 驱动要求：DETACH 请求
 
-The driver SHOULD set `reserved` to zero.
+驱动**应当**把 `reserved` 置零。
 
 (devicenormative:device-types-iommu-device-device-operations-detach-request)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: DETACH request
+#### 设备要求：DETACH 请求
 
-The device MUST ignore `reserved`.
+设备**必须**忽略 `reserved`。
 
-If the endpoint identified by `endpoint` doesn't exist, then the
-device MUST reject the request and set `status` to
-VIRTIO_IOMMU_S_NOENT.
+如果 `endpoint` 所指的端点不存在，设备**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_NOENT。
 
-If the domain identified by `domain` doesn't exist, or if the
-endpoint identified by `endpoint` isn't attached to this domain,
-then the device MAY set the request `status` to
-VIRTIO_IOMMU_S_INVAL.
+如果 `domain` 所指的域不存在，或者 `endpoint` 所指的端点并未挂在该域上，设备**可以**把请求 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-The device MUST ensure that after being detached from a domain, the
-endpoint cannot access any mapping from that domain.
+设备**必须**保证端点从某个域上摘下之后，无法再访问该域中的任何映射。
 
 (sec:device-types-iommu-device-device-operations-map-request)=
-### MAP request
+### MAP 请求
 
 ```c
 struct virtio_iommu_req_map {
@@ -489,94 +377,52 @@ struct virtio_iommu_req_map {
 #define VIRTIO_IOMMU_MAP_F_MMIO   (1 << 2)
 ```
 
-Map a range of virtually-contiguous addresses to a range of
-physically-contiguous addresses of the same size. After the request
-succeeds, all endpoints attached to this domain can access memory in the
-range `[virt_start; virt_end]` (inclusive). For example, if an endpoint
-accesses address `VA` ∈ `[virt_start; virt_end]`, the device (or the
-physical IOMMU) translates the address: `PA = VA - virt_start +
-phys_start`. If the access parameters are compatible with `flags`
-(for instance, the access is write and `flags` are
-VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE) then the IOMMU allows
-the access to reach `PA`.
+把一段虚拟上连续的地址映射到大小相同、物理上也连续的一段地址。请求成功之后，挂在该域上的所有端点都能访问 `[virt_start; virt_end]`（含两端）范围内的内存。例如端点访问 `VA` ∈ `[virt_start; virt_end]` 中的某个地址，设备（或物理 IOMMU）就按 `PA = VA - virt_start + phys_start` 进行翻译。如果访问参数与 `flags` 相符（例如访问是写，而 `flags` 为 VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE），IOMMU 就允许该访问落到 `PA`。
 
-The range defined by `virt_start` and `virt_end` should be
-within the limits specified by `input_range`. Given `phys_end =
-phys_start + virt_end - virt_start`, the range defined by
-`phys_start` and phys_end should be within the guest-physical
-address space. This includes upper and lower limits, as well as any
-carving of guest-physical addresses for use by the host. Guest physical
-boundaries are set by the host in a platform specific way.
+`virt_start` 与 `virt_end` 定义的范围应当落在 `input_range` 规定的界限之内。令 `phys_end = phys_start + virt_end - virt_start`，则 `phys_start` 与 phys_end 定义的范围应当落在客户机物理地址空间之内，这包括上下界，也包括主机为自用而划走的客户机物理地址。客户机物理地址边界由主机以平台相关的方式设定。
 
-Availability and allowed combinations of `flags` depend on the
-underlying IOMMU architectures. VIRTIO_IOMMU_MAP_F_READ and
-VIRTIO_IOMMU_MAP_F_WRITE are usually implemented, although READ is
-sometimes implied by WRITE. In addition combinations such as "WRITE and
-not READ" might not be supported.
+`flags` 是否可用、允许哪些组合，取决于底层 IOMMU 体系结构。VIRTIO_IOMMU_MAP_F_READ 和 VIRTIO_IOMMU_MAP_F_WRITE 一般都会实现，不过有时 READ 可以由 WRITE 隐含。“只写不读”这类组合则可能不被支持。
 
-The VIRTIO_IOMMU_MAP_F_MMIO flag is a memory type rather than a protection
-flag. It is only available when the VIRTIO_IOMMU_F_MMIO feature has been
-negotiated. Accesses to the mapping are not speculated, buffered, cached,
-split into multiple accesses or combined with other accesses. It may be
-used, for example, to map Message Signaled Interrupt doorbells when a
-VIRTIO_IOMMU_RESV_MEM_T_MSI region isn't available. To trigger interrupts
-the endpoint performs a direct memory write to another peripheral, the IRQ
-chip.
+VIRTIO_IOMMU_MAP_F_MMIO 标志是一种内存类型，而不是保护标志。只有协商了 VIRTIO_IOMMU_F_MMIO 特性它才可用。对这段映射的访问不会被推测执行、缓冲、缓存、拆成多次访问，也不会与其他访问合并。例如在没有 VIRTIO_IOMMU_RESV_MEM_T_MSI 区域可用时，可以用它来映射消息信号中断（MSI）的门铃。端点通过直接向另一个外设（IRQ 芯片）写内存来触发中断。
 
-This request is only available when VIRTIO_IOMMU_F_MAP_UNMAP has been
-negotiated.
+只有协商了 VIRTIO_IOMMU_F_MAP_UNMAP，才有这个请求。
 
 (drivernormative:device-types-iommu-device-device-operations-map-request)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: MAP request
+#### 驱动要求：MAP 请求
 
-The driver SHOULD set undefined `flags` bits to zero.
+驱动**应当**把未定义的 `flags` 位设为零。
 
-The driver SHOULD NOT send MAP requests on a bypass domain.
+驱动**不应当**在旁路域上发送 MAP 请求。
 
-`virt_end` MUST be strictly greater than `virt_start`.
+`virt_end` **必须**严格大于 `virt_start`。
 
-The driver SHOULD set the VIRTIO_IOMMU_MAP_F_MMIO flag when the physical
-range corresponds to memory-mapped device registers. The physical range
-SHOULD have a single memory type: either normal memory or memory-mapped
-I/O.
+当物理范围对应内存映射的设备寄存器时，驱动**应当**置起 VIRTIO_IOMMU_MAP_F_MMIO 标志。物理范围**应当**只有一种内存类型：普通内存，或者内存映射 I/O。
 
-If it intends to allow read accesses from endpoints attached to
-the domain, the driver MUST set the VIRTIO_IOMMU_MAP_F_READ flag.
+如果驱动打算允许挂在该域上的端点进行读访问，就**必须**置起 VIRTIO_IOMMU_MAP_F_READ 标志。
 
-If the VIRTIO_IOMMU_F_MMIO feature isn't negotiated, the driver MUST NOT
-use the VIRTIO_IOMMU_MAP_F_MMIO flag.
+如果未协商 VIRTIO_IOMMU_F_MMIO 特性，驱动**不得**使用 VIRTIO_IOMMU_MAP_F_MMIO 标志。
 
 (devicenormative:device-types-iommu-device-device-operations-map-request)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: MAP request
+#### 设备要求：MAP 请求
 
-If `virt_start`, `phys_start` or (`virt_end` + 1) is
-not aligned on the page granularity, the device SHOULD reject the request
-and set `status` to VIRTIO_IOMMU_S_RANGE.
+如果 `virt_start`、`phys_start` 或（`virt_end` + 1）未按页粒度对齐，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_RANGE。
 
-If a mapping already exists in the requested range, the device SHOULD
-reject the request and set `status` to VIRTIO_IOMMU_S_INVAL.
+如果请求范围内已经存在映射，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If the device doesn't recognize a `flags` bit, it MUST reject the
-request and set `status` to VIRTIO_IOMMU_S_INVAL.
+如果设备不认识 `flags` 中的某一位，**必须**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If `domain` does not exist, the device SHOULD reject the request and
-set `status` to VIRTIO_IOMMU_S_NOENT.
+如果 `domain` 不存在，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_NOENT。
 
-If the domain is a bypass domain, the device SHOULD reject the
-request and set `status` to VIRTIO_IOMMU_S_INVAL.
+如果该域是旁路域，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-The device MUST NOT allow writes to a range mapped without the
-VIRTIO_IOMMU_MAP_F_WRITE flag. However, if the underlying architecture
-does not support write-only mappings, the device MAY allow reads to a
-range mapped with VIRTIO_IOMMU_MAP_F_WRITE but not
-VIRTIO_IOMMU_MAP_F_READ.
+设备**不得**允许对未置 VIRTIO_IOMMU_MAP_F_WRITE 标志的映射范围执行写入。不过，如果底层体系结构不支持只写映射，设备**可以**允许对置了 VIRTIO_IOMMU_MAP_F_WRITE 但未置 VIRTIO_IOMMU_MAP_F_READ 的映射范围执行读取。
 
 (sec:device-types-iommu-device-device-operations-unmap-request)=
-### UNMAP request
+### UNMAP 请求
 
 ```c
 struct virtio_iommu_req_unmap {
@@ -589,16 +435,9 @@ struct virtio_iommu_req_unmap {
 };
 ```
 
-Unmap a range of addresses mapped with VIRTIO_IOMMU_T_MAP. We define here
-a mapping as a virtual region created with a single MAP request. All
-mappings covered by the range `[virt_start; virt_end]` (inclusive) are
-removed.
+解除由 VIRTIO_IOMMU_T_MAP 建立的一段映射。这里把“一个映射”定义为由单条 MAP 请求创建的一块虚拟区域。`[virt_start; virt_end]`（含两端）覆盖到的所有映射都会被移除。
 
-The semantics of unmapping are specified in {numref}`{number} <drivernormative:device-types-iommu-device-device-operations-unmap-request>` and
-{numref}`{number} <devicenormative:device-types-iommu-device-device-operations-unmap-request>`, and illustrated with the following requests, assuming each
-example sequence starts with a blank address space. We define two
-pseudocode functions `map(virt_start, virt_end) -> mapping` and
-`unmap(virt_start, virt_end)`.
+解除映射的语义见 {numref}`{number} <drivernormative:device-types-iommu-device-device-operations-unmap-request>` 和 {numref}`{number} <devicenormative:device-types-iommu-device-device-operations-unmap-request>`，下面的请求序列可以说明这些语义。假定每个示例都从空白地址空间开始。这里定义两个伪代码函数 `map(virt_start, virt_end) -> mapping` 和 `unmap(virt_start, virt_end)`。
 
 ```text
 (1) unmap(virt_start=0,
@@ -627,60 +466,42 @@ pseudocode functions `map(virt_start, virt_end) -> mapping` and
     unmap(0, 14)                 -> succeeds, unmaps a and b
 ```
 
-As illustrated by example (4), partially removing a mapping isn't
-supported.
+如示例（4）所示，不支持只解除一个映射的一部分。
 
-This request is only available when VIRTIO_IOMMU_F_MAP_UNMAP has been
-negotiated.
+只有协商了 VIRTIO_IOMMU_F_MAP_UNMAP，才有这个请求。
 
 (drivernormative:device-types-iommu-device-device-operations-unmap-request)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: UNMAP request
+#### 驱动要求：UNMAP 请求
 
-The driver SHOULD set the `reserved` field to zero.
+驱动**应当**把 `reserved` 字段置零。
 
-The range, defined by `virt_start` and `virt_end`, SHOULD
-cover one or more contiguous mappings created with MAP requests. The range
-MAY spill over unmapped virtual addresses.
+`virt_start` 和 `virt_end` 定义的范围，**应当**覆盖一个或多个由 MAP 请求创建的连续映射。该范围**可以**溢到未映射的虚拟地址上。
 
-The first address of a range MUST either be the first address of a mapping
-or be outside any mapping. The last address of a range MUST either be the
-last address of a mapping or be outside any mapping.
+范围的第一个地址**必须**是某个映射的第一个地址，或者落在任何映射之外；范围的最后一个地址**必须**是某个映射的最后一个地址，或者落在任何映射之外。
 
-The driver SHOULD NOT send UNMAP requests on a bypass domain.
+驱动**不应当**在旁路域上发送 UNMAP 请求。
 
 (devicenormative:device-types-iommu-device-device-operations-unmap-request)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: UNMAP request
+#### 设备要求：UNMAP 请求
 
-If the `reserved` field of an UNMAP request is not zero, the device
-MAY set the request `status` to VIRTIO_IOMMU_S_INVAL, in which case
-the device MAY perform the UNMAP operation.
+如果 UNMAP 请求的 `reserved` 字段不为零，设备**可以**把请求 `status` 置为 VIRTIO_IOMMU_S_INVAL，此时设备**可以**仍然执行 UNMAP 操作。
 
-If `domain` does not exist, the device SHOULD set the request
-`status` to VIRTIO_IOMMU_S_NOENT.
+如果 `domain` 不存在，设备**应当**把请求 `status` 置为 VIRTIO_IOMMU_S_NOENT。
 
-If the domain is a bypass domain, the device SHOULD reject the
-request and set `status` to VIRTIO_IOMMU_S_INVAL.
+如果该域是旁路域，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If a mapping affected by the range is not covered in its entirety by the
-range (the UNMAP request would split the mapping), then the device SHOULD
-set the request `status` to VIRTIO_IOMMU_S_RANGE, and SHOULD NOT
-remove any mapping.
+如果某条受该范围影响的映射没有被该范围完整覆盖（即该 UNMAP 请求会把这个映射切开），设备**应当**把请求 `status` 置为 VIRTIO_IOMMU_S_RANGE，且**不应当**移除任何映射。
 
-If part of the range or the full range is not covered by an existing
-mapping, then the device SHOULD remove all mappings affected by the range
-and set the request `status` to VIRTIO_IOMMU_S_OK.
+如果该范围的一部分或全部没有落在任何现有映射上，设备**应当**移除受该范围影响的所有映射，并把请求 `status` 置为 VIRTIO_IOMMU_S_OK。
 
 (sec:device-types-iommu-device-device-operations-probe-request)=
-### PROBE request
+### PROBE 请求
 
-If the VIRTIO_IOMMU_F_PROBE feature bit is present, the driver sends a
-VIRTIO_IOMMU_T_PROBE request for each endpoint that the virtio-iommu
-device manages. This probe is performed before attaching the endpoint to
-a domain.
+如果存在 VIRTIO_IOMMU_F_PROBE 特性位，驱动要为 virtio-iommu 设备管理的每个端点发送一条 VIRTIO_IOMMU_T_PROBE 请求。这一探查在把端点挂到域上之前进行。
 
 ```c
 struct virtio_iommu_req_probe {
@@ -696,19 +517,15 @@ struct virtio_iommu_req_probe {
 ```
 
 `endpoint`
-: has the same meaning as in ATTACH and DETACH
-    requests.
+: 含义与 ATTACH、DETACH 请求中相同。
 
 `reserved`
-: is used as padding, so that future extensions can
-    add fields to the device-readable part.
+: 用作填充，以便将来的扩展在设备可读部分增加字段。
 
 `properties`
-: contains a list of properties of the
-    `endpoint`, filled by the device. The length of the
-    `properties` field is `probe_size` bytes. Each property is
-    described with a struct virtio_iommu_probe_property header, which may be
-    followed by a value of size `length`.
+: 存放该端点的一组属性，由设备填写。`properties` 字段的长度为
+    `probe_size` 字节。每个属性都以 struct virtio_iommu_probe_property
+    头部开始，后面可以跟一个大小为 `length` 的值。
 
   ```c
   struct virtio_iommu_probe_property {
@@ -720,85 +537,61 @@ struct virtio_iommu_req_probe {
   };
   ```
 
-The driver allocates a buffer for the PROBE request, large enough to
-accommodate `probe_size` bytes of `properties`. It writes
-`endpoint` and adds the buffer to the request queue. The device
-fills the `properties` field with a list of properties for this
-endpoint.
+驱动为 PROBE 请求分配一个缓冲区，足够容纳 `probe_size` 字节的 `properties`。驱动写入 `endpoint`，把缓冲区加入请求队列。设备用该端点的一组属性填好 `properties` 字段。
 
-The driver parses the first property by reading `type`, then
-`length`. If the driver recognizes `type`, it reads and
-handles the rest of the property. The driver then reads the next property,
-that is located (`length` + 4) bytes after the beginning of the
-first one, and so on. The driver parses all properties until it reaches an
-empty property (`type` is 0) or the end of `properties`.
+驱动先读 `type`、再读 `length`，从而解析出第一个属性。若认识 `type`，就读取并处理该属性的其余部分。然后读取下一个属性，它位于第一个属性起始处之后（`length` + 4）字节，依此类推。驱动解析所有属性，直到遇到空属性（`type` 为 0）或 `properties` 的末尾。
 
-Available property types are described in section
-{numref}`{number} <sec:device-types-iommu-device-device-operations-probe-properties>`.
+可用的属性类型见第 {numref}`{number} <sec:device-types-iommu-device-device-operations-probe-properties>` 节。
 
 (drivernormative:device-types-iommu-device-device-operations-probe-request)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: PROBE request
+#### 驱动要求：PROBE 请求
 
-The size of `properties` MUST be `probe_size` bytes.
+`properties` 的大小**必须**为 `probe_size` 字节。
 
-The driver SHOULD set field `reserved` of the PROBE request to zero.
+驱动**应当**把 PROBE 请求的 `reserved` 字段置零。
 
-If the driver doesn't recognize the `type` of a property, it SHOULD
-ignore the property.
+若驱动不认识某个属性的 `type`，**应当**忽略该属性。
 
-The driver SHOULD NOT deduce the property length from `type`.
+驱动**不应当**从 `type` 推断属性长度。
 
-The driver MUST ignore a property whose `reserved` field is not
-zero.
+对于 `reserved` 字段不为零的属性，驱动**必须**忽略。
 
-If the driver ignores a property, it SHOULD continue parsing the list.
+若驱动忽略了某个属性，**应当**继续解析列表。
 
 (devicenormative:device-types-iommu-device-device-operations-probe-request)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: PROBE request
+#### 设备要求：PROBE 请求
 
-The device MUST ignore field `reserved` of a PROBE request.
+设备**必须**忽略 PROBE 请求的 `reserved` 字段。
 
-If the endpoint identified by `endpoint` doesn't exist, then the
-device SHOULD reject the request and set `status` to
-VIRTIO_IOMMU_S_NOENT.
+如果 `endpoint` 所指的端点不存在，设备**应当**拒绝该请求，并把 `status` 置为 VIRTIO_IOMMU_S_NOENT。
 
-If the device does not offer the VIRTIO_IOMMU_F_PROBE feature, and if the
-driver sends a VIRTIO_IOMMU_T_PROBE request, then the device SHOULD NOT
-write the buffer and SHOULD set the used length to zero.
+如果设备未提供 VIRTIO_IOMMU_F_PROBE 特性、而驱动发来了 VIRTIO_IOMMU_T_PROBE 请求，设备**不应当**写缓冲区，并**应当**把已用长度置为零。
 
-The device SHOULD set field `reserved` of a property to zero.
+设备**应当**把属性的 `reserved` 字段置零。
 
-The device MUST write the size of a property without the struct
-virtio_iommu_probe_property header, in bytes, into `length`.
+设备**必须**把属性去掉 struct virtio_iommu_probe_property 头部之后的字节数写入 `length`。
 
-When two properties follow each other, the device MUST put the second
-property exactly (`length` + 4) bytes after the beginning of the
-first one.
+两个属性相邻时，设备**必须**让第二个属性正好位于第一个属性起始处之后（`length` + 4）字节。
 
-If the `properties` list is smaller than `probe_size`, the
-device SHOULD NOT write any property. It SHOULD reject the request and set
-`status` to VIRTIO_IOMMU_S_INVAL.
+如果 `properties` 列表比 `probe_size` 小，设备**不应当**写入任何属性，而**应当**拒绝该请求并把 `status` 置为 VIRTIO_IOMMU_S_INVAL。
 
-If the device doesn't fill all `probe_size` bytes with properties,
-it SHOULD fill the remaining bytes of `properties` with zeroes.
+如果设备没有用属性填满全部 `probe_size` 字节，**应当**把 `properties` 中剩余的字节填零。
 
 (sec:device-types-iommu-device-device-operations-probe-properties)=
-### PROBE properties
+### PROBE 属性
 
 ```c
 #define VIRTIO_IOMMU_PROBE_T_RESV_MEM   1
 ```
 
 (sec:device-types-iommu-device-device-operations-probe-properties-resvmem)=
-#### Property RESV_MEM
+#### 属性 RESV_MEM
 
-The RESV_MEM property describes a chunk of reserved virtual memory. It may
-be used by the device to describe virtual address ranges that cannot be
-used by the driver, or that are special.
+RESV_MEM 属性描述一块保留的虚拟内存，设备可以用它来说明驱动不能使用、或者比较特殊的虚拟地址范围。
 
 ```c
 struct virtio_iommu_probe_resv_mem {
@@ -810,65 +603,53 @@ struct virtio_iommu_probe_resv_mem {
 };
 ```
 
-Fields `start` and `end` describe the range of reserved virtual
-addresses. `subtype` may be one of:
+`start` 和 `end` 两个字段描述保留虚拟地址的范围。`subtype` 可以取：
 
 VIRTIO_IOMMU_RESV_MEM_T_RESERVED (0)
-: These virtual addresses cannot be used in a MAP requests. The region
-      is be reserved by the device, for example, if the platform needs to
-      setup DMA mappings of its own.
+: 这些虚拟地址不能用在 MAP 请求中。该区域由设备保留，例如平台
+      需要自己建立 DMA 映射时就会这样。
 
 VIRTIO_IOMMU_RESV_MEM_T_MSI (1)
-: This region is a doorbell for Message Signaled Interrupts (MSIs). It
-      is similar to VIRTIO_IOMMU_RESV_MEM_T_RESERVED, in that the driver
-      cannot map virtual addresses described by the property.
+: 该区域是消息信号中断（MSI）的门铃。它与
+      VIRTIO_IOMMU_RESV_MEM_T_RESERVED 类似，驱动不能映射该属性描述的
+      虚拟地址。
 
-      In addition it provides information about MSI doorbells. If the
-      endpoint doesn't have a VIRTIO_IOMMU_RESV_MEM_T_MSI property, then the
-      driver creates an MMIO mapping to the doorbell of the MSI controller.
+      除此之外，它还提供 MSI 门铃的信息。如果端点没有
+      VIRTIO_IOMMU_RESV_MEM_T_MSI 属性，驱动就为 MSI 控制器的门铃
+      建立一个 MMIO 映射。
 
 (drivernormative:device-types-iommu-device-device-operations-probe-properties-resvmem)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Property RESV_MEM
+##### 驱动要求：属性 RESV_MEM
 
-The driver SHOULD NOT map any virtual address described by a
-VIRTIO_IOMMU_RESV_MEM_T_RESERVED or VIRTIO_IOMMU_RESV_MEM_T_MSI property.
+由 VIRTIO_IOMMU_RESV_MEM_T_RESERVED 或 VIRTIO_IOMMU_RESV_MEM_T_MSI 属性描述的虚拟地址，驱动**不应当**映射。
 
-The driver MUST ignore `reserved`.
+驱动**必须**忽略 `reserved`。
 
-The driver SHOULD treat any `subtype` it doesn't recognize as if it
-was VIRTIO_IOMMU_RESV_MEM_T_RESERVED.
+对于不认识的 `subtype`，驱动**应当**按 VIRTIO_IOMMU_RESV_MEM_T_RESERVED 对待。
 
 (devicenormative:device-types-iommu-device-device-operations-probe-properties-resvmem)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Property RESV_MEM
+##### 设备要求：属性 RESV_MEM
 
-The device SHOULD set `reserved` to zero.
+设备**应当**把 `reserved` 置零。
 
-The device SHOULD NOT present more than one VIRTIO_IOMMU_RESV_MEM_T_MSI
-property per endpoint.
+对同一个端点，设备**不应当**给出多于一个 VIRTIO_IOMMU_RESV_MEM_T_MSI 属性。
 
-The device SHOULD NOT present multiple RESV_MEM properties that overlap
-each other for the same endpoint.
+对同一个端点，设备**不应当**给出多个彼此重叠的 RESV_MEM 属性。
 
-The device SHOULD reject a MAP request that overlaps a RESV_MEM region.
+对于与某个 RESV_MEM 区域重叠的 MAP 请求，设备**应当**拒绝。
 
-The device SHOULD NOT allow accesses from the endpoint to RESV_MEM regions
-to affect any other component than the endpoint and the driver.
+设备**不应当**让端点对 RESV_MEM 区域的访问影响到该端点和驱动之外的任何组件。
 
 (sev:device-types-iommu-device-device-operations-fault-reporting)=
-### Fault reporting
+### 故障报告
 
-The device can report translation faults and other significant
-asynchronous events on the event virtqueue. The driver initially populates
-the queue with device-writeable buffers. When the device needs to report
-an event, it fills a buffer and notifies the driver. The driver consumes
-the report and adds a new buffer to the virtqueue.
+设备可以在 event virtqueue 上报告翻译故障和其他重要的异步事件。驱动先在这条队列中放入设备可写缓冲区。设备需要报告事件时，填好一个缓冲区并通知驱动；驱动消费该报告，再向 virtqueue 中加入新缓冲区。
 
-If no buffer is available, the device can either wait for one to be
-consumed, or drop the event.
+如果没有可用缓冲区，设备既可以等一个缓冲区被消费，也可以丢弃该事件。
 
 ```c
 struct virtio_iommu_fault {
@@ -886,82 +667,65 @@ struct virtio_iommu_fault {
 ```
 
 `reason`
-: The reason for this report. It may have the
-      following values:
+: 本次报告的原因，可能取以下值：
 
   VIRTIO_IOMMU_FAULT_R_UNKNOWN (0)
-  : An internal error happened, or
-            an error that cannot be described with the following reasons.
+  : 发生了内部错误，或者无法用下列原因描述的
+            错误。
 
   VIRTIO_IOMMU_FAULT_R_DOMAIN (1)
-  : The endpoint attempted to
-            access `address` without being attached to a domain.
+  : 端点试图访问 `address`，但它没有挂在
+            任何域上。
 
   VIRTIO_IOMMU_FAULT_R_MAPPING (2)
-  : The endpoint attempted to
-            access `address`, which wasn't mapped in the domain or
-            didn't have the correct protection flags.
+  : 端点试图访问 `address`，而该地址在域中
+            没有映射，或者保护标志不正确。
 
 `flags`
-: Information about the fault context.
+: 关于故障上下文的信息。
 
 `endpoint`
-: The endpoint causing the fault.
+: 造成故障的端点。
 
-`reserved` and `reserved1`
-: Should be zero.
+`reserved` 和 `reserved1`
+: 应当为零。
 
 `address`
-: If VIRTIO_IOMMU_FAULT_F_ADDRESS is set, the
-      address causing the fault.
+: 若置起了 VIRTIO_IOMMU_FAULT_F_ADDRESS，则为造成故障的地址。
 
-When the fault is reported by a physical IOMMU, the fault reasons may not
-match exactly the reason of the original fault report. The device does its
-best to find the closest match.
+当故障由物理 IOMMU 报告时，故障原因可能无法与原报告的完全相同。设备会尽力找到最接近的匹配。
 
-If the device encounters an internal error that wasn't caused by a
-specific endpoint, it is unlikely that the driver would be able to do
-anything else than print the fault and stop using the device, so reporting
-the fault on the event queue isn't useful. In that case, we recommend
-using the DEVICE_NEEDS_RESET status bit.
+如果设备遇到的内部错误并非由某个特定端点引起，驱动除了打印故障并停止使用设备之外，大概也做不了什么，所以把这种故障放到事件队列上报告没什么用。这种情况下建议改用 DEVICE_NEEDS_RESET 状态位。
 
 (drivernormative:device-types-iommu-device-device-operations-fault-reporting)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Fault reporting
+#### 驱动要求：故障报告
 
-If the `reserved` field is not zero, the driver MUST ignore the
-fault report.
+若 `reserved` 字段不为零，驱动**必须**忽略该故障报告。
 
-The driver MUST ignore `reserved1`.
+驱动**必须**忽略 `reserved1`。
 
-The driver MUST ignore undefined `flags`.
+驱动**必须**忽略未定义的 `flags`。
 
-If the driver doesn't recognize `reason`, it SHOULD treat the fault
-as if it was VIRTIO_IOMMU_FAULT_R_UNKNOWN.
+若驱动不认识 `reason`，**应当**按 VIRTIO_IOMMU_FAULT_R_UNKNOWN 处理该故障。
 
 (devicenormative:device-types-iommu-device-device-operations-fault-reporting)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Fault reporting
+#### 设备要求：故障报告
 
-The device SHOULD set `reserved` and `reserved1` to zero.
+设备**应当**把 `reserved` 和 `reserved1` 置零。
 
-The device SHOULD set undefined `flags` to zero.
+设备**应当**把未定义的 `flags` 置零。
 
-The device SHOULD write a valid endpoint ID in `endpoint`.
+设备**应当**在 `endpoint` 中写入有效的端点 ID。
 
-The device MAY omit setting VIRTIO_IOMMU_FAULT_F_ADDRESS and writing
-`address` in any fault report, regardless of the `reason`.
+无论 `reason` 是什么，设备**可以**在任何故障报告中都不置 VIRTIO_IOMMU_FAULT_F_ADDRESS、也不写 `address`。
 
-If a buffer is too small to contain the fault report, the
-device SHOULD NOT use multiple buffers to describe it. The device MAY fall
-back to using an older fault report format that fits in the buffer.
+如果缓冲区太小、放不下该故障报告，设备**不应当**用多个缓冲区来描述它，而**可以**退回使用能放进缓冲区的旧版故障报告格式。
 
-This would happen for example if the device implements a
-more recent version of this specification, whose fault report contains
-additional fields.
+例如设备实现了本规范的较新版本，其故障报告含更多字段时，就会出现这种情况。
 
-[^fn1]: Future extensions may add
-      different modes of operations. At the moment, only
-      VIRTIO_IOMMU_F_MAP_UNMAP is supported.
+[^fn1]: 将来的扩展可能增加不同的工作模式。目前只支持
+      VIRTIO_IOMMU_F_MAP_UNMAP。

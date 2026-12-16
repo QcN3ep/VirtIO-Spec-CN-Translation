@@ -1,49 +1,37 @@
 (sec:device-types-media-device)=
-# Media Device
+# 媒体设备
 
-The virtio media device follows the same model (and structures) as V4L2. It
-can be used to virtualize cameras, codec devices, or any other device
-supported by V4L2. The complete definition of V4L2 structures and ioctls can
-be found under the
-[V4L2 UAPI documentation](https://www.kernel.org/doc/html/latest/userspace-api/media/index.html).
+virtio 媒体设备沿用 V4L2 的模型（以及结构体），可以用来虚拟化摄像头、编解码设备，或者 V4L2 支持的任何其他设备。V4L2 结构体和 ioctl 的完整定义见 [V4L2 UAPI 文档](https://www.kernel.org/doc/html/latest/userspace-api/media/index.html)。
 
-V4L2 is a UAPI that allows a less privileged entity (user-space) to use video
-hardware exposed by a more privileged entity (the kernel). Virtio-media is an
-encapsulation of this API into virtio, turning it into a virtualization API
-for all classes of video devices supported by V4L2, where the device plays the
-role of the kernel and the driver the role of user-space.
+V4L2 是一套 UAPI，让权限较低的实体（用户态）能够使用权限较高的实体（内核）暴露的视频硬件。virtio-media 把这套 API 封装进 virtio，使它成为面向 V4L2 所支持各类视频设备的虚拟化 API：设备扮演内核的角色，驱动扮演用户态的角色。
 
-The device is therefore responsible for presenting a virtual device that behaves
-like an actual V4L2 device, which the driver can control.
+因此，设备要负责呈现一个行为与真实 V4L2 设备一致的虚拟设备，供驱动控制。
 
-Note that virtio-media does not require the use of a V4L2 device driver or of
-Linux on any side - V4L2 is only used as a transport protocol,
-and both sides are free to convert it from/to any model that they wish to use.
+需要说明的是，virtio-media 并不要求两侧使用 V4L2 设备驱动，也不要求任何一侧运行 Linux。V4L2 在这里只作为传输协议使用，两侧可以各自把它转换成自己想要的模型。
 
 (sec:device-types-media-device-device-id)=
-## Device ID
+## 设备 ID
 
 48
 
 (sec:device-types-media-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
-: commandq - used for driver commands and device responses to these
-  commands.
+: commandq——用于驱动的命令，以及设备对这些命令的响应。
 
 1
-: eventq - used for events sent by the device to the driver.
+: eventq——用于设备发给驱动的事件。
 
 (sec:device-types-media-device-feature-bits)=
-## Feature Bits
+## 特性位
 
-None
+无
 
 (sec:device-types-media-device-device-configuration-layout)=
-## Device Configuration Layout
+## 设备配置布局
 
-The video device configuration space uses the following layout:
+视频设备的配置空间使用下面的布局：
 
 ```c
 struct virtio_media_config {
@@ -54,47 +42,41 @@ struct virtio_media_config {
 ```
 
 `device_caps`
-: (driver-read-only) flags representing the device
-  capabilities as used in
-  [struct v4l2_capability](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/vidioc-querycap.html#c.V4L.v4l2_capability).
-  It corresponds with the `device_caps` field in the *struct video_device*.
+: （驱动只读）表示设备能力的标志位，含义同
+  [struct v4l2_capability](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/vidioc-querycap.html#c.V4L.v4l2_capability)。
+  它对应 *struct video_device* 中的 `device_caps` 字段。
 
 `device_type`
-: (driver-read-only) informs the driver of the type
-  of the video device. It corresponds with the `vfl_devnode_type` field of the device.
+: （驱动只读）告知驱动视频设备的类型，对应设备的
+  `vfl_devnode_type` 字段。
 
 `card`
-: (driver-read-only) name of the device, a NUL-terminated
-  UTF-8 string. It corresponds with the `card` field of the *struct v4l2_capability*.
-  If all the characters of the field are used, it does not need to be NUL-terminated.
+: （驱动只读）设备名称，是以 NUL 结尾的 UTF-8 字符串，对应
+  *struct v4l2_capability* 中的 `card` 字段。如果该字段的字符
+  被全部占满，则不必带 NUL 终止符。
 
-## Device Initialization
+## 设备初始化
 
-A driver executes the following sequence to initialize a device:
+驱动按下面的步骤初始化设备：
 
-1. Read the `device_caps` and `device_type` fields
-   from the configuration layout to identify the device.
+1. 从配置布局中读取 `device_caps` 和 `device_type` 字段，以识别设备。
 
-2. Set up the `commandq` and `eventq` virtqueues.
+2. 设置 `commandq` 和 `eventq` virtqueue。
 
-3. May open a session (see Section {numref}`{number} <sec:device-types-media-device-device-operation-open-device>`)
-   to use the device and send V4L2 ioctls in order to receive more information
-   about the device, such as supported formats or controls.
+3. 可以打开一个会话（见第 {numref}`{number} <sec:device-types-media-device-device-operation-open-device>` 节）来使用设备，
+   并发送 V4L2 ioctl，以获取设备的更多信息，例如支持哪些格式、
+   有哪些控制项。
 
 (sec:device-types-media-device-device-operation)=
-## Device Operation
+## 设备操作
 
-The driver enqueues commands in the command queue for the device to process.
-The errors returned by each command are standard
-[Linux kernel error codes](https://www.kernel.org/doc/html/latest/userspace-api/media/gen-errors.html).
-For instance, a driver sending a command that contains invalid options will
-receive *EINVAL* in return, after the device tries to process it.
+驱动把命令排入命令队列，由设备处理。各命令返回的错误都是标准的[Linux 内核错误码](https://www.kernel.org/doc/html/latest/userspace-api/media/gen-errors.html)。例如驱动发来的命令含非法选项，设备在处理之后会返回 *EINVAL*。
 
-The device enqueues events in the event queue for the driver to process.
+设备把事件排入事件队列，由驱动处理。
 
-### Command Virtqueue
+### 命令 virtqueue
 
-#### Device Operation: Command headers
+#### 设备操作：命令头部
 
 ```c
 #define VIRTIO_MEDIA_CMD_OPEN 1
@@ -116,40 +98,31 @@ struct virtio_media_resp_header {
 };
 ```
 
-A command consists of a command header *virtio_media_cmd_header*
-containing the following device-readable field:
+命令由命令头 *virtio_media_cmd_header* 构成，其中包含如下设备可读字段：
 
 `cmd`
-: specifies a device request type (VIRTIO_MEDIA_CMD_*).
+: 指明设备请求类型（VIRTIO_MEDIA_CMD_*）。
 
-A response consists of a response header *virtio_media_resp_header*
-containing the following device-writable field:
+响应由响应头 *virtio_media_resp_header* 构成，其中包含如下设备可写字段：
 
 `status`
-: indicates a device request status.
+: 表示设备请求的状态。
 
-When the device executes the command successfully, the value of the status
-field is 0. Conversely, when the device fails to execute the command, the value
-of the status fields corresponds with one of the standard Linux error codes.
+设备成功执行命令时，status 字段的值为 0；执行失败时，status 字段的值为某个标准 Linux 错误码。
 
 (drivernormative:device-types-media-device-device-operation-command-virtqueue)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: Command Virtqueue: Sessions
+#### 驱动要求：设备操作：命令 virtqueue：会话
 
-Sessions are how the device is multiplexed, allowing several distinct works to
-take place simultaneously. Before starting operation, the driver needs to open
-a session. This is equivalent to opening the */dev/videoX* file of the
-V4L2 device. Each session gets a unique ID assigned, which can be then used
-to perform actions on it.
+会话机制实现了设备的复用，让多项彼此独立的工作可以同时进行。开始操作之前，驱动需要打开一个会话，这相当于打开 V4L2 设备的 */dev/videoX* 文件。每个会话都会分配一个唯一 ID，后续操作即通过它来进行。
 
 (sec:device-types-media-device-device-operation-open-device)=
-#### Device Operation: Open device
+#### 设备操作：打开设备
 
-**VIRTIO_MEDIA_CMD_OPEN** Command for creating a new session.
+**VIRTIO_MEDIA_CMD_OPEN** 用于创建新会话。
 
-This is the equivalent of calling *open* on a V4L2 device node.
-The driver uses *virtio_media_cmd_open* to send an open request.
+这相当于对 V4L2 设备节点调用 *open*。驱动用 *virtio_media_cmd_open* 发送打开请求。
 
 ```c
 struct virtio_media_cmd_open {
@@ -157,7 +130,7 @@ struct virtio_media_cmd_open {
 };
 ```
 
-The device responds to *VIRTIO_MEDIA_CMD_OPEN* with *virtio_media_resp_open*.
+设备用 *virtio_media_resp_open* 回应 *VIRTIO_MEDIA_CMD_OPEN*。
 
 ```c
 struct virtio_media_resp_open {
@@ -168,25 +141,22 @@ struct virtio_media_resp_open {
 ```
 
 `session_id`
-: identifies the current session, which is used for
-  other commands, predominantly ioctls.
+: 标识当前会话，其他命令（主要是 ioctl）用它来指定操作对象。
 
 (devicenormative:device-types-media-device-device-operation-open-device)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Open device
+##### 设备要求：设备操作：打开设备
 
-Upon success, the device MUST set a `session_id` in *virtio_media_resp_open*
-to an integer that is NOT used by any other open session.
+成功时，设备**必须**把 *virtio_media_resp_open* 中的 `session_id` 设为一个未被其他已打开会话使用的整数。
 
-#### Device Operation: Close device
+#### 设备操作：关闭设备
 
-**VIRTIO_MEDIA_CMD_CLOSE** Command for closing an active session.
+**VIRTIO_MEDIA_CMD_CLOSE** 用于关闭一个活动会话。
 
-This is the equivalent of calling *close* on a previously opened V4L2
-device node. All resources associated with this session will be freed.
+这相当于对先前打开的 V4L2 设备节点调用 *close*，与该会话关联的所有资源都会被释放。
 
-This command does not require a response from the device.
+该命令不需要设备回应。
 
 ```c
 struct virtio_media_cmd_close {
@@ -197,23 +167,20 @@ struct virtio_media_cmd_close {
 ```
 
 `session_id`
-: identifies the session to close.
+: 标识要关闭的会话。
 
 (drivernormative:device-types-media-device-device-operation-close-device)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Device Operation: Close device
+##### 驱动要求：设备操作：关闭设备
 
-The session ID SHALL NOT be used again after queueing this command, until it has
-been obtained again through a subsequent *VIRTIO_MEDIA_CMD_OPEN* call.
+排入该命令之后，该会话 ID **不得**再被使用，直到通过后续的 *VIRTIO_MEDIA_CMD_OPEN* 调用重新取得。
 
-#### Device Operation: V4L2 ioctls
+#### 设备操作：V4L2 ioctl
 
-**VIRTIO_MEDIA_CMD_IOCTL** Command for executing an ioctl on an open
-session.
+**VIRTIO_MEDIA_CMD_IOCTL** 用于在已打开的会话上执行 ioctl。
 
-This command tells the device to run one of the `VIDIOC_*` ioctls on the
-session identified by *session_id*.
+该命令让设备在 *session_id* 指定的会话上执行某个 `VIDIOC_*` ioctl。
 
 ```c
 struct virtio_media_cmd_ioctl {
@@ -225,32 +192,24 @@ struct virtio_media_cmd_ioctl {
 ```
 
 `session_id`
-: identifies the session to run the ioctl on.
+: 标识要执行 ioctl 的会话。
 
 `code`
-: specifies the code of the `VIDIOC_*` ioctl to run.
+: 指定要执行的 `VIDIOC_*` ioctl 的编号。
 
-The code is extracted from the
-[videodev2.h](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/videodev.html),
-header file. The file defines the ioctl's codes, type of payload, and
-direction. The code consists of the second argument of the `_IO*` macro.
+编号取自 [videodev2.h](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/videodev.html) 头文件。该文件定义了 ioctl 的编号、载荷类型和方向。编号即 `_IO*` 宏的第二个参数。
 
-For example, the *VIDIOC_G_FMT* is defined as follows:
+例如 *VIDIOC_G_FMT* 的定义如下：
 
 ```c
 #define VIDIOC_G_FMT _IOWR('V',  4, struct v4l2_format)
 ```
 
-This means that its ioctl code is *4*, its payload is a
-*struct v4l2_format*, and its direction is *WR* (i.e., the
-payload is written by both the driver and the device).
-See Section {numref}`{number} <sec:device-types-media-device-v4l2-ioctls-ioctls-payload>`
-for more information about the direction of ioctls.
+可见它的 ioctl 编号是 *4*，载荷是 *struct v4l2_format*，方向是 *WR*（即载荷由驱动和设备双方写入）。ioctl 方向的更多说明见第 {numref}`{number} <sec:device-types-media-device-v4l2-ioctls-ioctls-payload>` 节。
 
-The payload struct layout always matches the 64-bit, little-endian
-representation of the corresponding V4L2 structure.
+载荷结构布局始终与该 V4L2 结构体在 64 位小端下的表示一致。
 
-The device responds to *VIRTIO_MEDIA_CMD_IOCTL* with *virtio_media_resp_ioctl*.
+设备用 *virtio_media_resp_ioctl* 回应 *VIRTIO_MEDIA_CMD_IOCTL*。
 
 ```c
 struct virtio_media_resp_ioctl {
@@ -260,100 +219,74 @@ struct virtio_media_resp_ioctl {
 ```
 
 (sec:device-types-media-device-v4l2-ioctls-ioctls-payload)=
-##### Ioctls payload
+##### ioctl 载荷
 
-Each ioctl has a payload, which is defined by the third argument of the
-`_IO*` macro.
+每个 ioctl 都有载荷，由 `_IO*` 宏的第三个参数定义。
 
-The payload of an ioctl in the descriptor chain follows the command structure,
-the response structure, or both depending on the direction:
+在描述符链中，ioctl 载荷跟在命令结构之后、响应结构之后，或者两者之后，具体取决于方向：
 
-- **_IOR** is read-only for the driver, meaning the payload
-  follows the response in the device-writable section of the descriptor chain.
+- **_IOR** 对驱动只读，因此载荷跟在响应之后，位于描述符链
+  设备可写的那一段。
 
-- **_IOW** is read-only for the device, meaning the payload
-  follows the command in the device-readable section of the descriptor chain.
+- **_IOW** 对设备只读，因此载荷跟在命令之后，位于描述符链
+  设备可读的那一段。
 
-- **_IOWR** is writable by both the device and driver,
-  meaning the payload must follow both the command in the device-readable section
-  of the descriptor chain, and the response in the device-writable section.
+- **_IOWR** 设备和驱动都可写，因此载荷既跟在描述符链设备可读段的
+  命令之后，也跟在设备可写段的响应之后。
 
-A possible optimization for *WR* ioctls is to provide the payload using
-descriptors that both point to the same buffer. This mimics the behavior of
-V4L2 ioctls where the data is only passed once and used as both input and
-output by the kernel.
+对 *WR* 类 ioctl 可以做一处优化：载荷用两个描述符指向同一个缓冲区。这与 V4L2 ioctl 的行为一致——数据只传一次，内核既把它当输入，也把它当输出。
 
 (devicenormative:device-types-media-device-device-operation-v4l2-ioctls)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: V4L2 ioctls
+##### 设备要求：设备操作：V4L2 ioctl
 
-In case of success of a device-writable ioctl, the device MUST always write the
-payload in the device-writable part of the descriptor chain.
+设备可写类 ioctl 成功时，设备**必须**始终把载荷写入描述符链中设备可写的那一段。
 
-In case of failure of a device-writable ioctl, the device is free to write the
-payload in the device-writable part of the descriptor chain or not. Some errors
-may still result in the payload being updated, and in this case the device is
-expected to write the updated payload.
+设备可写类 ioctl 失败时，设备可以写、也可以不写描述符链中设备可写的那一段载荷。某些错误下载荷仍可能被更新，这种情况下设备应当把更新后的载荷写回去。
 
 (drivernormative:device-types-media-device-device-operation-v4l2-ioctls)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Device Operation: V4L2 ioctls
+##### 驱动要求：设备操作：V4L2 ioctl
 
-For most V4L2 structures, the size is identical for both 32 and 64 bits versions.
-If the payload struct layout size differs for 32 and 64 bits, the driver
-MUST translate them to its the 64-bit, little-endian representation.
+大多数 V4L2 结构体在 32 位和 64 位版本下大小相同。若载荷结构布局的大小在 32 位和 64 位下不同，驱动**必须**把它们转换成 64 位小端表示。
 
-If the device has not written the payload after an error (i.e., only the
-header is returned), the driver MUST assume that the payload has not
-been modified.
+如果出错后设备没有写载荷（即只返回了头部），驱动**必须**认为载荷没有被修改过。
 
 (sec:device-types-media-device-v4l2-ioctls-pointers-in-v4l2-ioctls)=
-##### Handling of pointers to data in ioctl payload
+##### ioctl 载荷中数据指针的处理
 
-A few structures used as ioctl payloads contain pointers to further
-data needed for the ioctl. There are notably:
+少数用作 ioctl 载荷的结构体里含有指针，指向该 ioctl 还需要的数据，主要是：
 
-- The `planes` pointer of
-  [struct v4l2_buffer](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html#struct-v4l2-buffer),
-  which size is determined by the length member.
+- [struct v4l2_buffer](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html#struct-v4l2-buffer)
+  的 `planes` 指针，其大小由 length 成员决定。
 
-- The `controls` pointer of
-  [struct v4l2_ext_controls](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/vidioc-g-ext-ctrls.html#c.V4L.v4l2_ext_controls),
-  which size is determined by the count member.
+- [struct v4l2_ext_controls](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/vidioc-g-ext-ctrls.html#c.V4L.v4l2_ext_controls)
+  的 `controls` 指针，其大小由 count 成员决定。
 
-If the size of the pointed area is non-zero, then the main
-payload is immediately followed by the pointed data in their order of
-appearance in the structure.
+如果指针所指区域大小非零，那么主载荷之后紧接着就是所指数据，顺序与它们在结构体中出现的顺序一致。
 
 (devicenormative:device-types-media-device-device-operation-pointers-in-v4l2-ioctls)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Handling of pointers to data in ioctl payload
+##### 设备要求：ioctl 载荷中数据指针的处理
 
-The pointer value, when its area is non-zero, is ignored by the device,
-which MUST return the value initially passed by the driver.
+指针所指区域非零时，指针本身的取值被设备忽略，设备**必须**原样返回驱动最初传入的值。
 
 (sec:device-types-media-device-v4l2-ioctls-userspace-memory)=
-##### Handling of pointers to userspace memory in ioctl payload
+##### ioctl 载荷中用户态内存指针的处理
 
-A few pointers (used for *SHARED_PAGES* memory type,
-see {numref}`{number} <sec:device-types-media-device-device-operation-shared-pages>`)
-are special in that they point to userspace memory in the
-original V4L2 specification. They are:
+有几个指针比较特殊（用于 *SHARED_PAGES* 内存类型，见 {numref}`{number} <sec:device-types-media-device-device-operation-shared-pages>`），它们在原始 V4L2 规范里指向用户态内存：
 
-- The `m.userptr` member of *struct v4l2_buffer* and
+- *struct v4l2_buffer* 和
   [struct v4l2_plane](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html#struct-v4l2-plane)
-  (technically an unsigned long, but designated a userspace address).
+  的 `m.userptr` 成员（严格说是 unsigned long，但被当作
+  用户态地址使用）。
 
-- The `ptr` member of *struct v4l2_ext_ctrl*.
+- *struct v4l2_ext_ctrl* 的 `ptr` 成员。
 
-These pointers may cover large areas of scattered memory, which has the
-potential to require more descriptors than the virtio queue can provide. For
-these particular pointers only, a list of *struct virtio_media_sg_entry*
-that covers the needed amount of memory for the pointer is used instead of
-using descriptors to map the pointed memory directly.
+这些指针可能覆盖大片分散的内存，所需的描述符数量有可能超出 virtio 队列能提供的上限。因此只针对这类指针，改用一串 *struct virtio_media_sg_entry* 覆盖指针所需的全部内存，而不直接用描述符去映射所指内存。
 
 ```c
 struct virtio_media_sg_entry {
@@ -363,47 +296,37 @@ struct virtio_media_sg_entry {
 };
 ```
 
-For each such pointer to read, the device reads as many SG entries as needed
-to cover the length of the pointed buffer, as described by its parent
-structure (`length` member of *struct v4l2_buffer* or
-*struct v4l2_plane* for buffer memory, and `size` member of
-*struct v4l2_ext_control* for control data).
+对每个读方向的这类指针，设备按需读入若干 SG 表项，直到覆盖被指缓冲区的长度为止；该长度由其父结构体给出（缓冲区内存取 *struct v4l2_buffer* 或 *struct v4l2_plane* 的 `length` 成员，控制数据取 *struct v4l2_ext_control* 的 `size` 成员）。
 
-Since the device never needs to modify the list of SG entries, it is only
-provided by the driver in the device-readable section of the descriptor chain,
-and not repeated in the device-writable section, even for WR ioctls.
+设备从不需要修改 SG 表项列表，因此它只由驱动放在描述符链的设备可读段中，即使是 WR 类 ioctl，也不在设备可写段中重复出现。
 
-##### Unsupported ioctls
+##### 不支持的 ioctl
 
-A few ioctls are replaced by other, more suitable mechanisms.
+少数 ioctl 被其他更合适的机制替代。
 
-- *VIDIOC_QUERYCAP* is replaced by reading the configuration area
-  (see {numref}`{number} <sec:device-types-media-device-device-configuration-layout>`).
+- *VIDIOC_QUERYCAP* 改为读取配置区
+  （见 {numref}`{number} <sec:device-types-media-device-device-configuration-layout>`）。
 
-- *VIDIOC_DQBUF* and *VIDIOC_DQEVENT* are replaced by a dedicated event
-  (see {numref}`{number} <sec:device-types-media-device-device-operation-event-virtqueue>`).
+- *VIDIOC_DQBUF* 和 *VIDIOC_DQEVENT* 改为专用事件
+  （见 {numref}`{number} <sec:device-types-media-device-device-operation-event-virtqueue>`）。
 
-- *VIDIOC_G_JPEGCOMP* and *VIDIOC_S_JPEGCOMP* are deprecated
-  and replaced by the controls of the JPEG class.
+- *VIDIOC_G_JPEGCOMP* 和 *VIDIOC_S_JPEGCOMP* 已废弃，
+  改由 JPEG 类控制项完成。
 
-- *VIDIOC_LOG_STATUS* is a driver-only operation and shall not be
-  implemented by the device.
+- *VIDIOC_LOG_STATUS* 只是驱动侧的操作，设备不应实现。
 
 (devicenormative:device-types-media-device-device-operation-unsupported-ioctls)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Unsupported ioctls
+##### 设备要求：设备操作：不支持的 ioctl
 
-When a request is not supported, the device MUST return *ENOTTY*,
-which corresponds to the response for unknown ioctls.
+请求不受支持时，设备**必须**返回 *ENOTTY*，即未知 ioctl 对应的响应。
 
-#### Device Operation: Mapping a MMAP buffer
+#### 设备操作：映射 MMAP 缓冲区
 
-**VIRTIO_MEDIA_CMD_MMAP** Command for mapping a MMAP buffer into the
-driver's address space.
+**VIRTIO_MEDIA_CMD_MMAP** 用于把 MMAP 缓冲区映射到驱动的地址空间。
 
-Shared memory region ID 0 is used to map MMAP buffers with
-the *VIRTIO_MEDIA_CMD_MMAP* command.
+共享内存区域 ID 0 用于配合 *VIRTIO_MEDIA_CMD_MMAP* 命令映射 MMAP 缓冲区。
 
 ```c
 #define VIRTIO_MEDIA_MMAP_FLAG_RW (1 << 0)
@@ -417,19 +340,17 @@ struct virtio_media_cmd_mmap {
 ```
 
 `session_id`
-: identifies the session which the mapped buffer pertains to.
+: 标识被映射缓冲区所属的会话。
 
 `flags`
-: is the set of flags for the mapping. `VIRTIO_MEDIA_MMAP_FLAG_RW`
-  can be set if a read-write mapping is desired. Without this flag the mapping
-  will be read-only.
+: 映射用的标志位集合。若需要读写映射，可置起 `VIRTIO_MEDIA_MMAP_FLAG_RW`；
+  不带该标志时，映射为只读。
 
 `offset`
-: corresponds to the `mem_offset` field of the
-  *union v4l2_plane* for the plane to map. This field can be obtained
-  using the *VIDIOC_QUERYBUF* ioctl.
+: 对应待映射平面的 *union v4l2_plane* 中的 `mem_offset` 字段。该字段
+  可以通过 *VIDIOC_QUERYBUF* ioctl 取得。
 
-The device responds to *VIRTIO_MEDIA_CMD_MMAP* with *virtio_media_resp_mmap*.
+设备用 *virtio_media_resp_mmap* 回应 *VIRTIO_MEDIA_CMD_MMAP*。
 
 ```c
 struct virtio_media_resp_mmap {
@@ -440,23 +361,21 @@ struct virtio_media_resp_mmap {
 ```
 
 `driver_addr`
-: offset into SHM region ID 0 of the start of the mapping.
+: 映射起始处在 SHM 区域 ID 0 中的偏移。
 
 `len`
-: length of the mapping as indicated by the *struct v4l2_plane*
-  the buffer belongs to.
+: 映射长度，由缓冲区所属的 *struct v4l2_plane* 给出。
 
 (devicenormative:device-types-media-device-device-operation-mapping-a-mmap-buffer)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Mapping a MMAP buffer
+##### 设备要求：设备操作：映射 MMAP 缓冲区
 
-The *len* parameter of the *virtio_media_resp_mmap* response sent
-by the device MUST always be equal to the length of the buffer.
+设备发出的 *virtio_media_resp_mmap* 响应中，*len* 参数**必须**始终等于缓冲区的长度。
 
-#### Device Operation: Unmapping a MMAP buffer
+#### 设备操作：解除 MMAP 缓冲区映射
 
-**VIRTIO_MEDIA_CMD_MUNMAP** unmaps a MMAP buffer previously mapped using `VIRTIO_MEDIA_CMD_MMAP`.
+**VIRTIO_MEDIA_CMD_MUNMAP** 用于解除先前用 `VIRTIO_MEDIA_CMD_MMAP` 建立的 MMAP 缓冲区映射。
 
 ```c
 struct virtio_media_cmd_munmap {
@@ -466,10 +385,10 @@ struct virtio_media_cmd_munmap {
 ```
 
 `driver_addr`
-: offset into SHM region ID 0 previously returned by
-  *VIRTIO_MEDIA_CMD_MMAP* at which the buffer has been previously mapped.
+: 先前由 *VIRTIO_MEDIA_CMD_MMAP* 返回的、缓冲区当初被映射到的
+  SHM 区域 ID 0 中的偏移。
 
-The device responds to *VIRTIO_MEDIA_CMD_MUNMAP* with *virtio_media_resp_munmap*.
+设备用 *virtio_media_resp_munmap* 回应 *VIRTIO_MEDIA_CMD_MUNMAP*。
 
 ```c
 struct virtio_media_resp_munmap {
@@ -480,16 +399,13 @@ struct virtio_media_resp_munmap {
 (devicenormative:device-types-media-device-device-operation-unmapping-a-mmap-buffer)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Unmapping a MMAP buffer
+##### 设备要求：设备操作：解除 MMAP 缓冲区映射
 
-The device MUST keep mappings performed using *VIRTIO_MEDIA_CMD_MMAP*
-valid until *VIRTIO_MEDIA_CMD_MUNMAP* is called, even if the buffers or
-session they belong to are released or closed by the driver.
+即使驱动已经释放或关闭相关缓冲区或所属会话，设备也**必须**保证 *VIRTIO_MEDIA_CMD_MMAP* 建立的映射一直有效，直到调用 *VIRTIO_MEDIA_CMD_MUNMAP* 为止。
 
-#### Device Operation: Memory Types
+#### 设备操作：内存类型
 
-The semantics of the three V4L2 memory types (*MMAP*, *USERPTR*
-and *DMABUF*) can easily be mapped to both driver and device context.
+V4L2 的三种内存类型（*MMAP*、*USERPTR* 和 *DMABUF*）的语义很容易对应到驱动和设备两侧的上下文。
 
 ```c
 enum virtio_media_memory {
@@ -501,79 +417,48 @@ enum virtio_media_memory {
 
 ##### MMAP
 
-*MMAP* memory type is the semantic equivalent of
-*V4L2_MEMORY_MMAP* in regular V4L2.
+*MMAP* 内存类型在语义上等价于常规 V4L2 中的 *V4L2_MEMORY_MMAP*。
 
-In virtio-media, *MMAP* buffers are provisioned by the device, just like
-they are by the kernel in regular V4L2. Similarly to how userspace can map a
-*MMAP* buffer into its address space using mmap and munmap, the
-virtio-media driver can map device buffers into the driver space by queueing the
-*struct virtio_media_cmd_mmap* and *struct virtio_media_cmd_munmap*
-commands to the commandq.
+在 virtio-media 中，*MMAP* 缓冲区由设备提供，就像常规 V4L2 中由内核提供一样。用户态可以用 mmap 和 munmap 把 *MMAP* 缓冲区映射到自己的地址空间；类似地，virtio-media 驱动把 *struct virtio_media_cmd_mmap* 和 *struct virtio_media_cmd_munmap* 命令排入 commandq，就能把设备缓冲区映射到驱动空间。
 
 (sec:device-types-media-device-device-operation-shared-pages)=
 ##### SHARED_PAGES
 
-*SHARED_PAGES* memory type is the semantic equivalent of
-*V4L2_MEMORY_USERPTR* in regular V4L2.
+*SHARED_PAGES* 内存类型在语义上等价于常规 V4L2 中的 *V4L2_MEMORY_USERPTR*。
 
-In virtio-media, *SHARED_PAGES* buffers are provisioned by the driver,
-and use guest physical addresses. Instances of *struct v4l2_buffer*
-and *struct v4l2_plane* of this memory type are followed by a list of
-*struct virtio_media_sg_entry*. For more information, see
-{numref}`{number} <sec:device-types-media-device-v4l2-ioctls-userspace-memory>`
+在 virtio-media 中，*SHARED_PAGES* 缓冲区由驱动提供，使用客户机物理地址。该内存类型的 *struct v4l2_buffer* 和 *struct v4l2_plane* 实例后面跟着一串 *struct virtio_media_sg_entry*。更多说明见 {numref}`{number} <sec:device-types-media-device-v4l2-ioctls-userspace-memory>`。
 
 (devicenormative:device-types-media-device-device-operation-shared-pages)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Shared Pages
+##### 设备要求：设备操作：共享页
 
-The device MUST not alter the pointer values provided by the driver, i.e.
-the `m.userptr` member of *struct v4l2_buffer* and
-*struct v4l2_plane* MUST be returned to the driver with the same value
-as it was provided.
+设备**不得**改动驱动提供的指针取值，即 *struct v4l2_buffer* 和 *struct v4l2_plane* 的 `m.userptr` 成员**必须**按驱动提供的原值返回。
 
 (sec:device-types-media-device-device-operation-virtio-object)=
 ##### VIRTIO_OBJECT
 
-*VIRTIO_OBJECT* memory type is the semantic equivalent of
-*V4L2_MEMORY_DMABUF* in regular V4L2.
+*VIRTIO_OBJECT* 内存类型在语义上等价于常规 V4L2 中的 *V4L2_MEMORY_DMABUF*。
 
-In virtio-media, *VIRTIO_OBJECT* buffers are provisioned by a virtio
-object, just like they are by a *DMABUF* in regular V4L2. Virtio objects
-are 16-bytes UUIDs and do not fit in the placeholders for file descriptors, so
-they follow their embedding data structure as needed. For example, in multi-planar
-buffers, *struct v4l2_plane* structures are located after the
-*struct v4l2_buffer* in the memory layout. Then, after the last plane,
-the memory contains an array of UUIDs in which the first element corresponds
-with the first plane, and so on.
+在 virtio-media 中，*VIRTIO_OBJECT* 缓冲区由 virtio 对象提供，就像常规 V4L2 中由 *DMABUF* 提供一样。virtio 对象是 16 字节的 UUID，塞不进文件描述符的占位字段，因此按需要跟在各自所属的数据结构后面。例如在多平面缓冲区中，*struct v4l2_plane* 结构在内存布局上位于 *struct v4l2_buffer* 之后；再往后、即最后一个平面之后，内存中放的是一个 UUID 数组，第一个元素对应第一个平面，依此类推。
 
-Conversely to *SHARED_PAGES* buffers, which SG lists are never
-modified by the device, UUIDs of virtio objects need to be added in both
-the device-readable and device-writable section of the descriptor chain
-so the device can update them if needed.
+*SHARED_PAGES* 缓冲区的 SG 列表从不会被设备修改，virtio 对象的 UUID 则不同：它需要同时出现在描述符链的设备可读段和设备可写段中，以便设备按需更新。
 
-Device-allocated buffers with the *VIRTIO_MEDIA_MMAP* memory type may also
-be exported as virtio objects for use with another virtio device using the
-*VIDIOC_EXPBUF* ioctl. The fd placefolder of *v4l2_exportbuffer*
-means that space for the UUID needs to be reserved right after that structure.
+以 *VIRTIO_MEDIA_MMAP* 内存类型分配的设备缓冲区，也可以通过 *VIDIOC_EXPBUF* ioctl 导出为 virtio 对象，供另一个 virtio 设备使用。*v4l2_exportbuffer* 里的 fd 占位字段意味着，紧接该结构之后要预留出存放 UUID 的空间。
 
 (devicenormative:device-types-media-device-device-operation-virtio-object)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Virtio Object
+##### 设备要求：设备操作：Virtio 对象
 
-The device MUST leave the `fd` placeholder of the V4L2 structure unchanged.
+设备**必须**保持 V4L2 结构中的 `fd` 占位字段不变。
 
 (sec:device-types-media-device-device-operation-event-virtqueue)=
-### Event Virtqueue
+### 事件 virtqueue
 
-Events are asynchronous notifications to the driver. In virtio-media,
-they are used as a replacement for the *VIDIOC_DQBUF* and
-*VIDIOC_DQEVENT* ioctls and the polling mechanism, which would be
-impractical to implement on top of virtio.
+事件是设备发给驱动的异步通知。在 virtio-media 中，事件取代了 *VIDIOC_DQBUF*、*VIDIOC_DQEVENT* 这两个 ioctl 以及轮询机制——这些在 virtio 之上实现起来并不现实。
 
-#### Device Operation: Event header
+#### 设备操作：事件头部
 
 ```c
 #define VIRTIO_MEDIA_EVT_ERROR 0
@@ -588,18 +473,14 @@ struct virtio_media_event_header {
 ```
 
 `event`
-: one of `VIRTIO_MEDIA_EVT_*`.
+: 取值为某个 `VIRTIO_MEDIA_EVT_*`。
 
 `session_id`
-: ID of the session the event applies to.
+: 该事件所属会话的 ID。
 
-#### Device Operation: Device-side error
+#### 设备操作：设备侧错误
 
-**VIRTIO_MEDIA_EVT_ERROR** Unrecoverable session error. Upon
-emitting this event, the device considers the session mentioned in the
-header to be invalid, and returns an error to all future commands
-referring to it. Upon receiving this event, the driver stops using the
-session, and shall close it as soon as possible.
+**VIRTIO_MEDIA_EVT_ERROR** 表示会话发生了不可恢复的错误。设备发出该事件后，即认为头部所指的会话已经失效，之后所有引用该会话的命令都返回错误。驱动收到该事件后停止使用该会话，并尽快关闭它。
 
 ```c
 struct virtio_media_event_error {
@@ -610,36 +491,28 @@ struct virtio_media_event_error {
 ```
 
 `errno`
-: error code describing the kind of error that occurred.
+: 描述错误类型的错误码。
 
 (devicenormative:device-types-media-device-device-operation-device-side-error)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Device Operation: Device-side error
+##### 设备要求：设备操作：设备侧错误
 
-After an error is signaled, when the device considers the session as
-non-existing, the device MUST NOT recycle the session ID until the driver has
-explicitly closed it.
+发出错误之后，在设备已认为该会话不存在的这段时间里，设备**不得**回收该会话 ID，除非驱动已显式关闭它。
 
 (drivernormative:device-types-media-device-device-operation-device-side-error)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Device Operation: Device-side error
+##### 驱动要求：设备操作：设备侧错误
 
-Upon receiving an error event for a session, the driver MUST
-explicitly close the session using a *VIRTIO_MEDIA_CMD_CLOSE* command.
+收到某个会话的错误事件后，驱动**必须**用 *VIRTIO_MEDIA_CMD_CLOSE* 命令显式关闭该会话。
 
 (sec:device-types-media-device-device-operation-dequeue-buffer)=
-#### Device Operation: Dequeue buffer
+#### 设备操作：出队缓冲区
 
-**VIRTIO_MEDIA_EVT_DQBUF** signals that a buffer is not being used anymore
-by the device and is returned to the driver.
+**VIRTIO_MEDIA_EVT_DQBUF** 表示某个缓冲区已不再被设备使用，被归还给驱动。
 
-Every time a buffer previously queued (i.e., using the
-*VIDIOC_QBUF* ioctl) is done being processed, the
-device queues a *struct virtio_media_event_dqbuf* event on
-the eventq, signifying that the buffer may be used again by the driver.
-This is like an implicit *VIDIOC_DQBUF* ioctl.
+每当一个先前排队（即通过 *VIDIOC_QBUF* ioctl）的缓冲区处理完毕，设备就在 eventq 上排入一个 *struct virtio_media_event_dqbuf* 事件，表示该缓冲区可以重新交给驱动使用。这相当于隐式执行了一次 *VIDIOC_DQBUF* ioctl。
 
 ```c
 #define VIRTIO_MEDIA_MAX_PLANES 8
@@ -652,33 +525,25 @@ struct virtio_media_event_dqbuf {
 ```
 
 `buffer`
-: *struct v4l2_buffer* describing the buffer that has been dequeued.
+: 描述已出队缓冲区的 *struct v4l2_buffer*。
 
 `planes`
-: array of *struct v4l2_plane* containing the plane information for multi-planar buffers.
+: *struct v4l2_plane* 数组，含多平面缓冲区的平面信息。
 
-Note that in the case of a `SHARED_PAGES` buffer, the *struct v4l2_buffer*
-used as event payload is not followed by the buffer's SG entries: since that memory
-is the same that the driver submitted with the *VIDIOC_QBUF*, it would
-be redundant to have it here.
+注意，对于 `SHARED_PAGES` 缓冲区，用作事件载荷的 *struct v4l2_buffer* 后面不跟该缓冲区的 SG 表项：这块内存本来就是驱动在 *VIDIOC_QBUF* 时提交的，在这里再放一遍是多余的。
 
 (drivernormative:device-types-media-device-device-operation-dequeue-buffer)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Device Operation: Dequeue buffer
+##### 驱动要求：设备操作：出队缓冲区
 
-Pointer values in the *struct v4l2_buffer* and *struct v4l2_plane*
-are meaningless and MUST be ignored by the driver. It is recommended that the
-device sets them to NULL in order to avoid leaking potential device addresses.
+*struct v4l2_buffer* 和 *struct v4l2_plane* 中的指针取值没有意义，驱动**必须**忽略。建议设备把它们置为 NULL，以免泄露设备地址。
 
-#### Device Operation: Emit an event
+#### 设备操作：发出事件
 
-**VIRTIO_MEDIA_EVT_EVENT** Signals that a V4L2 event has been emitted for a session.
+**VIRTIO_MEDIA_EVT_EVENT** 表示某个会话发出了 V4L2 事件。
 
-Every time an event for which the driver has been previously subcribed to
-(i.e., using the *VIDIOC_SUBSCRIBE_EVENT* ioctl) is signaled, the
-device queues a *struct virtio_media_event_event* event on the eventq.
-This is like an implicit *VIDIOC_DQEVENT* ioctl.
+每当驱动先前订阅过的事件（即通过 *VIDIOC_SUBSCRIBE_EVENT* ioctl）发生时，设备就在 eventq 上排入一个 *struct virtio_media_event_event* 事件。这相当于隐式执行了一次 *VIDIOC_DQEVENT* ioctl。
 
 ```c
 struct virtio_media_event_event {
@@ -688,4 +553,4 @@ struct virtio_media_event_event {
 ```
 
 `event`
-: *struct v4l2_event* describing the event that occurred.
+: 描述所发生事件的 *struct v4l2_event*。
