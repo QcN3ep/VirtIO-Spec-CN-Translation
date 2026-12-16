@@ -1,65 +1,51 @@
 (sec:device-types-gpu-device)=
-# GPU Device
+# GPU 设备
 
-virtio-gpu is a virtio based graphics adapter.  It can operate in 2D
-mode and in 3D mode.  3D mode will offload rendering ops to
-the host gpu and therefore requires a gpu with 3D support on the host
-machine.
+virtio-gpu 是一个基于 virtio 的图形适配器，既能工作在 2D 模式，也能工作在 3D 模式。3D 模式会把渲染操作卸载到主机的 GPU 上，因此要求主机具备支持 3D 的 GPU。
 
-In 2D mode the virtio-gpu device provides support for ARGB Hardware
-cursors and multiple scanouts (aka heads).
+在 2D 模式下，virtio-gpu 设备支持 ARGB 硬件光标，也支持多个扫描输出（scanout，也叫显示头 head）。
 
 (sec:device-types-gpu-device-device-id)=
-## Device ID
+## 设备 ID
 
 16
 
 (sec:device-types-gpu-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
-: controlq - queue for sending control commands
+: controlq——用于发送控制命令的队列
 
 1
-: cursorq - queue for sending cursor updates
+: cursorq——用于发送光标更新的队列
 
-Both queues have the same format.  Each request and each response have
-a fixed header, followed by command specific data fields.  The
-separate cursor queue is the "fast track" for cursor commands
-(VIRTIO_GPU_CMD_UPDATE_CURSOR and VIRTIO_GPU_CMD_MOVE_CURSOR), so they
-go through without being delayed by time-consuming commands in the
-control queue.
+两个队列的格式相同。每个请求和响应都带一个固定头部，后面跟与命令相关的数据字段。光标命令（VIRTIO_GPU_CMD_UPDATE_CURSOR 和 VIRTIO_GPU_CMD_MOVE_CURSOR）单独走 cursorq，相当于一条“快车道”，不会被 controlq 中耗时的命令拖住。
 
 (sec:device-types-gpu-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_GPU_F_VIRGL (0)
-: virgl 3D mode is supported.
+: 支持 virgl 3D 模式。
 
 VIRTIO_GPU_F_EDID (1)
-: EDID is supported.
+: 支持 EDID。
 
 VIRTIO_GPU_F_RESOURCE_UUID (2)
-: assigning resources UUIDs for export
-    to other virtio devices is supported.
+: 支持为资源分配 UUID，以便导出给其他 virtio 设备。
 
 VIRTIO_GPU_F_RESOURCE_BLOB (3)
-: creating and using size-based blob
-    resources is supported.
+: 支持创建和使用基于大小的 blob 资源。
 
 VIRTIO_GPU_F_CONTEXT_INIT (4)
-: multiple context types and
-    synchronization timelines supported.  Requires VIRTIO_GPU_F_VIRGL.
+: 支持多种上下文类型和同步时间线。依赖 VIRTIO_GPU_F_VIRGL。
 
 VIRTIO_GPU_F_BLOB_ALIGNMENT (5)
-: configuration field
-    `blob_alignment` is valid. Requires VIRTIO_GPU_F_RESOURCE_BLOB.
+: 配置字段 `blob_alignment` 有效。依赖 VIRTIO_GPU_F_RESOURCE_BLOB。
 
 (sec:device-types-gpu-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-GPU device configuration uses the following layout structure and
-definitions:
+GPU 设备的配置使用下面的布局结构和定义：
 
 ```c
 #define VIRTIO_GPU_EVENT_DISPLAY (1 << 0)
@@ -73,56 +59,40 @@ struct virtio_gpu_config {
 };
 ```
 
-### Device configuration fields
+### 设备配置字段
 
 `events_read`
-: signals pending events to the driver.  The
-    driver MUST NOT write to this field.
+: 向驱动通告待处理的事件。驱动**不得**写该字段。
 
 `events_clear`
-: clears pending events in the device.
-    Writing a '1' into a bit will clear the corresponding bit in
-    `events_read`, mimicking write-to-clear behavior.
+: 清除设备中待处理的事件。往某一位写 '1'，就会清掉 `events_read`
+    中对应的位，行为与“写 1 清除”一致。
 
 `num_scanouts`
-: specifies the maximum number of scanouts
-    supported by the device.  Minimum value is 1, maximum value is 16.
+: 设备支持的最大扫描输出数量。最小值为 1，最大值为 16。
 
 `num_capsets`
-: specifies the maximum number of capability
-    sets supported by the device.  The minimum value is zero.
+: 设备支持的能力集（capability set）数量上限。最小值为零。
 
 `blob_alignment`
-: specifies the minimal alignment, in bytes,
-    required by the device for resource blobs.  The value is a power of
-    two.  Minimum value is 1, maximum value is 4294967296.
+: 设备对资源 blob 要求的最小对齐（字节），取值为 2 的幂。
+    最小值为 1，最大值为 4294967296。
 
-### Events
+### 事件
 
 VIRTIO_GPU_EVENT_DISPLAY
-: Display configuration has changed.
-    The driver SHOULD use the VIRTIO_GPU_CMD_GET_DISPLAY_INFO command to
-    fetch the information from the device.  In case EDID support is
-    negotiated (VIRTIO_GPU_F_EDID feature flag) the device SHOULD also
-    fetch the updated EDID blobs using the VIRTIO_GPU_CMD_GET_EDID
-    command.
+: 显示配置发生了变化。驱动**应当**用 VIRTIO_GPU_CMD_GET_DISPLAY_INFO
+    命令从设备取回信息。如果协商了 EDID 支持（VIRTIO_GPU_F_EDID 特性位），
+    设备还**应当**用 VIRTIO_GPU_CMD_GET_EDID 命令取回更新后的 EDID blob。
 
 (devicenormative:device-types-gpu-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Device Initialization
+## 设备要求：设备初始化
 
-The driver SHOULD query the display information from the device using
-the VIRTIO_GPU_CMD_GET_DISPLAY_INFO command and use that information
-for the initial scanout setup.  In case EDID support is negotiated
-(VIRTIO_GPU_F_EDID feature flag) the device SHOULD also fetch the EDID
-information using the VIRTIO_GPU_CMD_GET_EDID command.  If no
-information is available or all displays are disabled the driver MAY
-choose to use a fallback, such as 1024x768 at display 0.
+驱动**应当**用 VIRTIO_GPU_CMD_GET_DISPLAY_INFO 命令查询设备的显示信息，并据此完成初始的扫描输出设置。如果协商了 EDID 支持（VIRTIO_GPU_F_EDID 特性位），设备还**应当**用 VIRTIO_GPU_CMD_GET_EDID 命令取回 EDID 信息。若取不到信息，或者所有显示都被禁用，驱动**可以**采用一个兜底配置，例如在 0 号显示上使用 1024x768。
 
-The driver SHOULD query all shared memory regions supported by the device.
-If the device supports shared memory, the `shmid` of a region MUST
-(see {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>`) be one of the following:
+驱动**应当**查询设备支持的所有共享内存区域。若设备支持共享内存，各区域的 `shmid`（见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>`）**必须**是下列之一：
 
 ```c
 enum virtio_gpu_shm_id {
@@ -131,100 +101,67 @@ enum virtio_gpu_shm_id {
 };
 ```
 
-The shared memory region with VIRTIO_GPU_SHM_ID_HOST_VISIBLE is referred as
-the "host visible memory region".  The device MUST support the
-VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB and VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB
-if the host visible memory region is available.
+带 VIRTIO_GPU_SHM_ID_HOST_VISIBLE 的共享内存区域称为“主机可见内存区域”。如果主机可见内存区域可用，设备**必须**支持 VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB 和 VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB。
 
 (sec:device-types-gpu-device-device-operation)=
-## Device Operation
+## 设备操作
 
-The virtio-gpu is based around the concept of resources private to the
-host.  The guest must DMA transfer into these resources, unless shared memory
-regions are supported. This is a design requirement in order to interface with
-future 3D rendering. In the unaccelerated 2D mode there is no support for DMA
-transfers from resources, just to them.
+virtio-gpu 围绕“资源”这一概念构建，资源为宿主所私有。除非支持共享内存区域，否则客户机必须通过 DMA 把数据传到资源里。这是为了与将来的 3D 渲染对接而做的设计要求。在未加速的 2D 模式下，不支持从资源向外做 DMA 传输，只支持往资源里传。
 
-Resources are initially simple 2D resources, consisting of a width,
-height and format along with an identifier. The guest must then attach
-backing store to the resources in order for DMA transfers to
-work. This is like a GART in a real GPU.
+资源初始是简单的 2D 资源，由宽、高、格式和一个标识符组成。客户机随后要为资源挂上后备存储，DMA 传输才能工作。这类似于真实 GPU 中的 GART。
 
-### Device Operation: Create a framebuffer and configure scanout
+### 设备操作：创建帧缓冲并配置扫描输出
 
-- Create a host resource using VIRTIO_GPU_CMD_RESOURCE_CREATE_2D.
+- 用 VIRTIO_GPU_CMD_RESOURCE_CREATE_2D 创建一个主机资源。
 
-- Allocate a framebuffer from guest ram, and attach it as backing
-    storage to the resource just created, using
-    VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING.  Scatter lists are
-    supported, so the framebuffer doesn't need to be contiguous in guest
-    physical memory.
+- 从客户机 RAM 中分配一块帧缓冲，用
+    VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING 把它作为后备存储挂到刚
+    创建的资源上。这里支持分散列表，因此帧缓冲在客户机物理内存中
+    不必连续。
 
-- Use VIRTIO_GPU_CMD_SET_SCANOUT to link the framebuffer to
-    a display scanout.
+- 用 VIRTIO_GPU_CMD_SET_SCANOUT 把帧缓冲关联到某个显示的扫描输出。
 
-### Device Operation: Update a framebuffer and scanout
+### 设备操作：更新帧缓冲并扫描输出
 
-- Render to your framebuffer memory.
+- 在帧缓冲内存中完成渲染。
 
-- Use VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D to update the host resource
-    from guest memory.
+- 用 VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D 从客户机内存更新主机资源。
 
-- Use VIRTIO_GPU_CMD_RESOURCE_FLUSH to flush the updated resource
-    to the display.
+- 用 VIRTIO_GPU_CMD_RESOURCE_FLUSH 把更新后的资源刷到显示上。
 
-### Device Operation: Using pageflip
+### 设备操作：使用页面翻转
 
-It is possible to create multiple framebuffers, flip between them
-using VIRTIO_GPU_CMD_SET_SCANOUT and VIRTIO_GPU_CMD_RESOURCE_FLUSH,
-and update the invisible framebuffer using
-VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D.
+可以创建多个帧缓冲，用 VIRTIO_GPU_CMD_SET_SCANOUT 和 VIRTIO_GPU_CMD_RESOURCE_FLUSH 在它们之间翻转，同时用 VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D 更新那块当前不可见的帧缓冲。
 
-### Device Operation: Multihead setup
+### 设备操作：多头配置
 
-In case two or more displays are present there are different ways to
-configure things:
+有两个或更多显示时，配置方式可以不同：
 
-- Create a single framebuffer, link it to all displays
-    (mirroring).
+- 只创建一个帧缓冲，关联到所有显示（镜像）。
 
-- Create an framebuffer for each display.
+- 为每个显示各创建一个帧缓冲。
 
-- Create one big framebuffer, configure scanouts to display a
-    different rectangle of that framebuffer each.
+- 创建一个大的帧缓冲，配置各扫描输出分别显示它的不同矩形区域。
 
 (devicenormative:device-types-gpu-device-device-operation-device-operation-command-lifecycle-and-fencing)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation: Command lifecycle and fencing
+### 设备要求：设备操作：命令生命周期与栅栏
 
-The device MAY process controlq commands asynchronously and return them
-to the driver before the processing is complete.  If the driver needs
-to know when the processing is finished it can set the
-VIRTIO_GPU_FLAG_FENCE flag in the request.  The device MUST finish the
-processing before returning the command then.
+设备**可以**异步处理 controlq 上的命令，在处理完成之前就把命令还给驱动。如果驱动需要知道处理何时结束，可以在请求中置起 VIRTIO_GPU_FLAG_FENCE 标志。这时设备**必须**在处理完成后才归还该命令。
 
-Note: current qemu implementation does asyncrounous processing only in
-3d mode, when offloading the processing to the host gpu.
+注意：目前的 qemu 实现只在 3D 模式下（把处理卸载到主机 GPU 时）才做异步处理。
 
-### Device Operation: Configure mouse cursor
+### 设备操作：配置鼠标光标
 
-The mouse cursor image is a normal resource, except that it must be
-64x64 in size.  The driver MUST create and populate the resource
-(using the usual VIRTIO_GPU_CMD_RESOURCE_CREATE_2D,
-VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING and
-VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D controlq commands) and make sure they
-are completed (using VIRTIO_GPU_FLAG_FENCE).
+鼠标光标图像就是普通资源，只是大小必须是 64x64。驱动**必须**创建并填充该资源（使用常用的 VIRTIO_GPU_CMD_RESOURCE_CREATE_2D、VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING 和 VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D 这些 controlq 命令），并确保它们已经完成（使用 VIRTIO_GPU_FLAG_FENCE）。
 
-Then VIRTIO_GPU_CMD_UPDATE_CURSOR can be sent to the cursorq to set
-the pointer shape and position.  To move the pointer without updating
-the shape use VIRTIO_GPU_CMD_MOVE_CURSOR instead.
+之后就可以向 cursorq 发送 VIRTIO_GPU_CMD_UPDATE_CURSOR，设置指针的形状和位置。若只想移动指针而不改形状，改用 VIRTIO_GPU_CMD_MOVE_CURSOR。
 
 (sec:device-types-gpu-device-device-operation-device-operation-request-header)=
-### Device Operation: Request header
+### 设备操作：请求头
 
-All requests and responses on the virtqueues have a fixed header
-using the following layout structure and definitions:
+virtqueue 上的所有请求和响应都有一个固定头部，使用下面的布局结构和定义：
 
 ```c
 enum virtio_gpu_ctrl_type {
@@ -292,64 +229,55 @@ struct virtio_gpu_ctrl_hdr {
 };
 ```
 
-The fixed header `struct virtio_gpu_ctrl_hdr` in each
-request includes the following fields:
+每个请求中的固定头部 `struct virtio_gpu_ctrl_hdr` 包含以下字段：
 
 `type`
-: specifies the type of the driver request
-    (VIRTIO_GPU_CMD_*) or device response (VIRTIO_GPU_RESP_*).
+: 指明驱动请求的类型（VIRTIO_GPU_CMD_*）或设备响应的类型
+    （VIRTIO_GPU_RESP_*）。
 
 `flags`
-: request / response flags.
+: 请求/响应的标志位。
 
 `fence_id`
-: If the driver sets the VIRTIO_GPU_FLAG_FENCE
-    bit in the request `flags` field the device MUST:
+: 若驱动在请求的 `flags` 字段中置起 VIRTIO_GPU_FLAG_FENCE 位，
+    设备**必须**：
 
-  - set VIRTIO_GPU_FLAG_FENCE bit in the response,
+  - 在响应中置起 VIRTIO_GPU_FLAG_FENCE 位，
 
-  - copy the content of the `fence_id` field from the
-        request to the response, and
+  - 把请求中 `fence_id` 字段的内容复制到响应中，并且
 
-  - send the response only after command processing is complete.
+  - 等命令处理完成后再发送响应。
 
 `ctx_id`
-: Rendering context (used in 3D mode only).
+: 渲染上下文（仅 3D 模式下使用）。
 
 `ring_idx`
-: If VIRTIO_GPU_F_CONTEXT_INIT is supported, then
-    the driver MAY set VIRTIO_GPU_FLAG_INFO_RING_IDX bit in the request
-    `flags`.  In that case:
+: 若支持 VIRTIO_GPU_F_CONTEXT_INIT，驱动**可以**在请求的 `flags` 中
+    置起 VIRTIO_GPU_FLAG_INFO_RING_IDX 位。这时：
 
-  - `ring_idx` indicates the value of a context-specific ring
-       index.  The minimum value is 0 and maximum value is 63 (inclusive).
+  - `ring_idx` 给出与上下文相关的环索引，最小值为 0，最大值为 63
+       （含两端）。
 
-  - If VIRTIO_GPU_FLAG_FENCE is set, `fence_id` acts as a
-       sequence number on the synchronization timeline defined by
-       `ctx_idx` and the ring index.
+  - 若置起了 VIRTIO_GPU_FLAG_FENCE，`fence_id` 就充当该同步时间线
+       （由 `ctx_idx` 和环索引确定）上的序号。
 
-  - If VIRTIO_GPU_FLAG_FENCE is set and when the command associated
-       with `fence_id` is complete, the device MUST send a response for
-       all outstanding commands with a sequence number less than or equal to
-       `fence_id` on the same synchronization timeline.
+  - 若置起了 VIRTIO_GPU_FLAG_FENCE，当与 `fence_id` 关联的命令完成时，
+       设备**必须**在同一条同步时间线上，为所有序号小于或等于
+       `fence_id` 的未完成命令发送响应。
 
-On success the device will return VIRTIO_GPU_RESP_OK_NODATA in
-case there is no payload.  Otherwise the `type` field will
-indicate the kind of payload.
+成功时，如果没有载荷，设备返回 VIRTIO_GPU_RESP_OK_NODATA；否则由 `type` 字段指明载荷类型。
 
-On error the device will return one of the
-VIRTIO_GPU_RESP_ERR_* error codes.
+失败时，设备返回某个 VIRTIO_GPU_RESP_ERR_* 错误码。
 
 (sec:device-types-gpu-device-device-operation-device-operation-controlq)=
-### Device Operation: controlq
+### 设备操作：controlq
 
-For any coordinates given 0,0 is top left, larger x moves right,
-larger y moves down.
+坐标一律以左上角为 0,0：x 增大向右，y 增大向下。
 
 VIRTIO_GPU_CMD_GET_DISPLAY_INFO
-: Retrieve the current output
-    configuration.  No request data (just bare `struct virtio_gpu_ctrl_hdr`).  Response type is
-    VIRTIO_GPU_RESP_OK_DISPLAY_INFO, response data is `struct virtio_gpu_resp_display_info`.
+: 取回当前的输出配置。没有请求数据（只有一个裸的 `struct virtio_gpu_ctrl_hdr`）。
+    响应类型为 VIRTIO_GPU_RESP_OK_DISPLAY_INFO，响应数据为
+    `struct virtio_gpu_resp_display_info`。
 
   ```c
   #define VIRTIO_GPU_MAX_SCANOUTS 16
@@ -371,29 +299,22 @@ VIRTIO_GPU_CMD_GET_DISPLAY_INFO
   };
   ```
 
-  The response contains a list of per-scanout information.  The info
-  contains whether the scanout is enabled and what its preferred
-  position and size is.
+  响应中给出每个扫描输出的信息，包括该扫描输出是否启用，以及建议的
+  位置和大小。
 
-  The size (fields `width` and `height`) is similar to the
-  native panel resolution in EDID display information, except that in
-  the virtual machine case the size can change when the host window
-  representing the guest display is gets resized.
+  大小（`width` 和 `height` 字段）类似 EDID 显示信息中的面板原生分辨率，
+  区别在于虚拟机场景下，表示客户机显示的主机窗口被缩放时，这个大小会变化。
 
-  The position (fields `x` and `y`) describe how the
-  displays are arranged (i.e. which is -- for example -- the left
-  display).
+  位置（`x` 和 `y` 字段）描述各显示如何排列（比如哪一块是左边的显示）。
 
-  The `enabled` field is set when the user enabled the display.
-  It is roughly the same as the connected state of a physical display
-  connector.
+  用户启用显示时，`enabled` 字段被置起。它大致相当于物理显示接口的
+  连接状态。
 
 VIRTIO_GPU_CMD_GET_EDID
-: Retrieve the EDID data for a given
-    scanout.  Request data is `struct virtio_gpu_get_edid`).
-    Response type is VIRTIO_GPU_RESP_OK_EDID, response data is
-    `struct virtio_gpu_resp_edid`.  Support is optional and
-    negotiated using the VIRTIO_GPU_F_EDID feature flag.
+: 取回指定扫描输出的 EDID 数据。请求数据为 `struct virtio_gpu_get_edid`。
+    响应类型为 VIRTIO_GPU_RESP_OK_EDID，响应数据为
+    `struct virtio_gpu_resp_edid`。该支持是可选的，通过
+    VIRTIO_GPU_F_EDID 特性位协商。
 
   ```c
   struct virtio_gpu_get_edid {
@@ -410,13 +331,12 @@ VIRTIO_GPU_CMD_GET_EDID
   };
   ```
 
-  The response contains the EDID display data blob (as specified by
-  VESA) for the scanout.
+  响应中给出该扫描输出的 EDID 显示数据块（由 VESA 规定）。
 
 VIRTIO_GPU_CMD_RESOURCE_CREATE_2D
-: Create a 2D resource on the
-    host.  Request data is `struct virtio_gpu_resource_create_2d`.
-    Response type is VIRTIO_GPU_RESP_OK_NODATA.
+: 在主机上创建 2D 资源。请求数据为
+    `struct virtio_gpu_resource_create_2d`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   enum virtio_gpu_formats {
@@ -441,13 +361,11 @@ VIRTIO_GPU_CMD_RESOURCE_CREATE_2D
   };
   ```
 
-  This creates a 2D resource on the host with the specified width,
-  height and format.  The resource ids are generated by the guest.
+  该命令按指定的宽、高和格式在主机上创建一个 2D 资源。资源 ID 由客户机生成。
 
 VIRTIO_GPU_CMD_RESOURCE_UNREF
-: Destroy a resource.  Request data
-    is `struct virtio_gpu_resource_unref`.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.
+: 销毁资源。请求数据为 `struct virtio_gpu_resource_unref`。
+    响应类型为 VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   struct virtio_gpu_resource_unref {
@@ -457,13 +375,12 @@ VIRTIO_GPU_CMD_RESOURCE_UNREF
   };
   ```
 
-  This informs the host that a resource is no longer required by the
-  guest.
+  该命令告知主机：客户机不再需要这个资源。
 
 VIRTIO_GPU_CMD_SET_SCANOUT
-: Set the scanout parameters for a
-    single output.  Request data is `struct virtio_gpu_set_scanout`.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.
+: 为单个输出设置扫描输出参数。请求数据为
+    `struct virtio_gpu_set_scanout`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   struct virtio_gpu_set_scanout {
@@ -474,19 +391,18 @@ VIRTIO_GPU_CMD_SET_SCANOUT
   };
   ```
 
-  This sets the scanout parameters for a single scanout. The resource_id
-  is the resource to be scanned out from, along with a rectangle.
+  该命令为单个扫描输出设置参数。resource_id 是要从中扫描输出的资源，
+  同时给出一个矩形。
 
-  Scanout rectangles must be completely covered by the underlying
-  resource.  Overlapping (or identical) scanouts are allowed, typical
-  use case is screen mirroring.
+  扫描输出矩形必须完全落在底层资源的范围内。允许扫描输出之间重叠
+  （甚至完全相同），典型场景就是屏幕镜像。
 
-  The driver can use resource_id = 0 to disable a scanout.
+  驱动可以用 resource_id = 0 来禁用某个扫描输出。
 
 VIRTIO_GPU_CMD_RESOURCE_FLUSH
-: Flush a scanout resource Request
-    data is `struct virtio_gpu_resource_flush`.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.
+: 刷新扫描输出资源。请求数据为
+    `struct virtio_gpu_resource_flush`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   struct virtio_gpu_resource_flush {
@@ -497,13 +413,13 @@ VIRTIO_GPU_CMD_RESOURCE_FLUSH
   };
   ```
 
-  This flushes a resource to screen.  It takes a rectangle and a
-  resource id, and flushes any scanouts the resource is being used on.
+  该命令把资源刷到屏幕上。它接受一个矩形和一个资源 ID，并刷新所有正在
+  使用该资源的扫描输出。
 
 VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D
-: Transfer from guest memory
-    to host resource.  Request data is `struct virtio_gpu_transfer_to_host_2d`.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.
+: 从客户机内存传输到主机资源。请求数据为
+    `struct virtio_gpu_transfer_to_host_2d`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   struct virtio_gpu_transfer_to_host_2d {
@@ -515,13 +431,14 @@ VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D
   };
   ```
 
-  This takes a resource id along with an destination offset into the
-  resource, and a box to transfer to the host backing for the resource.
+  该命令接受一个资源 ID、资源内部的目标偏移，以及要传到该资源主机侧
+  后备存储的一个框。
 
 VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING
-: Assign backing pages to
-    a resource.  Request data is `struct virtio_gpu_resource_attach_backing`, followed by `struct virtio_gpu_mem_entry` entries.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.
+: 为资源指定后备页。请求数据为
+    `struct virtio_gpu_resource_attach_backing`，后面跟着若干
+    `struct virtio_gpu_mem_entry` 表项。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   struct virtio_gpu_resource_attach_backing {
@@ -537,14 +454,13 @@ VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING
   };
   ```
 
-  This assign an array of guest pages as the backing store for a
-  resource. These pages are then used for the transfer operations for
-  that resource from that point on.
+  该命令把一组客户机页指定为该资源的后备存储。此后针对该资源的传输
+  操作都使用这些页。
 
 VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING
-: Detach backing pages
-    from a resource.  Request data is `struct virtio_gpu_resource_detach_backing`.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.
+: 解除资源的后备页。请求数据为
+    `struct virtio_gpu_resource_detach_backing`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   struct virtio_gpu_resource_detach_backing {
@@ -554,35 +470,32 @@ VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING
   };
   ```
 
-  This detaches any backing pages from a resource, to be used in case of
-  guest swapping or object destruction.
+  该命令把资源上的后备页都解除掉，用于客户机换页或对象销毁的情形。
 
 VIRTIO_GPU_CMD_GET_CAPSET_INFO
-: Gets the information associated with
-    a particular `capset_index`, which MUST less than `num_capsets`
-    defined in the device configuration.  Request data is
-    `struct virtio_gpu_get_capset_info`.  Response type is
-    VIRTIO_GPU_RESP_OK_CAPSET_INFO.
+: 取得与某个 `capset_index` 相关的信息，该索引**必须**小于设备配置中
+    定义的 `num_capsets`。请求数据为
+    `struct virtio_gpu_get_capset_info`。响应类型为
+    VIRTIO_GPU_RESP_OK_CAPSET_INFO。
 
-    On success, `struct virtio_gpu_resp_capset_info` contains the
-    `capset_id`, `capset_max_version`, `capset_max_size`
-    associated with capset at the specified capset_idex.  fieldcapset_id MUST
-    be one of the following (see listing for values):
+    成功时，`struct virtio_gpu_resp_capset_info` 中给出指定
+    capset_index 对应能力集的 `capset_id`、`capset_max_version`、
+    `capset_max_size`。其中 capset_id **必须**是下列之一（取值见下面的定义）：
 
-  - [VIRTIO_GPU_CAPSET_VIRGL](https://gitlab.freedesktop.org/virgl/virglrenderer/-/blob/master/src/virgl_hw.h#L526) --
-    	the first edition of Virgl (Gallium OpenGL) protocol.
+  - [VIRTIO_GPU_CAPSET_VIRGL](https://gitlab.freedesktop.org/virgl/virglrenderer/-/blob/master/src/virgl_hw.h#L526) ——
+    	Virgl（Gallium OpenGL）协议的第一版。
 
-  - [VIRTIO_GPU_CAPSET_VIRGL2](https://gitlab.freedesktop.org/virgl/virglrenderer/-/blob/master/src/virgl_hw.h#L550) --
-    	the second edition of Virgl (Gallium OpenGL) protocol after the capset fix.
+  - [VIRTIO_GPU_CAPSET_VIRGL2](https://gitlab.freedesktop.org/virgl/virglrenderer/-/blob/master/src/virgl_hw.h#L550) ——
+    	capset 修复之后的 Virgl（Gallium OpenGL）协议第二版。
 
-  - [VIRTIO_GPU_CAPSET_GFXSTREAM](https://android.googlesource.com/device/generic/vulkan-cereal/+/refs/heads/master/protocols/) --
-    	gfxtream's (mostly) autogenerated GLES and Vulkan streaming protocols.
+  - [VIRTIO_GPU_CAPSET_GFXSTREAM](https://android.googlesource.com/device/generic/vulkan-cereal/+/refs/heads/master/protocols/) ——
+    	gfxstream 的（基本）自动生成的 GLES 和 Vulkan 流式协议。
 
-  - [VIRTIO_GPU_CAPSET_VENUS](https://gitlab.freedesktop.org/olv/venus-protocol) --
-    	Mesa's (mostly) autogenerated Vulkan protocol.
+  - [VIRTIO_GPU_CAPSET_VENUS](https://gitlab.freedesktop.org/olv/venus-protocol) ——
+    	Mesa 的（基本）自动生成的 Vulkan 协议。
 
-  - [VIRTIO_GPU_CAPSET_CROSS_DOMAIN](https://chromium.googlesource.com/chromiumos/platform/crosvm/+/refs/heads/main/rutabaga_gfx/src/cross_domain/cross_domain_protocol.rs) --
-    	protocol for display virtualization via Wayland proxying.
+  - [VIRTIO_GPU_CAPSET_CROSS_DOMAIN](https://chromium.googlesource.com/chromiumos/platform/crosvm/+/refs/heads/main/rutabaga_gfx/src/cross_domain/cross_domain_protocol.rs) ——
+    	通过 Wayland 代理实现显示虚拟化的协议。
 
   ```c
   struct virtio_gpu_get_capset_info {
@@ -606,10 +519,9 @@ VIRTIO_GPU_CMD_GET_CAPSET_INFO
   ```
 
 VIRTIO_GPU_CMD_GET_CAPSET
-: Gets the capset associated with a
-    particular `capset_id` and `capset_version`.  Request data is
-    `struct virtio_gpu_get_capset`.  Response type is
-    VIRTIO_GPU_RESP_OK_CAPSET.
+: 取得与某个 `capset_id` 和 `capset_version` 对应的能力集。
+    请求数据为 `struct virtio_gpu_get_capset`。响应类型为
+    VIRTIO_GPU_RESP_OK_CAPSET。
 
   ```c
   struct virtio_gpu_get_capset {
@@ -625,10 +537,11 @@ VIRTIO_GPU_CMD_GET_CAPSET
   ```
 
 VIRTIO_GPU_CMD_RESOURCE_ASSIGN_UUID
-: Creates an exported object from
-    a resource. Request data is `struct virtio_gpu_resource_assign_uuid`.  Response type is
-    VIRTIO_GPU_RESP_OK_RESOURCE_UUID, response data is `struct virtio_gpu_resp_resource_uuid`. Support is optional and negotiated
-      using the VIRTIO_GPU_F_RESOURCE_UUID feature flag.
+: 从资源创建一个可导出对象。请求数据为
+    `struct virtio_gpu_resource_assign_uuid`。响应类型为
+    VIRTIO_GPU_RESP_OK_RESOURCE_UUID，响应数据为
+    `struct virtio_gpu_resp_resource_uuid`。该支持是可选的，通过
+    VIRTIO_GPU_F_RESOURCE_UUID 特性位协商。
 
   ```c
   struct virtio_gpu_resource_assign_uuid {
@@ -643,17 +556,16 @@ VIRTIO_GPU_CMD_RESOURCE_ASSIGN_UUID
   };
   ```
 
-  The response contains a UUID which identifies the exported object created from
-  the host private resource. Note that if the resource has an attached backing,
-  modifications made to the host private resource through the exported object by
-  other devices are not visible in the attached backing until they are transferred
-  into the backing.
+  响应中给出一个 UUID，用于标识由该宿主私有资源创建出的可导出对象。
+  注意，如果该资源挂有后备存储，其他设备通过该导出对象对宿主私有资源
+  所做的修改，要等这些数据被传回后备存储之后才能在后者中看到。
 
 VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB
-: Creates a virtio-gpu blob
-    resource. Request data is `struct virtio_gpu_resource_create_blob`, followed by `struct virtio_gpu_mem_entry` entries. Response type is
-    VIRTIO_GPU_RESP_OK_NODATA. Support is optional and negotiated
-    using the VIRTIO_GPU_F_RESOURCE_BLOB feature flag.
+: 创建一个 virtio-gpu blob 资源。请求数据为
+    `struct virtio_gpu_resource_create_blob`，后面跟着若干
+    `struct virtio_gpu_mem_entry` 表项。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。该支持是可选的，通过
+    VIRTIO_GPU_F_RESOURCE_BLOB 特性位协商。
 
   ```c
   #define VIRTIO_GPU_BLOB_MEM_GUEST             0x0001
@@ -675,56 +587,46 @@ VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB
   };
   ```
 
-  A blob resource is a container for:
+  blob 资源是以下几类内存的容器：
 
-  - a guest memory allocation (referred to as a
-      "guest-only blob resource").
+  - 一块客户机内存分配（称为“仅客户机 blob 资源”）。
 
-  - a host memory allocation (referred to as a
-      "host-only blob resource").
+  - 一块主机内存分配（称为“仅主机 blob 资源”）。
 
-  - a guest memory and host memory allocation (referred
-      to as a "default blob resource").
+  - 一块客户机内存加一块主机内存分配（称为“默认 blob 资源”）。
 
-  The memory properties of the blob resource MUST be described by
-  `blob_mem`, which MUST be non-zero.
+  blob 资源的内存属性**必须**由 `blob_mem` 描述，且该值**必须**非零。
 
-  For default and guest-only blob resources, `nr_entries` guest
-  memory entries may be assigned to the resource.  For default blob resources
-  (i.e, when `blob_mem` is VIRTIO_GPU_BLOB_MEM_HOST3D_GUEST), these
-  memory entries are used as a shadow buffer for the host memory. To
-  facilitate drivers that support swap-in and swap-out, `nr_entries` may
-  be zero and VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING may be subsequently used.
-  VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING may be used to unassign memory entries.
+  对默认 blob 资源和仅客户机 blob 资源，可以为资源指定 `nr_entries`
+  个客户机内存表项。对默认 blob 资源（即 `blob_mem` 为
+  VIRTIO_GPU_BLOB_MEM_HOST3D_GUEST 时），这些内存表项充当主机内存的
+  影子缓冲区。为便于那些支持换入换出的驱动，`nr_entries` 也可以为零，
+  随后再用 VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING 挂上；
+  VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING 可用来解除这些内存表项。
 
-  `blob_mem` can only be VIRTIO_GPU_BLOB_MEM_HOST3D and
-  VIRTIO_GPU_BLOB_MEM_HOST3D_GUEST if VIRTIO_GPU_F_VIRGL is supported.
-  VIRTIO_GPU_BLOB_MEM_GUEST is valid regardless whether VIRTIO_GPU_F_VIRGL
-  is supported or not.
+  只有在支持 VIRTIO_GPU_F_VIRGL 时，`blob_mem` 才能是
+  VIRTIO_GPU_BLOB_MEM_HOST3D 或 VIRTIO_GPU_BLOB_MEM_HOST3D_GUEST。
+  无论是否支持 VIRTIO_GPU_F_VIRGL，VIRTIO_GPU_BLOB_MEM_GUEST 都有效。
 
-  For VIRTIO_GPU_BLOB_MEM_HOST3D and VIRTIO_GPU_BLOB_MEM_HOST3D_GUEST, the
-  virtio-gpu resource MUST be created from the rendering context local object
-  identified by the `blob_id`. The actual allocation is done via
-  VIRTIO_GPU_CMD_SUBMIT_3D.
+  对 VIRTIO_GPU_BLOB_MEM_HOST3D 和 VIRTIO_GPU_BLOB_MEM_HOST3D_GUEST，
+  virtio-gpu 资源**必须**由 `blob_id` 所指的渲染上下文本地对象创建，
+  实际分配通过 VIRTIO_GPU_CMD_SUBMIT_3D 完成。
 
-  The driver MUST inform the device if the blob resource is used for
-  memory access, sharing between driver instances and/or sharing with
-  other devices. This is done via the `blob_flags` field.
+  如果 blob 资源要用于内存访问、在驱动实例之间共享，或与其他设备共享，
+  驱动**必须**告知设备，具体通过 `blob_flags` 字段。
 
-  If VIRTIO_GPU_F_VIRGL is set, both VIRTIO_GPU_CMD_TRANSFER_TO_HOST_3D
-  and VIRTIO_GPU_CMD_TRANSFER_FROM_HOST_3D may be used to update the
-  resource. There is no restriction on the image/buffer view the driver
-  has on the blob resource.
+  若置起了 VIRTIO_GPU_F_VIRGL，VIRTIO_GPU_CMD_TRANSFER_TO_HOST_3D 和
+  VIRTIO_GPU_CMD_TRANSFER_FROM_HOST_3D 都可以用来更新资源。驱动对
+  blob 资源持有的图像/缓冲区视图不受限制。
 
-  If VIRTIO_GPU_F_BLOB_ALIGNMENT has been negotiated, `size` is aligned
-  to `blob_alignment` as defined in the device configuration.
+  若协商了 VIRTIO_GPU_F_BLOB_ALIGNMENT，`size` 要按设备配置中定义的
+  `blob_alignment` 对齐。
 
 VIRTIO_GPU_CMD_SET_SCANOUT_BLOB
-: sets scanout parameters for a
-     blob resource. Request data is
-    `struct virtio_gpu_set_scanout_blob`. Response type is
-    VIRTIO_GPU_RESP_OK_NODATA. Support is optional and negotiated
-    using the VIRTIO_GPU_F_RESOURCE_BLOB feature flag.
+: 为 blob 资源设置扫描输出参数。请求数据为
+    `struct virtio_gpu_set_scanout_blob`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。该支持是可选的，通过
+    VIRTIO_GPU_F_RESOURCE_BLOB 特性位协商。
 
   ```c
   struct virtio_gpu_set_scanout_blob {
@@ -741,30 +643,28 @@ VIRTIO_GPU_CMD_SET_SCANOUT_BLOB
   };
   ```
 
-  The rectangle `r` represents the portion of the blob resource being
-  displayed. The rest is the metadata associated with the blob resource. The
-  format MUST be one of `enum virtio_gpu_formats`.  The format MAY be
-  compressed with header and data planes.
+  矩形 `r` 表示 blob 资源中被显示的那一部分，其余字段是与该 blob 资源
+  相关的元数据。format **必须**取 `enum virtio_gpu_formats` 中的某个值。
+  格式**可以**是带头部平面和数据平面的压缩格式。
 
 (drivernormative:device-types-gpu-device-device-operation-device-operation-controlq)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: controlq
+#### 驱动要求：设备操作：controlq
 
-- If VIRTIO_GPU_F_BLOB_ALIGNMENT has been negotiated, in
-  VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB requests `size` MUST be aligned
-  to `blob_alignment` as defined in the device configuration.
+- 若协商了 VIRTIO_GPU_F_BLOB_ALIGNMENT，在
+  VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB 请求中，`size` **必须**按设备
+  配置中定义的 `blob_alignment` 对齐。
 
 (sec:device-types-gpu-device-device-operation-device-operation-controlq-3d)=
-### Device Operation: controlq (3d)
+### 设备操作：controlq（3D）
 
-These commands are supported by the device if the VIRTIO_GPU_F_VIRGL
-feature flag is set.
+若设置了 VIRTIO_GPU_F_VIRGL 特性位，设备就支持这些命令。
 
 VIRTIO_GPU_CMD_CTX_CREATE
-: creates a context for submitting an opaque
-    command stream.  Request data is `struct virtio_gpu_ctx_create`.
-    Response type is VIRTIO_GPU_RESP_OK_NODATA.
+: 创建一个上下文，用于提交不透明的命令流。请求数据为
+    `struct virtio_gpu_ctx_create`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。
 
   ```c
   #define VIRTIO_GPU_CONTEXT_INIT_CAPSET_ID_MASK 0x000000ff;
@@ -776,16 +676,13 @@ VIRTIO_GPU_CMD_CTX_CREATE
   };
   ```
 
-  The implementation MUST create a context for the given `ctx_id` in
-  the `hdr`.  For debugging purposes, a `debug_name` and it's
-  length `nlen` is provided by the driver.  If
-  VIRTIO_GPU_F_CONTEXT_INIT is supported, then lower 8 bits of
-  `context_init` MAY contain the `capset_id` associated with
-  context.  In that case, then the device MUST create a context that can
-  handle the specified command stream.
+  实现**必须**为 `hdr` 中给出的 `ctx_id` 创建一个上下文。为便于调试，
+  驱动还会提供 `debug_name` 及其长度 `nlen`。若支持
+  VIRTIO_GPU_F_CONTEXT_INIT，`context_init` 的低 8 位**可以**存放与该
+  上下文关联的 `capset_id`；这种情况下，设备**必须**创建能够处理指定
+  命令流的上下文。
 
-  If the lower 8-bits of the `context_init` are zero, then the type of
-  the context is determined by the device.
+  若 `context_init` 的低 8 位为零，上下文类型由设备决定。
 
 VIRTIO_GPU_CMD_CTX_DESTROY
 : —
@@ -794,29 +691,26 @@ VIRTIO_GPU_CMD_CTX_ATTACH_RESOURCE
 : —
 
 VIRTIO_GPU_CMD_CTX_DETACH_RESOURCE
-: Manage virtio-gpu 3d contexts.
+: 管理 virtio-gpu 3D 上下文。
 
 VIRTIO_GPU_CMD_RESOURCE_CREATE_3D
-: Create virtio-gpu 3d resources.
+: 创建 virtio-gpu 3D 资源。
 
 VIRTIO_GPU_CMD_TRANSFER_TO_HOST_3D
 : —
 
 VIRTIO_GPU_CMD_TRANSFER_FROM_HOST_3D
-: Transfer data from and to virtio-gpu 3d resources.
+: 在 virtio-gpu 3D 资源与主机之间传输数据。
 
 VIRTIO_GPU_CMD_SUBMIT_3D
-: Submit an opaque command stream.  The type of the command stream is
-    determined when creating a context.
+: 提交一段不透明的命令流。命令流的类型在创建上下文时确定。
 
 VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB
-: maps a host-only
-    blob resource into an offset in the host visible memory region. Request
-    data is `struct virtio_gpu_resource_map_blob`.  The driver MUST
-    not map a blob resource that is already mapped.  Response type is
-    VIRTIO_GPU_RESP_OK_MAP_INFO. Support is optional and negotiated
-    using the VIRTIO_GPU_F_RESOURCE_BLOB feature flag and checking for
-    the presence of the host visible memory region.
+: 把仅主机 blob 资源映射到主机可见内存区域中的某个偏移。请求数据为
+    `struct virtio_gpu_resource_map_blob`。驱动**不得**映射已经映射过的
+    blob 资源。响应类型为 VIRTIO_GPU_RESP_OK_MAP_INFO。该支持是可选的，
+    通过 VIRTIO_GPU_F_RESOURCE_BLOB 特性位协商，并需确认主机可见内存
+    区域存在。
 
   ```c
   struct virtio_gpu_resource_map_blob {
@@ -838,16 +732,15 @@ VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB
   };
   ```
 
-  If VIRTIO_GPU_F_BLOB_ALIGNMENT has been negotiated, `offset` is
-  aligned to `blob_alignment` as defined in the device configuration.
+  若协商了 VIRTIO_GPU_F_BLOB_ALIGNMENT，`offset` 要按设备配置中定义的
+  `blob_alignment` 对齐。
 
 VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB
-: unmaps a
-    host-only blob resource from the host visible memory region. Request data
-    is `struct virtio_gpu_resource_unmap_blob`.  Response type is
-    VIRTIO_GPU_RESP_OK_NODATA.  Support is optional and negotiated
-    using the VIRTIO_GPU_F_RESOURCE_BLOB feature flag and checking for
-    the presence of the host visible memory region.
+: 把仅主机 blob 资源从主机可见内存区域中解除映射。请求数据为
+    `struct virtio_gpu_resource_unmap_blob`。响应类型为
+    VIRTIO_GPU_RESP_OK_NODATA。该支持是可选的，通过
+    VIRTIO_GPU_F_RESOURCE_BLOB 特性位协商，并需确认主机可见内存
+    区域存在。
 
   ```c
   struct virtio_gpu_resource_unmap_blob {
@@ -860,16 +753,16 @@ VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB
 (drivernormative:device-types-gpu-device-device-operation-device-operation-controlq-3d)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Device Operation: controlq (3d)
+#### 驱动要求：设备操作：controlq（3D）
 
-- If VIRTIO_GPU_F_BLOB_ALIGNMENT has been negotiated, in
-  VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB requests `offset` MUST be aligned to
-  `blob_alignment` as defined in the device configuration.
+- 若协商了 VIRTIO_GPU_F_BLOB_ALIGNMENT，在
+  VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB 请求中，`offset` **必须**按设备配置
+  中定义的 `blob_alignment` 对齐。
 
 (sec:device-types-gpu-device-device-operation-device-operation-cursorq)=
-### Device Operation: cursorq
+### 设备操作：cursorq
 
-Both cursorq commands use the same command struct.
+两个光标命令使用同一个命令结构。
 
 ```c
 struct virtio_gpu_cursor_pos {
@@ -890,37 +783,24 @@ struct virtio_gpu_update_cursor {
 ```
 
 VIRTIO_GPU_CMD_UPDATE_CURSOR
-: Update cursor.
-  Request data is `struct virtio_gpu_update_cursor`.
-  Response type is VIRTIO_GPU_RESP_OK_NODATA.
+: 更新光标。请求数据为 `struct virtio_gpu_update_cursor`。
+  响应类型为 VIRTIO_GPU_RESP_OK_NODATA。
 
-  Full cursor update.  Cursor will be loaded from the specified
-  `resource_id` and will be moved to `pos`.  The driver must
-  transfer the cursor into the resource beforehand (using control queue
-  commands) and make sure the commands to fill the resource are actually
-  processed (using fencing).
+  这是完整的光标更新：光标从指定的 `resource_id` 加载，并移动到 `pos`。
+  驱动必须事先把光标传到该资源里（通过控制队列命令），并确保填充该资源
+  的命令确实已处理完（借助栅栏）。
 
 VIRTIO_GPU_CMD_MOVE_CURSOR
-: Move cursor.
-  Request data is `struct virtio_gpu_update_cursor`.
-  Response type is VIRTIO_GPU_RESP_OK_NODATA.
+: 移动光标。请求数据为 `struct virtio_gpu_update_cursor`。
+  响应类型为 VIRTIO_GPU_RESP_OK_NODATA。
 
-  Move cursor to the place specified in `pos`.  The other fields
-  are not used and will be ignored by the device.
+  把光标移到 `pos` 给出的位置。其余字段不使用，设备会忽略。
 
 (sec:device-types-gpu-device-vga-compatibility)=
-## VGA Compatibility
+## VGA 兼容性
 
-Applies to Virtio Over PCI only.  The GPU device can come with and
-without VGA compatibility.  The PCI class should be DISPLAY_VGA if VGA
-compatibility is present and DISPLAY_OTHER otherwise.
+仅适用于 PCI 总线上的 Virtio。GPU 设备可以带 VGA 兼容性，也可以不带。带 VGA 兼容性时，PCI 类应为 DISPLAY_VGA；否则为 DISPLAY_OTHER。
 
-VGA compatibility: PCI region 0 has the linear framebuffer, standard
-vga registers are present.  Configuring a scanout
-(VIRTIO_GPU_CMD_SET_SCANOUT) switches the device from vga
-compatibility mode into native virtio mode.  A reset switches it back
-into vga compatibility mode.
+VGA 兼容性：PCI 区域 0 是线性帧缓冲，并提供标准的 VGA 寄存器。配置扫描输出（VIRTIO_GPU_CMD_SET_SCANOUT）会让设备从 VGA 兼容模式切换到原生 virtio 模式；执行复位则会切回 VGA 兼容模式。
 
-Note: qemu implementation also provides bochs dispi interface io ports
-and mmio bar at pci region 1 and is therefore fully compatible with
-the qemu stdvga (see [docs/specs/standard-vga.txt](https://git.qemu-project.org/?p=qemu.git;a=blob;f=docs/specs/standard-vga.txt;hb=HEAD) in the qemu source tree).
+注意：qemu 的实现还在 PCI 区域 1 提供了 bochs dispi 接口的 I/O 端口和 MMIO BAR，因此与 qemu 的 stdvga 完全兼容（见 qemu 源码树中的 [docs/specs/standard-vga.txt](https://git.qemu-project.org/?p=qemu.git;a=blob;f=docs/specs/standard-vga.txt;hb=HEAD)）。

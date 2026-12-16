@@ -1,27 +1,17 @@
 (sec:device-types-input-device)=
-# Input Device
+# 输入设备
 
-The virtio input device can be used to create virtual human interface
-devices such as keyboards, mice and tablets. An instance of the virtio
-device represents one such input device. Device behavior mirrors that
-of the evdev layer in Linux, making pass-through implementations on top
-of evdev easy.
+virtio 输入设备可以用来创建虚拟的人机接口设备，比如键盘、鼠标和数位板。每个 virtio 输入设备实例代表一个这样的输入设备。设备行为与 Linux 的 evdev 层一致，因此基于 evdev 做透传实现很容易。
 
-This specification defines how evdev events are transported
-over virtio and how the set of supported events is discovered by a driver.
-It does not, however, define the semantics of input events as this is
-dependent on the particular evdev implementation. For the list of events
-used by Linux input devices, see
-[include/uapi/linux/input-event-codes.h](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/tree/include/uapi/linux/input-event-codes.h)
-in the Linux source tree.
+本规范规定 evdev 事件如何通过 virtio 传输，以及驱动如何发现设备支持哪些事件。至于输入事件本身的语义，本规范不作规定，因为这取决于具体的 evdev 实现。Linux 输入设备所用的事件列表，见 Linux 源码树中的 [include/uapi/linux/input-event-codes.h](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/tree/include/uapi/linux/input-event-codes.h)。
 
 (sec:device-types-input-device-device-id)=
-## Device ID
+## 设备 ID
 
 18
 
 (sec:device-types-input-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : eventq
@@ -30,15 +20,14 @@ in the Linux source tree.
 : statusq
 
 (sec:device-types-input-device-feature-bits)=
-## Feature bits
+## 特性位
 
-None.
+无。
 
 (sec:device-types-input-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-Device configuration holds all information the guest needs to handle
-the device, most importantly the events which are supported.
+设备配置存放客户机处理该设备所需的全部信息，其中最重要的是支持哪些事件。
 
 ```c
 enum virtio_input_config_select {
@@ -80,98 +69,81 @@ struct virtio_input_config {
 };
 ```
 
-To query a specific piece of information the driver sets
-`select` and `subsel` accordingly, then checks `size`
-to see how much information is available.  `size` can be
-zero if no information is available.  Strings do not include a
-NUL terminator. Related evdev ioctl names are provided for reference.
+驱动要查询某一项信息时，先相应地设置 `select` 和 `subsel`，再检查 `size`，看有多少信息可取。没有信息可取时 `size` 为零。字符串末尾不带 NUL 终止符。为便于对照，下面同时给出相关的 evdev ioctl 名称。
 
 VIRTIO_INPUT_CFG_ID_NAME
-: `subsel` is zero.
-  Returns the name of the device, in `u.string`.
+: `subsel` 为零。
+  返回设备名称，放在 `u.string` 中。
 
-  Similar to EVIOCGNAME ioctl for Linux evdev devices.
+  与 Linux evdev 设备的 EVIOCGNAME ioctl 类似。
 
 VIRTIO_INPUT_CFG_ID_SERIAL
-: `subsel` is zero.
-  Returns the serial number of the device, in `u.string`.
+: `subsel` 为零。
+  返回设备序列号，放在 `u.string` 中。
 
 VIRTIO_INPUT_CFG_ID_DEVIDS
-: `subsel` is zero.
-  Returns ID information of the device, in `u.ids`.
+: `subsel` 为零。
+  返回设备的 ID 信息，放在 `u.ids` 中。
 
-  Similar to EVIOCGID ioctl for Linux evdev devices.
+  与 Linux evdev 设备的 EVIOCGID ioctl 类似。
 
 VIRTIO_INPUT_CFG_PROP_BITS
-: `subsel` is zero.
-  Returns input properties of the device, in `u.bitmap`.
-  Individual bits in the bitmap correspond to INPUT_PROP_*
-  constants used by the underlying evdev implementation.
+: `subsel` 为零。
+  返回设备的输入属性，放在 `u.bitmap` 中。位图中的各个位对应
+  底层 evdev 实现所用的 INPUT_PROP_* 常量。
 
-  Similar to EVIOCGPROP ioctl for Linux evdev devices.
+  与 Linux evdev 设备的 EVIOCGPROP ioctl 类似。
 
 VIRTIO_INPUT_CFG_EV_BITS
-: `subsel` specifies the event type using EV_*
-  constants in the underlying evdev implementation. If
-  `size` is non-zero the event type is supported and
-  a bitmap of supported event codes is returned in `u.bitmap`.
-  Individual bits in the bitmap correspond to
-  implementation-defined input event codes, for example keys
-  or pointing device axes.
+: `subsel` 用底层 evdev 实现中的 EV_* 常量指定事件类型。
+  若 `size` 非零，说明支持该事件类型，并在 `u.bitmap` 中返回
+  受支持事件码的位图。位图中的各个位对应实现定义的输入事件码，
+  例如按键或指点设备的坐标轴。
 
-  Similar to EVIOCGBIT ioctl for Linux evdev devices.
+  与 Linux evdev 设备的 EVIOCGBIT ioctl 类似。
 
 VIRTIO_INPUT_CFG_ABS_INFO
-: `subsel` specifies the absolute axis using ABS_*
-  constants in the underlying evdev implementation.
-  Information about the axis will be returned in `u.abs`.
+: `subsel` 用底层 evdev 实现中的 ABS_* 常量指定绝对坐标轴。
+  该坐标轴的信息在 `u.abs` 中返回。
 
-  Similar to EVIOCGABS ioctl for Linux evdev devices.
+  与 Linux evdev 设备的 EVIOCGABS ioctl 类似。
 
 (sec:device-types-input-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-1. The device is queried for supported event types and codes.
+1. 查询设备支持哪些事件类型和事件码。
 
-2. The eventq is populated with receive buffers.
+2. 在 eventq 中放入接收缓冲区。
 
 (drivernormative:device-types-input-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Initialization
+### 驱动要求：设备初始化
 
-A driver MUST set both `select` and `subsel` when querying
-  device configuration, in any order.
+查询设备配置时，驱动**必须**同时设置 `select` 和 `subsel`，两者顺序不限。
 
-A driver MUST NOT write to configuration fields other than `select`
-  and `subsel`.
+除了 `select` 和 `subsel`，驱动**不得**写配置中的其他字段。
 
-A driver SHOULD check the `size` field before accessing the
-  configuration information.
+读取配置信息之前，驱动**应当**先检查 `size` 字段。
 
 (devicenormative:device-types-input-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Initialization
+### 设备要求：设备初始化
 
-A device MUST set the `size` field to zero if it doesn't support a
-  given `select` and `subsel` combination.
+对于不支持的 `select` 和 `subsel` 组合，设备**必须**把 `size` 字段置为零。
 
 (sec:device-types-input-device-device-operation)=
-## Device Operation
+## 设备操作
 
-1. Input events such as press and release events for keys and
-     buttons, and motion events for pointing devices are sent from
-     the device to the driver using the eventq.
+1. 按键和按钮的按下、抬起，以及指点设备的移动这类输入事件，
+     由设备通过 eventq 发给驱动。
 
-2. Status feedback such as keyboard LED updates are sent from the
-     driver to the device using the statusq.
+2. 键盘 LED 更新之类的状态反馈，由驱动通过 statusq 发给设备。
 
-3. Both queues use the same virtio_input_event struct.
-     `type`, `code` and `value` are filled according to
-     the Linux input layer (evdev) interface, except that the fields are
-     in little endian byte order whereas the evdev ioctl interface uses
-     native endian-ness.
+3. 两个队列使用同一种 virtio_input_event 结构。`type`、`code`
+     和 `value` 按 Linux 输入层（evdev）接口填写，区别在于这些字段
+     采用小端字节序，而 evdev ioctl 接口用的是本机字节序。
 
 ```c
 struct virtio_input_event {
@@ -184,28 +156,17 @@ struct virtio_input_event {
 (drivernormative:device-types-input-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Operation
+### 驱动要求：设备操作
 
-A driver SHOULD keep the eventq populated with buffers. These buffers
-  MUST be device-writable and MUST be at least the size of
-  struct virtio_input_event.
+驱动**应当**让 eventq 中始终有缓冲区。这些缓冲区**必须**是设备可写的，且**必须**至少有 struct virtio_input_event 那么大。
 
-Buffers placed into the statusq by a driver MUST be at least the size
-  of struct virtio_input_event.
+驱动放进 statusq 的缓冲区，**必须**至少有 struct virtio_input_event 那么大。
 
-A driver SHOULD ignore eventq input events it does not recognize. Note
-  that evdev devices generally maintain backward compatibility by sending
-  redundant events and relying on the consuming side using only the events
-  it understands and ignoring the rest.
+对于 eventq 中不认识的事件，驱动**应当**忽略。要注意，evdev 设备通常靠发送冗余事件来保持向后兼容：它假定接收方只用自己理解的事件，其余一概忽略。
 
 (devicenormative:device-types-input-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation
+### 设备要求：设备操作
 
-A device MAY drop input events if the eventq does not have enough
-  available buffers. It SHOULD NOT drop individual input events if
-  they are part of a sequence forming one input device update. For
-  example, a pointing device update typically consists of several
-  input events, one for each axis, and a terminating EV_SYN event.
-  A device SHOULD either buffer or drop the entire sequence.
+如果 eventq 中可用缓冲区不够，设备**可以**丢弃输入事件。若若干事件构成一次完整的输入设备更新，设备**不应当**只丢掉其中个别事件。例如一次指点设备更新通常由若干输入事件组成，每个坐标轴一个，最后以一个 EV_SYN 事件收尾。设备**应当**要么整组缓存，要么整组丢弃。

@@ -1,25 +1,16 @@
 (sec:device-types-crypto-device)=
-# Crypto Device
+# 加密设备
 
-The virtio crypto device is a virtual cryptography device as well as a
-virtual cryptographic accelerator. The virtio crypto device provides the
-following crypto services: CIPHER, MAC, HASH, AEAD, AKCIPHER and IPSEC.
-Virtio crypto devices have a single control queue and at least one data
-queue. Crypto operation requests are placed into a data queue, and serviced
-by the device. Some crypto operation requests are only valid in the context
-of a session. The role of the control queue is facilitating control operation
-requests. Sessions management is realized with control operation
-requests.
-The crypto device may have administration command interface through which
-IPsec service capabilities and resources are configured.
+virtio 加密设备既是一台虚拟密码学设备，也是一个虚拟密码加速器。virtio 加密设备提供以下密码服务：CIPHER、MAC、HASH、AEAD、AKCIPHER 和 IPSEC。virtio 加密设备有一条控制队列和至少一条数据队列。加密操作请求放入数据队列，由设备处理。有些加密操作请求只在会话上下文中才有效，控制队列的职责就是承载控制操作请求；会话管理通过控制操作请求实现。
+加密设备可以带有管理命令接口，用来配置 IPsec 服务的能力（capability）与资源。
 
 (sec:device-types-crypto-device-device-id)=
-## Device ID
+## 设备 ID
 
 20
 
 (sec:device-types-crypto-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : dataq1
@@ -33,55 +24,48 @@ N-1
 N
 : controlq
 
-N is set by `max_dataqueues`.
+N 由 `max_dataqueues` 决定。
 
 (sec:device-types-crypto-device-feature-bits)=
-## Feature bits
+## 特性位
 
-- VIRTIO_CRYPTO_F_REVISION_1 (0) revision 1. Revision 1 has a specific
-      request format and other enhancements (which result in some additional
-      requirements).
+- VIRTIO_CRYPTO_F_REVISION_1 (0) 修订版 1。修订版 1 有特定的请求格式和一些
+      其他增强（这些增强带来了一些额外要求）。
 
-- VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE (1) stateless mode requests are
-      supported by the CIPHER service.
+- VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE (1) CIPHER 服务支持无状态模式请求。
 
-- VIRTIO_CRYPTO_F_HASH_STATELESS_MODE (2) stateless mode requests are
-      supported by the HASH service.
+- VIRTIO_CRYPTO_F_HASH_STATELESS_MODE (2) HASH 服务支持无状态模式请求。
 
-- VIRTIO_CRYPTO_F_MAC_STATELESS_MODE (3) stateless mode requests are
-      supported by the MAC service.
+- VIRTIO_CRYPTO_F_MAC_STATELESS_MODE (3) MAC 服务支持无状态模式请求。
 
-- VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE (4) stateless mode requests are
-      supported by the AEAD service.
+- VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE (4) AEAD 服务支持无状态模式请求。
 
-- VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE (5) stateless mode requests are
-      supported by the AKCIPHER service.
+- VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE (5) AKCIPHER 服务支持无状态模式请求。
 
 (sec:device-types-crypto-device-feature-bit-requirements)=
-### Feature bit requirements
+### 特性位之间的依赖
 
-Some crypto feature bits require other crypto feature bits
-(see {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-feature-bits>`):
+有些加密特性位依赖其他加密特性位（见 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-feature-bits>`）：
 
 VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE
-: Requires VIRTIO_CRYPTO_F_REVISION_1.
+: 依赖 VIRTIO_CRYPTO_F_REVISION_1。
 
 VIRTIO_CRYPTO_F_HASH_STATELESS_MODE
-: Requires VIRTIO_CRYPTO_F_REVISION_1.
+: 依赖 VIRTIO_CRYPTO_F_REVISION_1。
 
 VIRTIO_CRYPTO_F_MAC_STATELESS_MODE
-: Requires VIRTIO_CRYPTO_F_REVISION_1.
+: 依赖 VIRTIO_CRYPTO_F_REVISION_1。
 
 VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE
-: Requires VIRTIO_CRYPTO_F_REVISION_1.
+: 依赖 VIRTIO_CRYPTO_F_REVISION_1。
 
 VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE
-: Requires VIRTIO_CRYPTO_F_REVISION_1.
+: 依赖 VIRTIO_CRYPTO_F_REVISION_1。
 
 (sec:device-types-crypto-device-supported-crypto-services)=
-## Supported crypto services
+## 支持的密码服务
 
-The following crypto services are defined:
+定义了以下密码服务：
 
 ```c
 /* CIPHER (Symmetric Key Cipher) service */
@@ -98,13 +82,12 @@ The following crypto services are defined:
 #define VIRTIO_CRYPTO_SERVICE_IPSEC  5
 ```
 
-The above constants designate bits used to indicate the which of crypto services are
-offered by the device as described in, see {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`.
+上面这些常量用作位号，用来表示设备提供了哪些密码服务，见 {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`。
 
 (sec:device-types-crypto-device-supported-crypto-services-cipher-services)=
-### CIPHER services
+### CIPHER 服务
 
-The following CIPHER algorithms are defined:
+定义了以下 CIPHER 算法：
 
 ```c
 #define VIRTIO_CRYPTO_NO_CIPHER                 0
@@ -124,18 +107,18 @@ The following CIPHER algorithms are defined:
 #define VIRTIO_CRYPTO_CIPHER_ZUC_EEA3           14
 ```
 
-The above constants have two usages:
+上面这些常量有两种用法：
 
-1. As bit numbers, used to tell the driver which CIPHER algorithms
-   are supported by the device, see {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`.
+1. 作为位号，用来告诉驱动设备支持哪些 CIPHER 算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`。
 
-2. As values, used to designate the algorithm in (CIPHER type) crypto
-   operation requests, see {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`.
+2. 作为取值，用来在（CIPHER 类型的）加密操作请求中指明算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`。
 
 (sec:device-types-crypto-device-supported-crypto-services-hash-services)=
-### HASH services
+### HASH 服务
 
-The following HASH algorithms are defined:
+定义了以下 HASH 算法：
 
 ```c
 #define VIRTIO_CRYPTO_NO_HASH            0
@@ -153,18 +136,18 @@ The following HASH algorithms are defined:
 #define VIRTIO_CRYPTO_HASH_SHA3_SHAKE256      12
 ```
 
-The above constants have two usages:
+上面这些常量有两种用法：
 
-1. As bit numbers, used to tell the driver which HASH algorithms
-   are supported by the device, see {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`.
+1. 作为位号，用来告诉驱动设备支持哪些 HASH 算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`。
 
-2. As values, used to designate the algorithm in (HASH type) crypto
-   operation requires, see {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`.
+2. 作为取值，用来在（HASH 类型的）加密操作请求中指明算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`。
 
 (sec:device-types-crypto-device-supported-crypto-services-mac-services)=
-### MAC services
+### MAC 服务
 
-The following MAC algorithms are defined:
+定义了以下 MAC 算法：
 
 ```c
 #define VIRTIO_CRYPTO_NO_MAC                       0
@@ -186,18 +169,18 @@ The following MAC algorithms are defined:
 #define VIRTIO_CRYPTO_MAC_ZUC_EIA3                 54
 ```
 
-The above constants have two usages:
+上面这些常量有两种用法：
 
-1. As bit numbers, used to tell the driver which MAC algorithms
-   are supported by the device, see {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`.
+1. 作为位号，用来告诉驱动设备支持哪些 MAC 算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`。
 
-2. As values, used to designate the algorithm in (MAC type) crypto
-   operation requests, see {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`.
+2. 作为取值，用来在（MAC 类型的）加密操作请求中指明算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`。
 
 (sec:device-types-crypto-device-supported-crypto-services-aead-services)=
-### AEAD services
+### AEAD 服务
 
-The following AEAD algorithms are defined:
+定义了以下 AEAD 算法：
 
 ```c
 #define VIRTIO_CRYPTO_NO_AEAD     0
@@ -206,18 +189,18 @@ The following AEAD algorithms are defined:
 #define VIRTIO_CRYPTO_AEAD_CHACHA20_POLY1305  3
 ```
 
-The above constants have two usages:
+上面这些常量有两种用法：
 
-1. As bit numbers, used to tell the driver which AEAD algorithms
-   are supported by the device, see {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`.
+1. 作为位号，用来告诉驱动设备支持哪些 AEAD 算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`。
 
-2. As values, used to designate the algorithm in (DEAD type) crypto
-   operation requests, see {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`.
+2. 作为取值，用来在（AEAD 类型的）加密操作请求中指明算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`。
 
 (sec:device-types-crypto-device-supported-crypto-services-akcipher-services)=
-### AKCIPHER services
+### AKCIPHER 服务
 
-The following AKCIPHER algorithms are defined:
+定义了以下 AKCIPHER 算法：
 
 ```c
 #define VIRTIO_CRYPTO_NO_AKCIPHER 0
@@ -225,18 +208,18 @@ The following AKCIPHER algorithms are defined:
 #define VIRTIO_CRYPTO_AKCIPHER_ECDSA 2
 ```
 
-The above constants have two usages:
+上面这些常量有两种用法：
 
-1. As bit numbers, used to tell the driver which AKCIPHER algorithms
-   are supported by the device, see {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`.
+1. 作为位号，用来告诉驱动设备支持哪些 AKCIPHER 算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-configuration-layout>`。
 
-2. As values, used to designate the algorithm in asymmetric crypto operation requests,
-   see {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`.
+2. 作为取值，用来在非对称加密操作请求中指明算法，
+   见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`。
 
 (sec:device-types-crypto-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-Crypto device configuration uses the following layout structure:
+加密设备的配置使用下面的布局结构：
 
 ```c
 struct virtio_crypto_config {
@@ -260,186 +243,171 @@ struct virtio_crypto_config {
 };
 ```
 
-- Currently, only one `status` bit is defined: VIRTIO_CRYPTO_S_HW_READY
-      set indicates that the device is ready to process requests, this bit is read-only
-      for the driver
+- 目前只定义了一个 `status` 位：置起 VIRTIO_CRYPTO_S_HW_READY 表示设备
+      已准备好处理请求，该位对驱动只读
 
   ```c
   #define VIRTIO_CRYPTO_S_HW_READY  (1 << 0)
   ```
 
 `max_dataqueues`
-: is the maximum number of data virtqueues that can
-      be configured by the device. The driver MAY use only one data queue, or it
-      can use more to achieve better performance.
+: 设备可以配置的数据 virtqueue 最大数量。驱动**可以**只用一条数据
+      队列，也可以用更多以获得更好的性能。
 
 `crypto_services`
-: crypto service offered, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services>`.
+: 提供的密码服务，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services>`。
 
 `cipher_algo_l`
-: CIPHER algorithms bits 0-31, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`.
+: CIPHER 算法位 0–31，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`。
 
 `cipher_algo_h`
-: CIPHER algorithms bits 32-63, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`.
+: CIPHER 算法位 32–63，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`。
 
 `hash_algo`
-: HASH algorithms bits, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-hash-services>`.
+: HASH 算法位，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-hash-services>`。
 
 `mac_algo_l`
-: MAC algorithms bits 0-31, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-mac-services>`.
+: MAC 算法位 0–31，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-mac-services>`。
 
 `mac_algo_h`
-: MAC algorithms bits 32-63, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-mac-services>`.
+: MAC 算法位 32–63，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-mac-services>`。
 
 `aead_algo`
-: AEAD algorithms bits, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-aead-services>`.
+: AEAD 算法位，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-aead-services>`。
 
 `max_cipher_key_len`
-: is the maximum length of cipher key supported by the device.
+: 设备支持的加密密钥最大长度。
 
 `max_auth_key_len`
-: is the maximum length of authenticated key supported by the device.
+: 设备支持的认证密钥最大长度。
 
 `akcipher_algo`
-: AKCIPHER algorithms bit 0-31, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-akcipher-services>`.
+: AKCIPHER 算法位 0–31，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-akcipher-services>`。
 
 `max_size`
-: is the maximum size of the variable-length parameters of
-      data operation of each crypto request's content supported by the device.
+: 对于每个加密请求内容中的数据操作，设备所支持的变长参数的最大大小。
 
 ::::{note}
-Unless explicitly stated otherwise all lengths and sizes are in bytes.
+除另有明确说明外，所有长度和大小都以字节计。
 ::::
 
 (devicenormative:device-types-crypto-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device configuration layout
+### 设备要求：设备配置布局
 
-- The device MUST set `max_dataqueues` to between 1 and 65535 inclusive.
+- 设备**必须**把 `max_dataqueues` 设为 1 到 65535 之间（含两端）。
 
-- The device MUST set the `status` with valid flags, undefined flags MUST NOT be set.
+- 设备设置 `status` 时**必须**只用已定义的标志位，**不得**置起未定义的标志。
 
-- The device MUST accept and handle requests after `status` is set to VIRTIO_CRYPTO_S_HW_READY.
+- `status` 被置为 VIRTIO_CRYPTO_S_HW_READY 之后，设备**必须**接受并处理请求。
 
-- The device MUST set `crypto_services` based on the crypto services the device offers.
+- 设备**必须**根据自己提供的密码服务设置 `crypto_services`。
 
-- The device MUST set detailed algorithms masks for each service advertised by `crypto_services`.
-      The device MUST NOT set the not defined algorithms bits.
+- 对于 `crypto_services` 中通告的每项服务，设备**必须**设置相应的算法掩码。
+      设备**不得**置起未定义的算法位。
 
-- The device MUST set `max_size` to show the maximum size of crypto request the device supports.
+- 设备**必须**设置 `max_size`，以表明设备支持的最大加密请求大小。
 
-- The device MUST set `max_cipher_key_len` to show the maximum length of cipher key if the
-      device supports CIPHER service.
+- 如果设备支持 CIPHER 服务，**必须**设置 `max_cipher_key_len`，
+      以表明加密密钥的最大长度。
 
-- The device MUST set `max_auth_key_len` to show the maximum length of authenticated key if
-      the device supports MAC service.
+- 如果设备支持 MAC 服务，**必须**设置 `max_auth_key_len`，
+      以表明认证密钥的最大长度。
 
 (drivernormative:device-types-crypto-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device configuration layout
+### 驱动要求：设备配置布局
 
-- The driver MUST read the `status` from the bottom bit of status to check whether the
-      VIRTIO_CRYPTO_S_HW_READY is set, and the driver MUST reread it after device reset.
+- 驱动**必须**从 status 的最低位读取 `status`，判断 VIRTIO_CRYPTO_S_HW_READY
+      是否置起；设备复位后驱动**必须**重新读取。
 
-- The driver MUST NOT transmit any requests to the device if the VIRTIO_CRYPTO_S_HW_READY is not set.
+- 如果 VIRTIO_CRYPTO_S_HW_READY 没有置起，驱动**不得**向设备发送任何请求。
 
-- The driver MUST read `max_dataqueues` field to discover the number of data queues the device supports.
+- 驱动**必须**读取 `max_dataqueues` 字段，以了解设备支持的数据队列数量。
 
-- The driver MUST read `crypto_services` field to discover which services the device is able to offer.
+- 驱动**必须**读取 `crypto_services` 字段，以了解设备能提供哪些服务。
 
-- The driver SHOULD ignore the not defined algorithms bits.
+- 驱动**应当**忽略未定义的算法位。
 
-- The driver MUST read the detailed algorithms fields based on `crypto_services` field.
+- 驱动**必须**依据 `crypto_services` 字段读取各算法的详细字段。
 
-- The driver SHOULD read `max_size` to discover the maximum size of the variable-length
-      parameters of data operation of the crypto request's content the device supports and MUST
-      guarantee that the size of each crypto request's content is within the `max_size`, otherwise
-      the request will fail and the driver MUST reset the device.
+- 驱动**应当**读取 `max_size`，以了解设备对加密请求内容中数据操作的变长参数
+      所支持的最大大小，并**必须**保证每个加密请求内容的大小不超出 `max_size`，
+      否则请求会失败，驱动**必须**复位设备。
 
-- The driver SHOULD read `max_cipher_key_len` to discover the maximum length of cipher key
-      the device supports and MUST guarantee that the `key_len` (CIPHER service or AEAD service) is within
-      the `max_cipher_key_len` of the device configuration, otherwise the request will fail.
+- 驱动**应当**读取 `max_cipher_key_len`，以了解设备支持的加密密钥最大长度，
+      并**必须**保证 `key_len`（CIPHER 服务或 AEAD 服务）不超出设备配置中的
+      `max_cipher_key_len`，否则请求会失败。
 
-- The driver SHOULD read `max_auth_key_len` to discover the maximum length of authenticated
-      key the device supports and MUST guarantee that the `auth_key_len` (MAC service) is within the
-      `max_auth_key_len` of the device configuration, otherwise the request will fail.
+- 驱动**应当**读取 `max_auth_key_len`，以了解设备支持的认证密钥最大长度，
+      并**必须**保证 `auth_key_len`（MAC 服务）不超出设备配置中的
+      `max_auth_key_len`，否则请求会失败。
 
 (sec:device-types-crypto-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
 (drivernormative:device-types-crypto-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Initialization
+### 驱动要求：设备初始化
 
-- The driver MUST configure and initialize all virtqueues.
+- 驱动**必须**配置并初始化所有 virtqueue。
 
-- The driver MUST read the supported crypto services from bits of `crypto_services`.
+- 驱动**必须**从 `crypto_services` 的各个位读出设备支持哪些密码服务。
 
-- The driver MUST read the supported algorithms based on `crypto_services` field.
+- 驱动**必须**依据 `crypto_services` 字段读出设备支持哪些算法。
 
 (sec:device-types-crypto-device-device-and-driver-capabilities)=
-## Device and driver capabilities
+## 设备与驱动的 capabilities
 
-The crypto device has the following capabilities.
+加密设备有以下 capabilities。
 
 ::::{list-table}
 :header-rows: 1
 
-* - Identifier
-  - Name
-  - Description
+* - 标识符
+  - 名称
+  - 说明
 * - 0x0800
   - {ref}`VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap>`
-  - IPsec resource capability
+  - IPsec 资源 capability
 * - 0x0801
   - {ref}`VIRTIO_CRYPTO_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>`
-  - IPsec Security Association(SA) capability
+  - IPsec 安全关联（SA）capability
 ::::
 
 (sec:device-types-crypto-device-device-resource-objects)=
-## Device resource objects
+## 设备资源对象
 
-The crypto device has the following resource objects.
+加密设备有以下资源对象。
 
 ::::{list-table}
 :header-rows: 1
 
-* - type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 说明
 * - 0x0200
   - {ref}`VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`
-  - IPsec outbound SA resource object
+  - IPsec 出方向 SA 资源对象
 * - 0x0201
   - {ref}`VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-inbound-sa>`
-  - IPsec inbound SA resource object
+  - IPsec 入方向 SA 资源对象
 ::::
 
 (sec:device-types-crypto-device-device-operation)=
-## Device Operation
+## 设备操作
 
-The operation of a virtio crypto device is driven by requests placed on the virtqueues.
-Requests consist of a queue-type specific header (specifying among others the operation)
-and an operation specific payload.
+virtio 加密设备的操作由放在 virtqueue 上的请求驱动。请求由两部分组成：一个是与队列类型相关的头部（其中规定了操作类型等内容），另一个是与操作相关的载荷。
 
-If VIRTIO_CRYPTO_F_REVISION_1 is negotiated the device may support both session mode
-(See {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`)
-and stateless mode operation requests.
-In stateless mode all operation parameters are supplied as a part of each request,
-while in session mode, some or all operation parameters are managed within the
-session. Stateless mode is guarded by feature bits 0-4 on a service level. If
-stateless mode is negotiated for a service, the service accepts both session
-mode and stateless requests; otherwise stateless mode requests are rejected
-(via operation status).
+如果协商了 VIRTIO_CRYPTO_F_REVISION_1，设备**可以**同时支持会话模式（见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`）和无状态模式的操作请求。无状态模式下，所有操作参数都随每个请求一起给出；会话模式下，一部分或全部操作参数在会话内管理。无状态模式在服务层面由 0–4 号特性位控制。如果某项服务协商了无状态模式，该服务同时接受会话模式和无状态请求；否则无状态请求会被拒绝（通过操作状态体现）。
 
 (sec:device-types-crypto-device-device-operation-operation-status)=
-### Operation Status
+### 操作状态
 
-The device MUST return a status code as part of the operation (both session
-operation and service operation) result. The valid operation status as follows:
+设备**必须**在操作（无论是会话操作还是服务操作）结果中返回一个状态码。合法的操作状态如下：
 
 ```c
 enum VIRTIO_CRYPTO_STATUS {
@@ -455,32 +423,31 @@ enum VIRTIO_CRYPTO_STATUS {
 };
 ```
 
-- VIRTIO_CRYPTO_OK: success.
+- VIRTIO_CRYPTO_OK：成功。
 
-- VIRTIO_CRYPTO_BADMSG: authentication failed (only when AEAD decryption).
+- VIRTIO_CRYPTO_BADMSG：认证失败（仅用于 AEAD 解密）。
 
-- VIRTIO_CRYPTO_NOTSUPP: operation or algorithm is unsupported.
+- VIRTIO_CRYPTO_NOTSUPP：操作或算法不受支持。
 
-- VIRTIO_CRYPTO_INVSESS: invalid session ID when executing crypto operations.
+- VIRTIO_CRYPTO_INVSESS：执行加密操作时会话 ID 无效。
 
-- VIRTIO_CRYPTO_NOSPC: no free session ID (only when the VIRTIO_CRYPTO_F_REVISION_1
-      feature bit is negotiated).
+- VIRTIO_CRYPTO_NOSPC：没有空闲的会话 ID（仅在协商了
+      VIRTIO_CRYPTO_F_REVISION_1 特性位时）。
 
-- VIRTIO_CRYPTO_KEY_REJECTED: signature verification failed (only when AKCIPHER verification).
+- VIRTIO_CRYPTO_KEY_REJECTED：签名验证失败（仅用于 AKCIPHER 验证）。
 
-- VIRTIO_CRYPTO_IPSEC_SA_SOFT_EXPIRY: IPsec SA lifetime soft limits are reached.
-      When VIRTIO_CRYPTO_IPSEC_SA_SOFT_EXPIRY occurs, the request is completed successfully,
-      but one or all of the soft limits are reached. This is applicable only for IPsec service operations.
+- VIRTIO_CRYPTO_IPSEC_SA_SOFT_EXPIRY：达到了 IPsec SA 生命周期的软上限。
+      出现该状态时，请求本身已成功完成，只是软上限中的一个或全部已到达。
+      仅适用于 IPsec 服务操作。
 
-- VIRTIO_CRYPTO_ERR: any failure not mentioned above occurs.
+- VIRTIO_CRYPTO_ERR：发生了上述之外的任何失败。
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue)=
-### Control Virtqueue
+### 控制 virtqueue
 
-The driver uses the control virtqueue to send control commands to the
-device, such as session operations (See {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`).
+驱动用控制 virtqueue 向设备发送控制命令，例如会话操作（见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation>`）。
 
-The header for controlq is of the following form:
+controlq 的头部形式如下：
 
 ```c
 #define VIRTIO_CRYPTO_OPCODE(service, op)   (((service) << 8) | (op))
@@ -514,7 +481,7 @@ struct virtio_crypto_ctrl_header {
 };
 ```
 
-The controlq request is composed of four parts:
+controlq 请求由四部分组成：
 
 ```c
 struct virtio_crypto_op_ctrl_req {
@@ -536,69 +503,60 @@ struct virtio_crypto_op_ctrl_req {
 };
 ```
 
-`header` is a general header (see above).
+`header` 是通用头部（见上文）。
 
-`op_flf` is the opcode (in `header`) specific fixed-length parameters.
+`op_flf` 是与 `header` 中 opcode 对应的定长参数。
 
-`flf_len` depends on the VIRTIO_CRYPTO_F_REVISION_1 feature bit (see below).
+`flf_len` 取决于 VIRTIO_CRYPTO_F_REVISION_1 特性位（见下文）。
 
-`op_vlf` is the opcode (in `header`) specific variable-length parameters.
+`op_vlf` 是与 `header` 中 opcode 对应的变长参数。
 
-`vlf_len` is the size of the specific structure used.
+`vlf_len` 是所用具体结构的大小。
 
 ::::{note}
-The `vlf_len` of session-destroy operation and the hash-session-create
-operation is ZERO.
+销毁会话操作和 HASH 会话创建操作的 `vlf_len` 为 ZERO。
 ::::
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_CIPHER_CREATE_SESSION
-      then `op_flf` is struct virtio_crypto_sym_create_session_flf if
-      VIRTIO_CRYPTO_F_REVISION_1 is negotiated and struct virtio_crypto_sym_create_session_flf is
-      padded to 56 bytes if NOT negotiated, and `op_vlf` is struct
-      virtio_crypto_sym_create_session_vlf.
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_CIPHER_CREATE_SESSION，
+      那么协商了 VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+      struct virtio_crypto_sym_create_session_flf，未协商时该结构补齐到 56 字节；
+      `op_vlf` 为 struct virtio_crypto_sym_create_session_vlf。
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_HASH_CREATE_SESSION
-      then `op_flf` is struct virtio_crypto_hash_create_session_flf if
-      VIRTIO_CRYPTO_F_REVISION_1 is negotiated and struct virtio_crypto_hash_create_session_flf is
-      padded to 56 bytes if NOT negotiated.
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_HASH_CREATE_SESSION，
+      那么协商了 VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+      struct virtio_crypto_hash_create_session_flf，未协商时该结构补齐到 56 字节。
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_MAC_CREATE_SESSION
-      then `op_flf` is struct virtio_crypto_mac_create_session_flf if
-      VIRTIO_CRYPTO_F_REVISION_1 is negotiated and struct virtio_crypto_mac_create_session_flf is
-      padded to 56 bytes if NOT negotiated, and `op_vlf` is struct
-      virtio_crypto_mac_create_session_vlf.
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_MAC_CREATE_SESSION，
+      那么协商了 VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+      struct virtio_crypto_mac_create_session_flf，未协商时该结构补齐到 56 字节；
+      `op_vlf` 为 struct virtio_crypto_mac_create_session_vlf。
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_AEAD_CREATE_SESSION
-      then `op_flf` is struct virtio_crypto_aead_create_session_flf if
-      VIRTIO_CRYPTO_F_REVISION_1 is negotiated and struct virtio_crypto_aead_create_session_flf is
-      padded to 56 bytes if NOT negotiated, and `op_vlf` is struct
-      virtio_crypto_aead_create_session_vlf.
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_AEAD_CREATE_SESSION，
+      那么协商了 VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+      struct virtio_crypto_aead_create_session_flf，未协商时该结构补齐到 56 字节；
+      `op_vlf` 为 struct virtio_crypto_aead_create_session_vlf。
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_AKCIPHER_CREATE_SESSION
-      then `op_flf` is struct virtio_crypto_akcipher_create_session_flf if
-      VIRTIO_CRYPTO_F_REVISION_1 is negotiated and struct virtio_crypto_akcipher_create_session_flf is
-      padded to 56 bytes if NOT negotiated, and `op_vlf` is struct
-      virtio_crypto_akcipher_create_session_vlf.
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_AKCIPHER_CREATE_SESSION，
+      那么协商了 VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+      struct virtio_crypto_akcipher_create_session_flf，未协商时该结构补齐到 56 字节；
+      `op_vlf` 为 struct virtio_crypto_akcipher_create_session_vlf。
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_CIPHER_DESTROY_SESSION
-      or VIRTIO_CRYPTO_HASH_DESTROY_SESSION or VIRTIO_CRYPTO_MAC_DESTROY_SESSION or
-      VIRTIO_CRYPTO_AEAD_DESTROY_SESSION then `op_flf` is struct
-      virtio_crypto_destroy_session_flf if VIRTIO_CRYPTO_F_REVISION_1 is negotiated and
-      struct virtio_crypto_destroy_session_flf is padded to 56 bytes if NOT negotiated.
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_CIPHER_DESTROY_SESSION、
+      VIRTIO_CRYPTO_HASH_DESTROY_SESSION、VIRTIO_CRYPTO_MAC_DESTROY_SESSION
+      或 VIRTIO_CRYPTO_AEAD_DESTROY_SESSION，那么协商了
+      VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+      struct virtio_crypto_destroy_session_flf，未协商时该结构补齐到 56 字节。
 
-`op_outcome` stores the result of operation and must be struct
-virtio_crypto_destroy_session_input for destroy session or
-struct virtio_crypto_create_session_input for create session.
+`op_outcome` 存放操作结果：销毁会话时必须是 struct virtio_crypto_destroy_session_input，创建会话时必须是 struct virtio_crypto_create_session_input。
 
-`outcome_len` is the size of the structure used.
+`outcome_len` 是所用结构的大小。
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation)=
-#### Session operation
+#### 会话操作
 
-The session is a handle which describes the cryptographic parameters to be
-applied to a number of buffers.
+会话是一个句柄，描述施加到一批缓冲区上的密码学参数。
 
-The following structure stores the result of session creation set by the device:
+下面的结构存放设备给出的会话创建结果：
 
 ```c
 struct virtio_crypto_create_session_input {
@@ -608,7 +566,7 @@ struct virtio_crypto_create_session_input {
 };
 ```
 
-A request to destroy a session includes the following information:
+销毁会话的请求包含以下信息：
 
 ```c
 struct virtio_crypto_destroy_session_flf {
@@ -623,9 +581,9 @@ struct virtio_crypto_destroy_session_input {
 ```
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-hash-session)=
-##### Session operation: HASH session
+##### 会话操作：HASH 会话
 
-The fixed-length parameters of HASH session requests is as follows:
+HASH 会话请求的定长参数如下：
 
 ```c
 struct virtio_crypto_hash_create_session_flf {
@@ -639,9 +597,9 @@ struct virtio_crypto_hash_create_session_flf {
 ```
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-mac-session)=
-##### Session operation: MAC session
+##### 会话操作：MAC 会话
 
-The fixed-length and the variable-length parameters of MAC session requests are as follows:
+MAC 会话请求的定长和变长参数如下：
 
 ```c
 struct virtio_crypto_mac_create_session_flf {
@@ -664,16 +622,14 @@ struct virtio_crypto_mac_create_session_vlf {
 };
 ```
 
-The length of `auth_key` is specified in `auth_key_len` in the struct
-virtio_crypto_mac_create_session_flf.
+`auth_key` 的长度由 struct virtio_crypto_mac_create_session_flf 中的 `auth_key_len` 给出。
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-symmetric-algorithms-session)=
-##### Session operation: Symmetric algorithms session
+##### 会话操作：对称算法会话
 
-The request of symmetric session could be the CIPHER algorithms request
-or the chain algorithms (chaining CIPHER and HASH/MAC) request.
+对称会话的请求既可以是 CIPHER 算法请求，也可以是链式算法（把 CIPHER 与 HASH/MAC 串起来）请求。
 
-The fixed-length and the variable-length parameters of CIPHER session requests are as follows:
+CIPHER 会话请求的定长和变长参数如下：
 
 ```c
 struct virtio_crypto_cipher_session_flf {
@@ -698,10 +654,9 @@ struct virtio_crypto_cipher_session_vlf {
 };
 ```
 
-The length of `cipher_key` is specified in `key_len` in the struct
-virtio_crypto_cipher_session_flf.
+`cipher_key` 的长度由 struct virtio_crypto_cipher_session_flf 中的 `key_len` 给出。
 
-The fixed-length and the variable-length parameters of Chain session requests are as follows:
+链式会话请求的定长和变长参数如下：
 
 ```c
 struct virtio_crypto_alg_chain_session_flf {
@@ -738,23 +693,21 @@ struct virtio_crypto_alg_chain_session_vlf {
 };
 ```
 
-`hash_mode` decides the type used by `algo_flf`.
+`hash_mode` 决定 `algo_flf` 使用哪种类型。
 
-`algo_flf` is fixed to 16 bytes and MUST contains or be one of
-the following types:
+`algo_flf` 固定为 16 字节，**必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_hash_create_session_flf
 
 - struct virtio_crypto_mac_create_session_flf
 
-The data of unused part (if has) in `algo_flf` will be ignored.
+`algo_flf` 中未使用部分的数据（如果有）会被忽略。
 
-The length of `cipher_key` is specified in `key_len` in `cipher_hdr`.
+`cipher_key` 的长度由 `cipher_hdr` 中的 `key_len` 给出。
 
-The length of `auth_key` is specified in `auth_key_len` in struct
-virtio_crypto_mac_create_session_flf.
+`auth_key` 的长度由 struct virtio_crypto_mac_create_session_flf 中的 `auth_key_len` 给出。
 
-The fixed-length parameters of Symmetric session requests are as follows:
+对称会话请求的定长参数如下：
 
 ```c
 struct virtio_crypto_sym_create_session_flf {
@@ -776,18 +729,17 @@ struct virtio_crypto_sym_create_session_flf {
 };
 ```
 
-`op_flf` is fixed to 48 bytes, MUST contains or be one of
-the following types:
+`op_flf` 固定为 48 字节，**必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_cipher_session_flf
 
 - struct virtio_crypto_alg_chain_session_flf
 
-The data of unused part (if has) in `op_flf` will be ignored.
+`op_flf` 中未使用部分的数据（如果有）会被忽略。
 
-`op_type` decides the type used by `op_flf`.
+`op_type` 决定 `op_flf` 使用哪种类型。
 
-The variable-length parameters of Symmetric session requests are as follows:
+对称会话请求的变长参数如下：
 
 ```c
 struct virtio_crypto_sym_create_session_vlf {
@@ -797,21 +749,20 @@ struct virtio_crypto_sym_create_session_vlf {
 };
 ```
 
-`op_vlf` MUST contains or be one of the following types:
+`op_vlf` **必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_cipher_session_vlf
 
 - struct virtio_crypto_alg_chain_session_vlf
 
-`op_type` in struct virtio_crypto_sym_create_session_flf decides the
-type used by `op_vlf`.
+`op_vlf` 使用哪种类型，由 struct virtio_crypto_sym_create_session_flf 中的 `op_type` 决定。
 
-`vlf_len` is the size of the specific structure used.
+`vlf_len` 是所用具体结构的大小。
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-aead-session)=
-##### Session operation: AEAD session
+##### 会话操作：AEAD 会话
 
-The fixed-length and the variable-length parameters of AEAD session requests are as follows:
+AEAD 会话请求的定长和变长参数如下：
 
 ```c
 struct virtio_crypto_aead_create_session_flf {
@@ -836,17 +787,14 @@ struct virtio_crypto_aead_create_session_vlf {
 };
 ```
 
-The length of `key` is specified in `key_len` in struct
-virtio_crypto_aead_create_session_flf.
+`key` 的长度由 struct virtio_crypto_aead_create_session_flf 中的 `key_len` 给出。
 
 (sec:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-akcipher-session)=
-##### Session operation: AKCIPHER session
+##### 会话操作：AKCIPHER 会话
 
-Due to the complexity of asymmetric key algorithms, different algorithms
-require different parameters. The following data structures are used as
-supplementary parameters to describe the asymmetric algorithm sessions.
+非对称密钥算法比较复杂，不同算法需要的参数也不一样。下面这些数据结构作为补充参数，用来描述非对称算法会话。
 
-For the RSA algorithm, the extra parameters are as follows:
+对于 RSA 算法，附加参数如下：
 
 ```c
 struct virtio_crypto_rsa_session_para {
@@ -868,20 +816,17 @@ struct virtio_crypto_rsa_session_para {
 };
 ```
 
-`padding_algo` specifies the padding method used by RSA sessions.
+`padding_algo` 指定 RSA 会话使用的填充方式。
 
-- If VIRTIO_CRYPTO_RSA_RAW_PADDING is specified, 1) `hash_algo`
-  is ignored, 2) ciphertext and plaintext MUST be padded with leading zeros,
-  3) and RSA sessions with VIRTIO_CRYPTO_RSA_RAW_PADDING MUST not be used
-  for verification and signing operations.
+- 如果指定 VIRTIO_CRYPTO_RSA_RAW_PADDING，那么 1) `hash_algo` 被忽略；
+  2) 密文和明文**必须**用前导零补齐；3) 使用 VIRTIO_CRYPTO_RSA_RAW_PADDING
+  的 RSA 会话**不得**用于验证和签名操作。
 
-- If VIRTIO_CRYPTO_RSA_PKCS1_PADDING is specified, EMSA-PKCS1-v1_5 padding method
-  is used (see {ref}`PKCS#1 <intro:rfc3447>`), `hash_algo` specifies how the
-  digest of the data passed to RSA sessions is calculated when verifying and signing.
-  It only affects the padding algorithm and is ignored during encryption and decryption.
+- 如果指定 VIRTIO_CRYPTO_RSA_PKCS1_PADDING，则使用 EMSA-PKCS1-v1_5 填充
+  方式（见 {ref}`PKCS#1 <intro:rfc3447>`）；验证和签名时，`hash_algo` 指定
+  传给 RSA 会话的数据其摘要如何计算。它只影响填充算法，加解密时被忽略。
 
-The ECC algorithms such as the ECDSA algorithm, cannot use custom curves, only the
-following known curves can be used (see {ref}`NIST-recommended curves <intro:nist>`).
+ECDSA 之类的 ECC 算法不能用自定义曲线，只能使用下列已知曲线（见 {ref}`NIST 推荐曲线 <intro:nist>`）。
 
 ```c
 #define VIRTIO_CRYPTO_CURVE_UNKNOWN   0
@@ -892,7 +837,7 @@ following known curves can be used (see {ref}`NIST-recommended curves <intro:nis
 #define VIRTIO_CRYPTO_CURVE_NIST_P521 5
 ```
 
-For the ECDSA algorithm, the extra parameters are as follows:
+对于 ECDSA 算法，附加参数如下：
 
 ```c
 struct virtio_crypto_ecdsa_session_para {
@@ -901,7 +846,7 @@ struct virtio_crypto_ecdsa_session_para {
 };
 ```
 
-The fixed-length and the variable-length parameters of AKCIPHER session requests are as follows:
+AKCIPHER 会话请求的定长和变长参数如下：
 
 ```c
 struct virtio_crypto_akcipher_create_session_flf {
@@ -925,22 +870,15 @@ struct virtio_crypto_akcipher_create_session_vlf {
 };
 ```
 
-`algo` decides the type used by `algo_flf`.
-`algo_flf` is fixed to 44 bytes and MUST contains of be one the
-following structures:
+`algo` 决定 `algo_flf` 使用哪种类型。`algo_flf` 固定为 44 字节，**必须**由下列结构之一构成：
 
 - struct virtio_crypto_rsa_session_para
 
 - struct virtio_crypto_ecdsa_session_para
 
-The length of `key` is specified in `key_len` in the struct
-virtio_crypto_akcipher_create_session_flf.
+`key` 的长度由 struct virtio_crypto_akcipher_create_session_flf 中的 `key_len` 给出。
 
-For the RSA algorithm, the key needs to be encoded according to
-{ref}`PKCS#1 <intro:rfc3447>`. The private key is described with the
-RSAPrivateKey structure, and the public key is described with the RSAPublicKey
-structure. These ASN.1 structures are encoded in DER encoding rules (see
-{ref}`rfc6025 <intro:rfc6025>`).
+对于 RSA 算法，密钥需要按 {ref}`PKCS#1 <intro:rfc3447>` 编码：私钥用 RSAPrivateKey 结构描述，公钥用 RSAPublicKey 结构描述。这些 ASN.1 结构按 DER 编码规则编码（见 {ref}`rfc6025 <intro:rfc6025>`）。
 
 ```c
 RSAPrivateKey ::= SEQUENCE {
@@ -970,10 +908,7 @@ RSAPublicKey ::= SEQUENCE {
 }
 ```
 
-For the ECDSA algorithm, the private key is encoded according to
-{ref}`RFC5915 <intro:rfc5915>`, the private key of the ECDSA algorithm
-is described by the ASN.1 structure ECPrivateKey and encoded with DER
-encoding rules (see {ref}`rfc6025 <intro:rfc6025>`).
+对于 ECDSA 算法，私钥按 {ref}`RFC5915 <intro:rfc5915>` 编码：ECDSA 的私钥用 ASN.1 结构 ECPrivateKey 描述，并按 DER 编码规则编码（见 {ref}`rfc6025 <intro:rfc6025>`）。
 
 ```c
 ECPrivateKey ::= SEQUNCE {
@@ -984,85 +919,76 @@ ECPrivateKey ::= SEQUNCE {
 }
 ```
 
-The public key of the ECDSA algorithm is encoded according to {ref}`SEC1 <intro:sec1>`,
-and the public key of ECDSA is described by the ASN.1 structure ECPoint.
-When initializing a session with ECDSA public key, the ECPoint is DER encoded and the
-`key` only contains the value part of ECPoint, that is, the header part of the
-OCTET STRING will be omitted (see {ref}`rfc6025 <intro:rfc6025>`).
+ECDSA 的公钥按 {ref}`SEC1 <intro:sec1>` 编码，用 ASN.1 结构 ECPoint 描述。用 ECDSA 公钥初始化会话时，ECPoint 用 DER 编码，而 `key` 只包含 ECPoint 的值部分，也就是省略 OCTET STRING 的头部（见 {ref}`rfc6025 <intro:rfc6025>`）。
 
 ```c
 ECPoint ::= OCTET STRING
 ```
 
-The length of `key` is specified in `key_len` in
-struct virtio_crypto_akcipher_create_session_flf.
+`key` 的长度由 struct virtio_crypto_akcipher_create_session_flf 中的 `key_len` 给出。
 
 (drivernormative:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-create-session)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Session operation: create session
+##### 驱动要求：会话操作：创建会话
 
-- The driver MUST set the `opcode` field based on service type: CIPHER, HASH, MAC, AEAD or AKCIPHER.
+- 驱动**必须**按服务类型设置 `opcode` 字段：CIPHER、HASH、MAC、AEAD 或 AKCIPHER。
 
-- The driver MUST set the control general header, the opcode specific header,
-      the opcode specific extra parameters and the opcode specific outcome buffer in turn.
-      See {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue>`.
+- 驱动**必须**依次给出控制通用头、opcode 专属头、opcode 专属的附加参数，
+      以及 opcode 专属的结果缓冲区。见 {numref}`{number} <sec:device-types-crypto-device-device-operation-control-virtqueue>`。
 
-- The driver MUST set the `reversed` field to zero.
+- 驱动**必须**把 `reversed` 字段置零。
 
 (devicenormative:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-create-session)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Session operation: create session
+##### 设备要求：会话操作：创建会话
 
-- The device MUST use the corresponding opcode specific structure according to the
-      `opcode` in the control general header.
+- 设备**必须**依据控制通用头中的 `opcode` 使用对应的 opcode 专属结构。
 
-- The device MUST extract extra parameters according to the structures used.
+- 设备**必须**按所用的结构提取附加参数。
 
-- The device MUST set the `status` field to one of the following values of enum
-      VIRTIO_CRYPTO_STATUS after finish a session creation:
+- 创建会话完成后，设备**必须**把 `status` 字段置为 enum VIRTIO_CRYPTO_STATUS
+      中的某个值：
 
-  - VIRTIO_CRYPTO_OK if a session is created successfully.
+  - 会话创建成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+  - 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-  - VIRTIO_CRYPTO_NOSPC if no free session ID (only when the VIRTIO_CRYPTO_F_REVISION_1
-        feature bit is negotiated).
+  - 没有空闲会话 ID 时为 VIRTIO_CRYPTO_NOSPC（仅在协商了
+        VIRTIO_CRYPTO_F_REVISION_1 特性位时）。
 
-  - VIRTIO_CRYPTO_ERR if failure not mentioned above occurs.
+  - 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
-- The device MUST set the `session_id` field to a unique session identifier only
-      if the status is set to VIRTIO_CRYPTO_OK.
+- 只有当 status 被置为 VIRTIO_CRYPTO_OK 时，设备才**必须**把 `session_id`
+      字段置为一个唯一的会话标识符。
 
 (drivernormative:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-destroy-session)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Session operation: destroy session
+##### 驱动要求：会话操作：销毁会话
 
-- The driver MUST set the `opcode` field based on service type: CIPHER, HASH, MAC, AEAD or AKCIPHER.
+- 驱动**必须**按服务类型设置 `opcode` 字段：CIPHER、HASH、MAC、AEAD 或 AKCIPHER。
 
-- The driver MUST set the `session_id` to a valid value assigned by the device
-      when the session was created.
+- 驱动**必须**把 `session_id` 设为创建会话时设备分配的有效值。
 
 (devicenormative:device-types-crypto-device-device-operation-control-virtqueue-session-operation-session-operation-destroy-session)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Session operation: destroy session
+##### 设备要求：会话操作：销毁会话
 
-- The device MUST set the `status` field to one of the following values of enum VIRTIO_CRYPTO_STATUS.
+- 设备**必须**把 `status` 字段置为 enum VIRTIO_CRYPTO_STATUS 中的某个值：
 
-  - VIRTIO_CRYPTO_OK if a session is created successfully.
+  - 会话处理成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_ERR if any failure occurs.
+  - 出现任何失败时为 VIRTIO_CRYPTO_ERR。
 
 (sec:device-types-crypto-device-device-operation-data-virtqueue)=
-### Data Virtqueue
+### 数据 virtqueue
 
-The driver uses the data virtqueues to transmit crypto operation requests to the device,
-and completes the crypto operations.
+驱动用数据 virtqueue 把加密操作请求发送给设备，并完成加密操作。
 
-The header for dataq is as follows:
+dataq 的头部如下：
 
 ```c
 struct virtio_crypto_op_header {
@@ -1102,25 +1028,18 @@ struct virtio_crypto_op_header {
 ```
 
 ::::{note}
-If VIRTIO_CRYPTO_F_REVISION_1 is not negotiated the `flag` is ignored.
+如果未协商 VIRTIO_CRYPTO_F_REVISION_1，`flag` 被忽略。
 
-If VIRTIO_CRYPTO_F_REVISION_1 is negotiated but VIRTIO_CRYPTO_F_\<SERVICE\>_STATELESS_MODE
-is not negotiated, then the device SHOULD reject \<SERVICE\> requests if
-VIRTIO_CRYPTO_FLAG_SESSION_MODE is not set (in `flag`).
+如果协商了 VIRTIO_CRYPTO_F_REVISION_1 但未协商 VIRTIO_CRYPTO_F_\<SERVICE\>_STATELESS_MODE，那么当 `flag` 中没有置起 VIRTIO_CRYPTO_FLAG_SESSION_MODE 时，设备**应当**拒绝 \<SERVICE\> 请求。
 
-For VIRTIO_CRYPTO_IPSEC_OUTBOUND and VIRTIO_CRYPTO_IPSEC_INBOUND opcodes,
-`algo` is ignored.
+对于 VIRTIO_CRYPTO_IPSEC_OUTBOUND 和 VIRTIO_CRYPTO_IPSEC_INBOUND 这两个 opcode，`algo` 被忽略。
 
-For VIRTIO_CRYPTO_IPSEC_OUTBOUND opcode, `session_id` MUST be set to
-one of the resource objects `id` created using
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA resource type.
+对于 VIRTIO_CRYPTO_IPSEC_OUTBOUND，`session_id` **必须**设为用 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 资源类型创建的某个资源对象的 `id`。
 
-For VIRTIO_CRYPTO_IPSEC_INBOUND opcode, `session_id` MUST be set to
-one of the resource objects `id` created using
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA resource type.
+对于 VIRTIO_CRYPTO_IPSEC_INBOUND，`session_id` **必须**设为用 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA 资源类型创建的某个资源对象的 `id`。
 ::::
 
-The dataq request is composed of four parts:
+dataq 请求由四部分组成：
 
 ```c
 struct virtio_crypto_op_data_req {
@@ -1141,84 +1060,83 @@ struct virtio_crypto_op_data_req {
 };
 ```
 
-`header` is a general header (see above).
+`header` 是通用头部（见上文）。
 
-`op_flf` is the opcode (in `header`) specific header.
+`op_flf` 是与 `header` 中 opcode 对应的头部。
 
-`flf_len` depends on the VIRTIO_CRYPTO_F_REVISION_1 feature bit
-(see below).
+`flf_len` 取决于 VIRTIO_CRYPTO_F_REVISION_1 特性位（见下文）。
 
-`op_vlf` is the opcode (in `header`) specific parameters.
+`op_vlf` 是与 `header` 中 opcode 对应的参数。
 
-`vlf_len` is the size of the specific structure used.
+`vlf_len` 是所用具体结构的大小。
 
-- If the the opcode (in `header`) is VIRTIO_CRYPTO_CIPHER_ENCRYPT
-      or VIRTIO_CRYPTO_CIPHER_DECRYPT then:
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_CIPHER_ENCRYPT
+      或 VIRTIO_CRYPTO_CIPHER_DECRYPT，那么：
 
-  - If VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE is negotiated, `op_flf` is
-            struct virtio_crypto_sym_data_flf_stateless, and `op_vlf` is struct
-            virtio_crypto_sym_data_vlf_stateless.
+  - 若协商了 VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE，`op_flf` 为
+            struct virtio_crypto_sym_data_flf_stateless，`op_vlf` 为
+            struct virtio_crypto_sym_data_vlf_stateless。
 
-  - If VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE is NOT negotiated, `op_flf`
-            is struct virtio_crypto_sym_data_flf if VIRTIO_CRYPTO_F_REVISION_1 is negotiated
-            and struct virtio_crypto_sym_data_flf is padded to 48 bytes if NOT negotiated,
-            and `op_vlf` is struct virtio_crypto_sym_data_vlf.
+  - 若未协商 VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE，则协商了
+            VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+            struct virtio_crypto_sym_data_flf，未协商时该结构补齐到 48 字节；
+            `op_vlf` 为 struct virtio_crypto_sym_data_vlf。
 
-- If the the opcode (in `header`) is VIRTIO_CRYPTO_HASH:
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_HASH，那么：
 
-  - If VIRTIO_CRYPTO_F_HASH_STATELESS_MODE is negotiated, `op_flf` is
-            struct virtio_crypto_hash_data_flf_stateless, and `op_vlf` is struct
-            virtio_crypto_hash_data_vlf_stateless.
+  - 若协商了 VIRTIO_CRYPTO_F_HASH_STATELESS_MODE，`op_flf` 为
+            struct virtio_crypto_hash_data_flf_stateless，`op_vlf` 为
+            struct virtio_crypto_hash_data_vlf_stateless。
 
-  - If VIRTIO_CRYPTO_F_HASH_STATELESS_MODE is NOT negotiated, `op_flf`
-            is struct virtio_crypto_hash_data_flf if VIRTIO_CRYPTO_F_REVISION_1 is negotiated
-            and struct virtio_crypto_hash_data_flf is padded to 48 bytes if NOT negotiated,
-            and `op_vlf` is struct virtio_crypto_hash_data_vlf.
+  - 若未协商 VIRTIO_CRYPTO_F_HASH_STATELESS_MODE，则协商了
+            VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+            struct virtio_crypto_hash_data_flf，未协商时该结构补齐到 48 字节；
+            `op_vlf` 为 struct virtio_crypto_hash_data_vlf。
 
-- If the the opcode (in `header`) is VIRTIO_CRYPTO_MAC:
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_MAC，那么：
 
-  - If VIRTIO_CRYPTO_F_MAC_STATELESS_MODE is negotiated, `op_flf` is
-            struct virtio_crypto_mac_data_flf_stateless, and `op_vlf` is struct
-            virtio_crypto_mac_data_vlf_stateless.
+  - 若协商了 VIRTIO_CRYPTO_F_MAC_STATELESS_MODE，`op_flf` 为
+            struct virtio_crypto_mac_data_flf_stateless，`op_vlf` 为
+            struct virtio_crypto_mac_data_vlf_stateless。
 
-  - If VIRTIO_CRYPTO_F_MAC_STATELESS_MODE is NOT negotiated, `op_flf`
-            is struct virtio_crypto_mac_data_flf if VIRTIO_CRYPTO_F_REVISION_1 is negotiated
-            and struct virtio_crypto_mac_data_flf is padded to 48 bytes if NOT negotiated,
-            and `op_vlf` is struct virtio_crypto_mac_data_vlf.
+  - 若未协商 VIRTIO_CRYPTO_F_MAC_STATELESS_MODE，则协商了
+            VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+            struct virtio_crypto_mac_data_flf，未协商时该结构补齐到 48 字节；
+            `op_vlf` 为 struct virtio_crypto_mac_data_vlf。
 
-- If the the opcode (in `header`) is VIRTIO_CRYPTO_AEAD_ENCRYPT
-      or VIRTIO_CRYPTO_AEAD_DECRYPT then:
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_AEAD_ENCRYPT
+      或 VIRTIO_CRYPTO_AEAD_DECRYPT，那么：
 
-  - If VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE is negotiated, `op_flf` is
-            struct virtio_crypto_aead_data_flf_stateless, and `op_vlf` is struct
-            virtio_crypto_aead_data_vlf_stateless.
+  - 若协商了 VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE，`op_flf` 为
+            struct virtio_crypto_aead_data_flf_stateless，`op_vlf` 为
+            struct virtio_crypto_aead_data_vlf_stateless。
 
-  - If VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE is NOT negotiated, `op_flf`
-            is struct virtio_crypto_aead_data_flf if VIRTIO_CRYPTO_F_REVISION_1 is negotiated
-            and struct virtio_crypto_aead_data_flf is padded to 48 bytes if NOT negotiated,
-            and `op_vlf` is struct virtio_crypto_aead_data_vlf.
+  - 若未协商 VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE，则协商了
+            VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+            struct virtio_crypto_aead_data_flf，未协商时该结构补齐到 48 字节；
+            `op_vlf` 为 struct virtio_crypto_aead_data_vlf。
 
-- If the opcode (in `header`) is VIRTIO_CRYPTO_AKCIPHER_ENCRYPT, VIRTIO_CRYPTO_AKCIPHER_DECRYPT,
-      VIRTIO_CRYPTO_AKCIPHER_SIGN or VIRTIO_CRYPTO_AKCIPHER_VERIFY then:
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_AKCIPHER_ENCRYPT、
+      VIRTIO_CRYPTO_AKCIPHER_DECRYPT、VIRTIO_CRYPTO_AKCIPHER_SIGN 或
+      VIRTIO_CRYPTO_AKCIPHER_VERIFY，那么：
 
-  - If VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE is negotiated, `op_flf` is
-            struct virtio_crypto_akcipher_data_flf_statless, and `op_vlf` is struct
-            virtio_crypto_akcipher_data_vlf_stateless.
+  - 若协商了 VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE，`op_flf` 为
+            struct virtio_crypto_akcipher_data_flf_statless，`op_vlf` 为
+            struct virtio_crypto_akcipher_data_vlf_stateless。
 
-  - If VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE is NOT negotiated, `op_flf`
-            is struct virtio_crypto_akcipher_data_flf if VIRTIO_CRYPTO_F_REVISION_1 is negotiated
-            and struct virtio_crypto_akcipher_data_flf is padded to 48 bytes if NOT negotiated,
-            and `op_vlf` is struct virtio_crypto_akcipher_data_vlf.
+  - 若未协商 VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE，则协商了
+            VIRTIO_CRYPTO_F_REVISION_1 时 `op_flf` 为
+            struct virtio_crypto_akcipher_data_flf，未协商时该结构补齐到 48 字节；
+            `op_vlf` 为 struct virtio_crypto_akcipher_data_vlf。
 
-- If the the opcode (in `header`) is VIRTIO_CRYPTO_IPSEC_OUTBOUND
-      or VIRTIO_CRYPTO_IPSEC_INBOUND then:
+- 如果 `header` 中的 opcode 是 VIRTIO_CRYPTO_IPSEC_OUTBOUND
+      或 VIRTIO_CRYPTO_IPSEC_INBOUND，那么：
 
-  - `op_flf` is struct virtio_crypto_ipsec_data_flf and
-            `op_vlf` is struct virtio_crypto_ipsec_data_vlf.
-    	Works only for session mode.
+  - `op_flf` 为 struct virtio_crypto_ipsec_data_flf，
+            `op_vlf` 为 struct virtio_crypto_ipsec_data_vlf。
+    	只支持会话模式。
 
-`inhdr` is a unified input header that used to return the status of
-the operations, is defined as follows:
+`inhdr` 是一个统一的输入头，用来返回操作状态，定义如下：
 
 ```c
 struct virtio_crypto_inhdr {
@@ -1227,9 +1145,9 @@ struct virtio_crypto_inhdr {
 ```
 
 (sec:device-types-crypto-device-device-operation-hash-service-operation)=
-### HASH Service Operation
+### HASH 服务操作
 
-Session mode HASH service requests are as follows:
+会话模式的 HASH 服务请求如下：
 
 ```c
 struct virtio_crypto_hash_data_flf {
@@ -1250,16 +1168,11 @@ struct virtio_crypto_hash_data_vlf {
 };
 ```
 
-Each data request uses the virtio_crypto_hash_data_flf structure and the
-virtio_crypto_hash_data_vlf structure to store information used to run the
-HASH operations.
+每个数据请求都用 virtio_crypto_hash_data_flf 结构和 virtio_crypto_hash_data_vlf 结构存放运行 HASH 操作所需的信息。
 
-`src_data` is the source data that will be processed.
-`src_data_len` is the length of source data.
-`hash_result` is the result data and `hash_result_len` is the length
-of it.
+`src_data` 是待处理的源数据，`src_data_len` 是源数据的长度。`hash_result` 是结果数据，`hash_result_len` 是其长度。
 
-Stateless mode HASH service requests are as follows:
+无状态模式的 HASH 服务请求如下：
 
 ```c
 struct virtio_crypto_hash_data_flf_stateless {
@@ -1288,51 +1201,46 @@ struct virtio_crypto_hash_data_vlf_stateless {
 (drivernormative:device-types-crypto-device-device-operation-hash-service-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: HASH Service Operation
+#### 驱动要求：HASH 服务操作
 
-- If the driver uses the session mode, then the driver MUST set `session_id`
-      in struct virtio_crypto_op_header to a valid value assigned by the device when the
-      session was created.
+- 如果驱动使用会话模式，那么驱动**必须**把 struct virtio_crypto_op_header 中的
+      `session_id` 设为创建会话时设备分配的有效值。
 
-- If the VIRTIO_CRYPTO_F_HASH_STATELESS_MODE feature bit is negotiated, 1) if the
-      driver uses the stateless mode, then the driver MUST set the `flag` field in
-      struct virtio_crypto_op_header to ZERO and MUST set the fields in struct
-      virtio_crypto_hash_data_flf_stateless.sess_para, 2) if the driver uses the session
-      mode, then the driver MUST set the `flag` field in struct virtio_crypto_op_header
-      to VIRTIO_CRYPTO_FLAG_SESSION_MODE.
+- 如果协商了 VIRTIO_CRYPTO_F_HASH_STATELESS_MODE 特性位：1) 驱动使用无状态
+      模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag` 字段置为 ZERO，
+      并**必须**设置 struct virtio_crypto_hash_data_flf_stateless.sess_para 中的各字段；
+      2) 驱动使用会话模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag`
+      字段置为 VIRTIO_CRYPTO_FLAG_SESSION_MODE。
 
-- The driver MUST set `opcode` in struct virtio_crypto_op_header to VIRTIO_CRYPTO_HASH.
+- 驱动**必须**把 struct virtio_crypto_op_header 中的 `opcode` 置为 VIRTIO_CRYPTO_HASH。
 
 (devicenormative:device-types-crypto-device-device-operation-hash-service-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: HASH Service Operation
+#### 设备要求：HASH 服务操作
 
-- The device MUST use the corresponding structure according to the `opcode`
-      in the data general header.
+- 设备**必须**依据数据通用头中的 `opcode` 使用对应的结构。
 
-- If the VIRTIO_CRYPTO_F_HASH_STATELESS_MODE feature bit is negotiated, the device
-      MUST parse `flag` field in struct virtio_crypto_op_header in order to decide
-      which mode the driver uses.
+- 如果协商了 VIRTIO_CRYPTO_F_HASH_STATELESS_MODE 特性位，设备**必须**解析
+      struct virtio_crypto_op_header 中的 `flag` 字段，以判断驱动用的是哪种模式。
 
-- The device MUST copy the results of HASH operations in the hash_result[] if HASH
-      operations success.
+- HASH 操作成功时，设备**必须**把结果写入 hash_result[]。
 
-- The device MUST set `status` in struct virtio_crypto_inhdr to one of the
-      following values of enum VIRTIO_CRYPTO_STATUS:
+- 设备**必须**把 struct virtio_crypto_inhdr 中的 `status` 置为 enum
+      VIRTIO_CRYPTO_STATUS 中的某个值：
 
-  - VIRTIO_CRYPTO_OK if the operation success.
+  - 操作成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+  - 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-  - VIRTIO_CRYPTO_INVSESS if the session ID invalid when in session mode.
+  - 会话模式下会话 ID 无效时为 VIRTIO_CRYPTO_INVSESS。
 
-  - VIRTIO_CRYPTO_ERR if any failure not mentioned above occurs.
+  - 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
 (sec:device-types-crypto-device-device-operation-mac-service-operation)=
-### MAC Service Operation
+### MAC 服务操作
 
-Session mode MAC service requests are as follows:
+会话模式的 MAC 服务请求如下：
 
 ```c
 struct virtio_crypto_mac_data_flf {
@@ -1350,16 +1258,11 @@ struct virtio_crypto_mac_data_vlf {
 };
 ```
 
-Each request uses the virtio_crypto_mac_data_flf structure and the
-virtio_crypto_mac_data_vlf structure to store information used to run the
-MAC operations.
+每个请求都用 virtio_crypto_mac_data_flf 结构和 virtio_crypto_mac_data_vlf 结构存放运行 MAC 操作所需的信息。
 
-`src_data` is the source data that will be processed.
-`src_data_len` is the length of source data.
-`hash_result` is the result data and `hash_result_len` is the length
-of it.
+`src_data` 是待处理的源数据，`src_data_len` 是源数据的长度。`hash_result` 是结果数据，`hash_result_len` 是其长度。
 
-Stateless mode MAC service requests are as follows:
+无状态模式的 MAC 服务请求如下：
 
 ```c
 struct virtio_crypto_mac_data_flf_stateless {
@@ -1389,54 +1292,49 @@ struct virtio_crypto_mac_data_vlf_stateless {
 };
 ```
 
-`auth_key` is the authenticated key that will be used during the process.
-`auth_key_len` is the length of the key.
+`auth_key` 是处理过程中要用的认证密钥，`auth_key_len` 是该密钥的长度。
 
 (drivernormative:device-types-crypto-device-device-operation-mac-service-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: MAC Service Operation
+#### 驱动要求：MAC 服务操作
 
-- If the driver uses the session mode, then the driver MUST set `session_id`
-      in struct virtio_crypto_op_header to a valid value assigned by the device when the
-      session was created.
+- 如果驱动使用会话模式，那么驱动**必须**把 struct virtio_crypto_op_header 中的
+      `session_id` 设为创建会话时设备分配的有效值。
 
-- If the VIRTIO_CRYPTO_F_MAC_STATELESS_MODE feature bit is negotiated, 1) if the
-      driver uses the stateless mode, then the driver MUST set the `flag` field
-      in struct virtio_crypto_op_header to ZERO and MUST set the fields in struct
-      virtio_crypto_mac_data_flf_stateless.sess_para, 2) if the driver uses the session
-      mode, then the driver MUST set the `flag` field in struct virtio_crypto_op_header
-      to VIRTIO_CRYPTO_FLAG_SESSION_MODE.
+- 如果协商了 VIRTIO_CRYPTO_F_MAC_STATELESS_MODE 特性位：1) 驱动使用无状态模式时，
+      **必须**把 struct virtio_crypto_op_header 中的 `flag` 字段置为 ZERO，
+      并**必须**设置 struct virtio_crypto_mac_data_flf_stateless.sess_para 中的各字段；
+      2) 驱动使用会话模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag`
+      字段置为 VIRTIO_CRYPTO_FLAG_SESSION_MODE。
 
-- The driver MUST set `opcode` in struct virtio_crypto_op_header to VIRTIO_CRYPTO_MAC.
+- 驱动**必须**把 struct virtio_crypto_op_header 中的 `opcode` 置为 VIRTIO_CRYPTO_MAC。
 
 (devicenormative:device-types-crypto-device-device-operation-mac-service-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: MAC Service Operation
+#### 设备要求：MAC 服务操作
 
-- If the VIRTIO_CRYPTO_F_MAC_STATELESS_MODE feature bit is negotiated, the device
-      MUST parse `flag` field in struct virtio_crypto_op_header in order to decide
-  	which mode the driver uses.
+- 如果协商了 VIRTIO_CRYPTO_F_MAC_STATELESS_MODE 特性位，设备**必须**解析
+      struct virtio_crypto_op_header 中的 `flag` 字段，以判断驱动用的是哪种模式。
 
-- The device MUST copy the results of MAC operations in the hash_result[] if HASH
-      operations success.
+- MAC 操作成功时，设备**必须**把结果写入 hash_result[]。
 
-- The device MUST set `status` in struct virtio_crypto_inhdr to one of the
-      following values of enum VIRTIO_CRYPTO_STATUS:
+- 设备**必须**把 struct virtio_crypto_inhdr 中的 `status` 置为 enum
+      VIRTIO_CRYPTO_STATUS 中的某个值：
 
-  - VIRTIO_CRYPTO_OK if the operation success.
+  - 操作成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+  - 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-  - VIRTIO_CRYPTO_INVSESS if the session ID invalid when in session mode.
+  - 会话模式下会话 ID 无效时为 VIRTIO_CRYPTO_INVSESS。
 
-  - VIRTIO_CRYPTO_ERR if any failure not mentioned above occurs.
+  - 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
 (sec:device-types-crypto-device-device-operation-symmetric-algorithms-operation)=
-### Symmetric algorithms Operation
+### 对称算法操作
 
-Session mode CIPHER service requests are as follows:
+会话模式的 CIPHER 服务请求如下：
 
 ```c
 struct virtio_crypto_cipher_data_flf {
@@ -1482,7 +1380,7 @@ struct virtio_crypto_cipher_data_vlf {
 };
 ```
 
-Session mode requests of algorithm chaining are as follows:
+会话模式的算法链式请求如下：
 
 ```c
 struct virtio_crypto_alg_chain_data_flf {
@@ -1525,7 +1423,7 @@ struct virtio_crypto_alg_chain_data_vlf {
 };
 ```
 
-Session mode requests of symmetric algorithm are as follows:
+会话模式的对称算法请求如下：
 
 ```c
 struct virtio_crypto_sym_data_flf {
@@ -1544,30 +1442,25 @@ struct virtio_crypto_sym_data_vlf {
 };
 ```
 
-Each request uses the virtio_crypto_sym_data_flf structure and the
-virtio_crypto_sym_data_flf structure to store information used to run the
-CIPHER operations.
+每个请求都用 virtio_crypto_sym_data_flf 结构和 virtio_crypto_sym_data_flf 结构存放运行 CIPHER 操作所需的信息。
 
-`op_type_flf` is the `op_type` specific header, it MUST starts
-with or be one of the following structures:
+`op_type_flf` 是与 `op_type` 对应的头部，**必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_cipher_data_flf
 
 - struct virtio_crypto_alg_chain_data_flf
 
-The length of `op_type_flf` is fixed to 40 bytes, the data of unused
-part (if has) will be ignored.
+`op_type_flf` 的长度固定为 40 字节，未使用部分的数据（如果有）会被忽略。
 
-`op_type_vlf` is the `op_type` specific parameters, it MUST starts
-with or be one of the following structures:
+`op_type_vlf` 是与 `op_type` 对应的参数，**必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_cipher_data_vlf
 
 - struct virtio_crypto_alg_chain_data_vlf
 
-`sym_para_len` is the size of the specific structure used.
+`sym_para_len` 是所用具体结构的大小。
 
-Stateless mode CIPHER service requests are as follows:
+无状态模式的 CIPHER 服务请求如下：
 
 ```c
 struct virtio_crypto_cipher_data_flf_stateless {
@@ -1608,7 +1501,7 @@ struct virtio_crypto_cipher_data_vlf_stateless {
 };
 ```
 
-Stateless mode requests of algorithm chaining are as follows:
+无状态模式的算法链式请求如下：
 
 ```c
 struct virtio_crypto_alg_chain_data_flf_stateless {
@@ -1680,7 +1573,7 @@ struct virtio_crypto_alg_chain_data_vlf_stateless {
 };
 ```
 
-Stateless mode requests of symmetric algorithm are as follows:
+无状态模式的对称算法请求如下：
 
 ```c
 struct virtio_crypto_sym_data_flf_stateless {
@@ -1698,99 +1591,91 @@ struct virtio_crypto_sym_data_vlf_stateless {
 };
 ```
 
-`op_type_flf` is the `op_type` specific header, it MUST starts
-with or be one of the following structures:
+`op_type_flf` 是与 `op_type` 对应的头部，**必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_cipher_data_flf_stateless
 
 - struct virtio_crypto_alg_chain_data_flf_stateless
 
-The length of `op_type_flf` is fixed to 72 bytes, the data of unused
-part (if has) will be ignored.
+`op_type_flf` 的长度固定为 72 字节，未使用部分的数据（如果有）会被忽略。
 
-`op_type_vlf` is the `op_type` specific parameters, it MUST starts
-with or be one of the following structures:
+`op_type_vlf` 是与 `op_type` 对应的参数，**必须**以下列结构之一开头，或者本身就是其中之一：
 
 - struct virtio_crypto_cipher_data_vlf_stateless
 
 - struct virtio_crypto_alg_chain_data_vlf_stateless
 
-`sym_para_len` is the size of the specific structure used.
+`sym_para_len` 是所用具体结构的大小。
 
 (drivernormative:device-types-crypto-device-device-operation-symmetric-algorithms-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Symmetric algorithms Operation
+#### 驱动要求：对称算法操作
 
-- If the driver uses the session mode, then the driver MUST set `session_id`
-      in struct virtio_crypto_op_header to a valid value assigned by the device when the
-      session was created.
+- 如果驱动使用会话模式，那么驱动**必须**把 struct virtio_crypto_op_header 中的
+      `session_id` 设为创建会话时设备分配的有效值。
 
-- If the VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE feature bit is negotiated, 1) if the
-      driver uses the stateless mode, then the driver MUST set the `flag` field in
-      struct virtio_crypto_op_header to ZERO and MUST set the fields in struct
-      virtio_crypto_cipher_data_flf_stateless.sess_para or struct
-      virtio_crypto_alg_chain_data_flf_stateless.sess_para, 2) if the driver uses the
-      session mode, then the driver MUST set the `flag` field in struct
-      virtio_crypto_op_header to VIRTIO_CRYPTO_FLAG_SESSION_MODE.
+- 如果协商了 VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE 特性位：1) 驱动使用无状态
+      模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag` 字段置为 ZERO，
+      并**必须**设置 struct virtio_crypto_cipher_data_flf_stateless.sess_para 或
+      struct virtio_crypto_alg_chain_data_flf_stateless.sess_para 中的各字段；
+      2) 驱动使用会话模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag`
+      字段置为 VIRTIO_CRYPTO_FLAG_SESSION_MODE。
 
-- The driver MUST set the `opcode` field in struct virtio_crypto_op_header
-      to VIRTIO_CRYPTO_CIPHER_ENCRYPT or VIRTIO_CRYPTO_CIPHER_DECRYPT.
+- 驱动**必须**把 struct virtio_crypto_op_header 中的 `opcode` 字段置为
+      VIRTIO_CRYPTO_CIPHER_ENCRYPT 或 VIRTIO_CRYPTO_CIPHER_DECRYPT。
 
-- The driver MUST specify the fields of struct virtio_crypto_cipher_data_flf in
-      struct virtio_crypto_sym_data_flf and struct virtio_crypto_cipher_data_vlf in
-      struct virtio_crypto_sym_data_vlf if the request is based on VIRTIO_CRYPTO_SYM_OP_CIPHER.
+- 如果请求基于 VIRTIO_CRYPTO_SYM_OP_CIPHER，驱动**必须**在
+      struct virtio_crypto_sym_data_flf 中给出 struct virtio_crypto_cipher_data_flf
+      的各字段，并在 struct virtio_crypto_sym_data_vlf 中给出
+      struct virtio_crypto_cipher_data_vlf 的各字段。
 
-- The driver MUST specify the fields of struct virtio_crypto_alg_chain_data_flf
-      in struct virtio_crypto_sym_data_flf and struct virtio_crypto_alg_chain_data_vlf
-      in struct virtio_crypto_sym_data_vlf if the request is of the VIRTIO_CRYPTO_SYM_OP_ALGORITHM_CHAINING
-      type.
+- 如果请求是 VIRTIO_CRYPTO_SYM_OP_ALGORITHM_CHAINING 类型，驱动**必须**在
+      struct virtio_crypto_sym_data_flf 中给出 struct virtio_crypto_alg_chain_data_flf
+      的各字段，并在 struct virtio_crypto_sym_data_vlf 中给出
+      struct virtio_crypto_alg_chain_data_vlf 的各字段。
 
 (devicenormative:device-types-crypto-device-device-operation-symmetric-algorithms-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Symmetric algorithms Operation
+#### 设备要求：对称算法操作
 
-- If the VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE feature bit is negotiated, the device
-      MUST parse `flag` field in struct virtio_crypto_op_header in order to decide
-  	which mode the driver uses.
+- 如果协商了 VIRTIO_CRYPTO_F_CIPHER_STATELESS_MODE 特性位，设备**必须**解析
+      struct virtio_crypto_op_header 中的 `flag` 字段，以判断驱动用的是哪种模式。
 
-- The device MUST parse the virtio_crypto_sym_data_req based on the `opcode`
-      field in general header.
+- 设备**必须**依据通用头中的 `opcode` 字段解析 virtio_crypto_sym_data_req。
 
-- The device MUST parse the fields of struct virtio_crypto_cipher_data_flf in
-      struct virtio_crypto_sym_data_flf and struct virtio_crypto_cipher_data_vlf in
-      struct virtio_crypto_sym_data_vlf if the request is based on VIRTIO_CRYPTO_SYM_OP_CIPHER.
+- 如果请求基于 VIRTIO_CRYPTO_SYM_OP_CIPHER，设备**必须**解析
+      struct virtio_crypto_sym_data_flf 中的 struct virtio_crypto_cipher_data_flf
+      各字段，以及 struct virtio_crypto_sym_data_vlf 中的
+      struct virtio_crypto_cipher_data_vlf 各字段。
 
-- The device MUST parse the fields of struct virtio_crypto_alg_chain_data_flf
-      in struct virtio_crypto_sym_data_flf and struct virtio_crypto_alg_chain_data_vlf
-      in struct virtio_crypto_sym_data_vlf if the request is of the VIRTIO_CRYPTO_SYM_OP_ALGORITHM_CHAINING
-      type.
+- 如果请求是 VIRTIO_CRYPTO_SYM_OP_ALGORITHM_CHAINING 类型，设备**必须**解析
+      struct virtio_crypto_sym_data_flf 中的 struct virtio_crypto_alg_chain_data_flf
+      各字段，以及 struct virtio_crypto_sym_data_vlf 中的
+      struct virtio_crypto_alg_chain_data_vlf 各字段。
 
-- The device MUST copy the result of cryptographic operation in the dst_data[] in
-      both plain CIPHER mode and algorithms chain mode.
+- 无论是纯 CIPHER 模式还是算法链式模式，设备**必须**把加密操作的结果写入 dst_data[]。
 
-- The device MUST check the `para`.`add_len` is bigger than 0 before
-      parse the additional authenticated data in plain algorithms chain mode.
+- 在纯算法链式模式下解析附加认证数据之前，设备**必须**检查 `para`.`add_len` 大于 0。
 
-- The device MUST copy the result of HASH/MAC operation in the hash_result[] is
-      of the VIRTIO_CRYPTO_SYM_OP_ALGORITHM_CHAINING type.
+- 如果请求是 VIRTIO_CRYPTO_SYM_OP_ALGORITHM_CHAINING 类型，设备**必须**把 HASH/MAC 操作的结果写入 hash_result[]。
 
-- The device MUST set the `status` field in struct virtio_crypto_inhdr to
-      one of the following values of enum VIRTIO_CRYPTO_STATUS:
+- 设备**必须**把 struct virtio_crypto_inhdr 中的 `status` 字段置为 enum
+      VIRTIO_CRYPTO_STATUS 中的某个值：
 
-  - VIRTIO_CRYPTO_OK if the operation success.
+  - 操作成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+  - 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-  - VIRTIO_CRYPTO_INVSESS if the session ID is invalid in session mode.
+  - 会话模式下会话 ID 无效时为 VIRTIO_CRYPTO_INVSESS。
 
-  - VIRTIO_CRYPTO_ERR if failure not mentioned above occurs.
+  - 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
 (sec:device-types-crypto-device-device-operation-aead-service-operation)=
-### AEAD Service Operation
+### AEAD 服务操作
 
-Session mode requests of symmetric algorithm are as follows:
+会话模式的对称算法请求如下：
 
 ```c
 struct virtio_crypto_aead_data_flf {
@@ -1843,11 +1728,9 @@ struct virtio_crypto_aead_data_vlf {
 };
 ```
 
-Each request uses the virtio_crypto_aead_data_flf structure and the
-virtio_crypto_aead_data_flf structure to store information used to run the
-AEAD operations.
+每个请求都用 virtio_crypto_aead_data_flf 结构和 virtio_crypto_aead_data_flf 结构存放运行 AEAD 操作所需的信息。
 
-Stateless mode AEAD service requests are as follows:
+无状态模式的 AEAD 服务请求如下：
 
 ```c
 struct virtio_crypto_aead_data_flf_stateless {
@@ -1893,55 +1776,52 @@ struct virtio_crypto_aead_data_vlf_stateless {
 (drivernormative:device-types-crypto-device-device-operation-aead-service-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: AEAD Service Operation
+#### 驱动要求：AEAD 服务操作
 
-- If the driver uses the session mode, then the driver MUST set
-      `session_id` in struct virtio_crypto_op_header to a valid value assigned
-      by the device when the session was created.
+- 如果驱动使用会话模式，那么驱动**必须**把 struct virtio_crypto_op_header 中的
+      `session_id` 设为创建会话时设备分配的有效值。
 
-- If the VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE feature bit is negotiated, 1) if
-      the driver uses the stateless mode, then the driver MUST set the `flag`
-      field in struct virtio_crypto_op_header to ZERO and MUST set the fields in
-      struct virtio_crypto_aead_data_flf_stateless.sess_para, 2) if the driver uses
-      the session mode, then the driver MUST set the `flag` field in struct
-      virtio_crypto_op_header to VIRTIO_CRYPTO_FLAG_SESSION_MODE.
+- 如果协商了 VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE 特性位：1) 驱动使用无状态
+      模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag` 字段置为 ZERO，
+      并**必须**设置 struct virtio_crypto_aead_data_flf_stateless.sess_para 中的各字段；
+      2) 驱动使用会话模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag`
+      字段置为 VIRTIO_CRYPTO_FLAG_SESSION_MODE。
 
-- The driver MUST set the `opcode` field in struct virtio_crypto_op_header
-      to VIRTIO_CRYPTO_AEAD_ENCRYPT or VIRTIO_CRYPTO_AEAD_DECRYPT.
+- 驱动**必须**把 struct virtio_crypto_op_header 中的 `opcode` 字段置为
+      VIRTIO_CRYPTO_AEAD_ENCRYPT 或 VIRTIO_CRYPTO_AEAD_DECRYPT。
 
 (devicenormative:device-types-crypto-device-device-operation-aead-service-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: AEAD Service Operation
+#### 设备要求：AEAD 服务操作
 
-- If the VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE feature bit is negotiated, the
-      device MUST parse the virtio_crypto_aead_data_vlf_stateless based on the `opcode`
-  	field in general header.
+- 如果协商了 VIRTIO_CRYPTO_F_AEAD_STATELESS_MODE 特性位，设备**必须**依据
+      通用头中的 `opcode` 字段解析 virtio_crypto_aead_data_vlf_stateless。
 
-- The device MUST copy the result of cryptographic operation in the dst_data[].
+- 设备**必须**把加密操作的结果写入 dst_data[]。
 
-- The device MUST copy the authentication tag in the dst_data[] offset the cipher result.
+- 设备**必须**把认证标签写入 dst_data[] 中加密结果之后的偏移处。
 
-- The device MUST set the `status` field in struct virtio_crypto_inhdr to
-      one of the following values of enum VIRTIO_CRYPTO_STATUS:
+- 设备**必须**把 struct virtio_crypto_inhdr 中的 `status` 字段置为 enum
+      VIRTIO_CRYPTO_STATUS 中的某个值：
 
-- When the `opcode` field is VIRTIO_CRYPTO_AEAD_DECRYPT, the device MUST
-      verify and return the verification result to the driver.
+- 当 `opcode` 字段为 VIRTIO_CRYPTO_AEAD_DECRYPT 时，设备**必须**完成验证，
+      并把验证结果返回给驱动。
 
-  - VIRTIO_CRYPTO_OK if the operation success.
+  - 操作成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+  - 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-  - VIRTIO_CRYPTO_BADMSG if the verification result is incorrect.
+  - 验证结果不正确时为 VIRTIO_CRYPTO_BADMSG。
 
-  - VIRTIO_CRYPTO_INVSESS if the session ID invalid when in session mode.
+  - 会话模式下会话 ID 无效时为 VIRTIO_CRYPTO_INVSESS。
 
-  - VIRTIO_CRYPTO_ERR if any failure not mentioned above occurs.
+  - 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
 (sec:device-types-crypto-device-device-operation-akcipher-service-operation)=
-### AKCIPHER Service Operation
+### AKCIPHER 服务操作
 
-Session mode AKCIPHER requests are as follows:
+会话模式的 AKCIPHER 请求如下：
 
 ```c
 struct virtio_crypto_akcipher_data_flf {
@@ -1962,32 +1842,22 @@ struct virtio_crypto_akcipher_data_vlf {
 };
 ```
 
-Each data request uses the virtio_crypto_akcipher_flf structure and the virtio_crypto_akcipher_data_vlf
-structure to store information used to run the AKCIPHER operations.
+每个数据请求都用 virtio_crypto_akcipher_flf 结构和 virtio_crypto_akcipher_data_vlf 结构存放运行 AKCIPHER 操作所需的信息。
 
-For encryption, decryption, and signing:
-`src_data` is the source data that will be processed, note that for signing operations,
-src_data stores the data to be signed, which usually is the digest of some data rather than the
-data itself.
-`src_data_len` is the length of source data.
-`dst_result` is the result data and `dst_data_len` is the length of it. Note that the
-length of the result is not always exactly equal to dst_data_len, the driver needs to check how
-many bytes the device has written and calculate the actual length of the result.
+对于加密、解密和签名：
+`src_data` 是待处理的源数据。要注意，签名操作中 src_data 存放的是待签名数据，通常不是数据本身，而是其摘要。
+`src_data_len` 是源数据的长度。
+`dst_result` 是结果数据，`dst_data_len` 是其长度。要注意，结果的长度并不总等于 dst_data_len，驱动需要检查设备实际写了多少字节，算出结果的真实长度。
 
-For verification:
-`src_data_len` refers to the length of the signature, and `dst_data_len` refers to
-the length of signed data, where the signed data is usually the digest of some data.
-`src_data` is spliced by the signature and the signed data, the src_data with the lower
-address stores the signature, and the higher address stores the signed data.
-`dst_data` is always empty for verification.
+对于验证：
+`src_data_len` 指签名的长度，`dst_data_len` 指被签名数据的长度，被签名数据通常是某份数据的摘要。
+`src_data` 把签名和被签名数据拼接在一起：地址较低处放签名，地址较高处放被签名数据。
+验证时 `dst_data` 总是为空。
 
-Different algorithms have different signature formats.
-For the RSA algorithm, the result is determined by the padding algorithm specified by
-`padding_algo` in structure virtio_crypto_rsa_session_para.
+不同算法的签名格式不同。
+对于 RSA 算法，结果由 structure virtio_crypto_rsa_session_para 中 `padding_algo` 所指定的填充算法决定。
 
-For the ECDSA algorithm, the signature is composed of the following
-ASN.1 structure (see {ref}`RFC3279 <intro:rfc3279>`)
-and MUST be DER encoded (see {ref}`rfc6025 <intro:rfc6025>`).
+对于 ECDSA 算法，签名由下面的 ASN.1 结构组成（见 {ref}`RFC3279 <intro:rfc3279>`），并且**必须**用 DER 编码（见 {ref}`rfc6025 <intro:rfc6025>`）。
 
 ```c
 Ecdsa-Sig-Value ::= SEQUENCE {
@@ -1996,7 +1866,7 @@ Ecdsa-Sig-Value ::= SEQUENCE {
 }
 ```
 
-Stateless mode AKCIPHER service requests are as follows:
+无状态模式的 AKCIPHER 服务请求如下：
 
 ```c
 struct virtio_crypto_akcipher_data_flf_stateless {
@@ -2033,109 +1903,87 @@ struct virtio_crypto_akcipher_data_vlf_stateless {
 };
 ```
 
-In stateless mode, the format of key and signature, the meaning of src_data and dst_data, are all the same
-with session mode.
+无状态模式下，密钥和签名的格式、`src_data` 与 `dst_data` 的含义，都与会话模式相同。
 
 (drivernormative:device-types-crypto-device-device-operation-akcipher-service-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: AKCIPHER Service Operation
+#### 驱动要求：AKCIPHER 服务操作
 
-- If the driver uses the session mode, then the driver MUST set
-      `session_id` in struct virtio_crypto_op_header to a valid
-      value assigned by the device when the session was created.
+- 如果驱动使用会话模式，那么驱动**必须**把 struct virtio_crypto_op_header 中的
+      `session_id` 设为创建会话时设备分配的有效值。
 
-- If the VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE feature bit is negotiated, 1) if the
-      driver uses the stateless mode, then the driver MUST set the `flag` field in
-      struct virtio_crypto_op_header to ZERO and MUST set the fields in struct
-      virtio_crypto_akcipher_flf_stateless.sess_para, 2) if the driver uses the session
-      mode, then the driver MUST set the `flag` field in struct virtio_crypto_op_header
-      to VIRTIO_CRYPTO_FLAG_SESSION_MODE.
+- 如果协商了 VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE 特性位：1) 驱动使用无状态
+      模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag` 字段置为 ZERO，
+      并**必须**设置 struct virtio_crypto_akcipher_flf_stateless.sess_para 中的各字段；
+      2) 驱动使用会话模式时，**必须**把 struct virtio_crypto_op_header 中的 `flag`
+      字段置为 VIRTIO_CRYPTO_FLAG_SESSION_MODE。
 
-- The driver MUST set the `opcode` field in struct virtio_crypto_op_header
-      to one of VIRTIO_CRYPTO_AKCIPHER_ENCRYPT, VIRTIO_CRYPTO_AKCIPHER_DESTROY_SESSION,
-      VIRTIO_CRYPTO_AKCIPHER_SIGN, and VIRTIO_CRYPTO_AKCIPHER_VERIFY.
+- 驱动**必须**把 struct virtio_crypto_op_header 中的 `opcode` 字段置为下列之一：
+      VIRTIO_CRYPTO_AKCIPHER_ENCRYPT、VIRTIO_CRYPTO_AKCIPHER_DESTROY_SESSION、
+      VIRTIO_CRYPTO_AKCIPHER_SIGN、VIRTIO_CRYPTO_AKCIPHER_VERIFY。
 
 (devicenormative:device-types-crypto-device-device-operation-akcipher-service-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: AKCIPHER Service Operation
+#### 设备要求：AKCIPHER 服务操作
 
-- If the VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE feature bit is negotiated, the
-      device MUST parse the virtio_crypto_akcipher_data_vlf_stateless based on the `opcode`
-      field in general header.
+- 如果协商了 VIRTIO_CRYPTO_F_AKCIPHER_STATELESS_MODE 特性位，设备**必须**依据
+      通用头中的 `opcode` 字段解析 virtio_crypto_akcipher_data_vlf_stateless。
 
-- The device MUST copy the result of cryptographic operation in the dst_data[].
+- 设备**必须**把加密操作的结果写入 dst_data[]。
 
-- The device MUST set the `status` field in struct virtio_crypto_inhdr to
-      one of the following values of enum VIRTIO_CRYPTO_STATUS:
+- 设备**必须**把 struct virtio_crypto_inhdr 中的 `status` 字段置为 enum
+      VIRTIO_CRYPTO_STATUS 中的某个值：
 
-  - VIRTIO_CRYPTO_OK if the operation success.
+  - 操作成功时为 VIRTIO_CRYPTO_OK。
 
-  - VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+  - 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-  - VIRTIO_CRYPTO_BADMSG if the verification result is incorrect.
+  - 验证结果不正确时为 VIRTIO_CRYPTO_BADMSG。
 
-  - VIRTIO_CRYPTO_INVSESS if the session ID invalid when in session mode.
+  - 会话模式下会话 ID 无效时为 VIRTIO_CRYPTO_INVSESS。
 
-  - VIRTIO_CRYPTO_KEY_REJECTED if the signature verification failed.
+  - 签名验证失败时为 VIRTIO_CRYPTO_KEY_REJECTED。
 
-  - VIRTIO_CRYPTO_ERR if any failure not mentioned above occurs.
+  - 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
 (sec:device-types-crypto-device-device-operation-ipsec-service-operation)=
-### IPSEC Service Operation
+### IPSEC 服务操作
 
-A crypto device can support the processing of IPsec protocol operations.
-In addition to standard crypto processing, the IPsec protocol operations
-are also handled by the crypto device as a lookaside operation.
+加密设备可以支持 IPsec 协议操作的处理。除常规的密码处理之外，IPsec 协议操作还作为旁路（lookaside）操作由加密设备承担。
 
-IPsec Inbound processing: The device performs decryption, authentication,
-integrity checking and remove additional headers, including tunnel header if
-in tunnel mode, as well as the ESP/AH header on the given packet(See {ref}`IPSEC <intro:ipsec>` RFC).
-The resulting packet contains only the plain data.
+IPsec 入方向处理：设备对给定报文执行解密、认证、完整性检查，去掉附加头部（隧道模式下包括隧道头）以及 ESP/AH 头（见 {ref}`IPSEC <intro:ipsec>` RFC）。处理得到的报文只含明文数据。
 
-The driver can request IPsec Inbound processing by
+驱动要请求 IPsec 入方向处理，可以：
 
-- Creating inbound SAs using the VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA command.
+- 用 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA 命令创建入方向 SA。
 
-- Setting the `opcode` in struct virtio_crypto_op_data_req to
-  VIRTIO_CRYPTO_IPSEC_INBOUND.
+- 把 struct virtio_crypto_op_data_req 中的 `opcode` 设为
+  VIRTIO_CRYPTO_IPSEC_INBOUND。
 
-IPsec Outbound processing: The device performs encryption, attach ICV,
-update/add IP header and add ESP/AH header/trailer. The resulting packet
-contains encrypted data along with the IPsec header and trailer.
+IPsec 出方向处理：设备执行加密、附加 ICV、更新/添加 IP 头，并添加 ESP/AH 头及尾部。处理得到的报文包含加密数据以及 IPsec 头和尾。
 
-The driver can request IPsec outbound processing by
+驱动要请求 IPsec 出方向处理，可以：
 
-- Creating outbound SAs using the VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA command.
+- 用 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 命令创建出方向 SA。
 
-- Setting the `opcode` in struct virtio_crypto_op_data_req to
-  VIRTIO_CRYPTO_IPSEC_OUTBOUND.
+- 把 struct virtio_crypto_op_data_req 中的 `opcode` 设为
+  VIRTIO_CRYPTO_IPSEC_OUTBOUND。
 
-A crypto device can support number of IPsec SAs, allowing it to manage multiple secure
-connections simultaneously.
-See {numref}`{number} <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects>`
-for IPsec SA information.
+一个加密设备可以支持多个 IPsec SA，从而同时管理多条安全连接。IPsec SA 的信息见 {numref}`{number} <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects>`。
 
-The device and the driver indicate IPsec SA resource limits using the
-VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP capability specifying the limits on the number of
-IPsec outbound and inbound SA resource objects.
-The VIRTIO_CRYPTO_IPSEC_SA_CAP capability  specifies the IPsec protocol capabilities
-supported by the device. The driver indicates the IPsec parameters by setting
-VIRTIO_CRYPTO_IPSEC_SA_CAP capability prior to adding any resource object.
+设备与驱动通过 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP capability 表明 IPsec SA 的资源限制，即出方向、入方向 SA 资源对象的数量上限。VIRTIO_CRYPTO_IPSEC_SA_CAP capability 则给出设备支持的 IPsec 协议能力。驱动在添加任何资源对象之前，先设置 VIRTIO_CRYPTO_IPSEC_SA_CAP capability，以此表明所用的 IPsec 参数。
 
-The driver controls the IPsec SA resource object using administration commands described in
-{numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>`.
+驱动用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>` 中所述的管理命令来管理 IPsec SA 资源对象。
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities)=
-#### Device and driver capabilities
+#### 设备与驱动的 capabilities
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap)=
 ##### VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP
 
-The VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP capability indicates the IPsec SA resource limits.
-`cap_specific_data` is in the format
-`struct virtio_crypto_ipsec_resource_cap`.
+VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP capability 表明 IPsec SA 的资源限制。`cap_specific_data` 的格式为 `struct virtio_crypto_ipsec_resource_cap`。
 
 ```c
 struct virtio_crypto_ipsec_resource_cap {
@@ -2144,17 +1992,12 @@ struct virtio_crypto_ipsec_resource_cap {
 };
 ```
 
-`inb_sa_limit`, and `outb_sa_limit` denote the maximum number of IPsec
-security Associations (SAs) that can be utilized for IPsec inbound and outbound processing,
-respectively, which the device is capable of creating.
+`inb_sa_limit` 和 `outb_sa_limit` 分别表示设备能够创建的、可用于 IPsec 入方向与出方向处理的安全关联（SA）数量上限。
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap)=
 ##### VIRTIO_CRYPTO_IPSEC_SA_CAP
 
-The VIRTIO_CRYPTO_IPSEC_SA_CAP capability lists the supported IPsec modes along with
-the supported cryptographic, authentication algorithms and anti-replay window size for
-each IPsec mode.
-`cap_specific_data` is in the format `struct virtio_crypto_ipsec_sa_cap_data`.
+VIRTIO_CRYPTO_IPSEC_SA_CAP capability 列出支持的 IPsec 模式，以及每种模式下支持的加密算法、认证算法和防重放窗口大小。`cap_specific_data` 的格式为 `struct virtio_crypto_ipsec_sa_cap_data`。
 
 (lst:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-virtio-crypto-ipsec-mode-cap)=
 ```c
@@ -2178,94 +2021,87 @@ struct virtio_crypto_ipsec_sa_cap_data {
 };
 ```
 
-`count` indicates number of valid entries in the `mode` array.
-`cap_mode[]` is an array of supported IPsec modes. Within each array entry:
+`count` 表示 `mode` 数组中有效表项的数量。`cap_mode[]` 是支持的 IPsec 模式数组。每个数组元素中：
 
-`mode` specifies the IPsec mode, as defined in table
-{numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-modes`.
-`max_replay_win_sz` specifies the maximum anti-replay window size the device supports.
-This field is applicable only for inbound operation.
+`mode` 指定 IPsec 模式，定义见表 {numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-modes`。
+`max_replay_win_sz` 指定设备支持的最大防重放窗口大小，仅适用于入方向操作。
 
-`options` Each bit indicates the IPsec protocol options supported by the device, as defined in table
-{numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-options`.
+`options` 的每一位表示设备支持的一种 IPsec 协议选项，定义见表 {numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-options`。
 
-`cipher_algo` CIPHER algorithms mask, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`.
+`cipher_algo` 是 CIPHER 算法掩码，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`。
 
-`hmac_algo` HMAC algorithms mask, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-mac-services>`.
+`hmac_algo` 是 HMAC 算法掩码，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-mac-services>`。
 
-`aead_algo` AEAD algorithms mask, see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-aead-services>`.
+`aead_algo` 是 AEAD 算法掩码，见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-aead-services>`。
 
-`max_cipher_key_len` is the maximum length of cipher key supported by the device.
+`max_cipher_key_len` 是设备支持的加密密钥最大长度。
 
-`max_auth_key_len` is the maximum length of authentication key supported by the device.
+`max_auth_key_len` 是设备支持的认证密钥最大长度。
 
-::::{list-table} IPsec Modes
+::::{list-table} IPsec 模式
 :name: table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-modes
 :header-rows: 1
 
-* - Type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 说明
 * - 0x0
   - -
-  - Reserved
+  - 保留
 * - 0x1
   - VIRTIO_CRYPTO_IPSEC_MODE_ESP_TUNNEL
-  - IPsec ESP protocol in tunnel mode
+  - 隧道模式下的 IPsec ESP 协议
 * - 0x2
   - VIRTIO_CRYPTO_IPSEC_MODE_ESP_TRANSPORT
-  - IPsec ESP protocol in transport mode
+  - 传输模式下的 IPsec ESP 协议
 * - 0x3
   - VIRTIO_CRYPTO_IPSEC_MODE_AH_TUNNEL
-  - IPsec AH protocol in tunnel mode
+  - 隧道模式下的 IPsec AH 协议
 * - 0x4
   - VIRTIO_CRYPTO_IPSEC_MODE_AH_TRANSPORT
-  - IPsec AH protocol in transport mode
+  - 传输模式下的 IPsec AH 协议
 ::::
 
-See {ref}`IPSEC <intro:ipsec>` for more information on tunnel and transport modes in ESP/AH IPsec processing.
+ESP/AH IPsec 处理中的隧道模式和传输模式，更多说明见 {ref}`IPSEC <intro:ipsec>`。
 
-::::{list-table} IPsec Options
+::::{list-table} IPsec 选项
 :name: table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-options
 :header-rows: 1
 
-* - Bit Number
-  - Name
-  - Description
+* - 位号
+  - 名称
+  - 说明
 * - 0
   - VIRTIO_CRYPTO_IPSEC_ESN
-  - Specifies whether extended sequence number is supported, as described in {ref}`ESN <intro:esn>`
+  - 表示是否支持扩展序列号，见 {ref}`ESN <intro:esn>`
 * - 1
   - VIRTIO_CRYPTO_IPSEC_UDP_ENCAP
-  - Specifies whether udp encapsulation is supported, as described in
-                                        {ref}`UDP Encapsulation <intro:udp-encapsulation>`, applicable only for ESP IPsec processing
+  - 表示是否支持 UDP 封装，见
+                                        {ref}`UDP 封装 <intro:udp-encapsulation>`，仅适用于 ESP IPsec 处理
 * - 2
   - VIRTIO_CRYPTO_IPSEC_COPY_DSCP
-  - Specifies whether copy dscp is supported, as described in {ref}`IPSEC <intro:ipsec>`
+  - 表示是否支持复制 DSCP，见 {ref}`IPSEC <intro:ipsec>`
 * - 3
   - VIRTIO_CRYPTO_IPSEC_DEC_TTL
-  - Specifies whether decrementing the time to live is supported, as described in {ref}`IPSEC <intro:ipsec>`
+  - 表示是否支持递减生存时间，见 {ref}`IPSEC <intro:ipsec>`
 * - 4
   - VIRTIO_CRYPTO_IPSEC_COPY_DF
-  - Specifies whether copy Don't Fragment bit is supported, as described in {ref}`IPSEC <intro:ipsec>`
+  - 表示是否支持复制 Don't Fragment 位，见 {ref}`IPSEC <intro:ipsec>`
 * - 5
   - VIRTIO_CRYPTO_IPSEC_ECN
-  - Specifies whether copy Explicit Congestion Notification is supported, as described in {ref}`IPSEC <intro:ipsec>`
+  - 表示是否支持复制显式拥塞通知，见 {ref}`IPSEC <intro:ipsec>`
 * - 6
   - VIRTIO_CRYPTO_IPSEC_SA_LIFETIME
-  - Specifies whether SA lifetime feature is supported, as described in {ref}`IPSEC <intro:ipsec>`
+  - 表示是否支持 SA 生命周期特性，见 {ref}`IPSEC <intro:ipsec>`
 ::::
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects)=
-#### Resource objects
+#### 资源对象
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa)=
 ##### VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA
 
-A driver can have outbound SAs between 0 and `outb_sa_limit`, as specified by the
-capability VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP. For the IPsec outbound SA resource object
-`resource_obj_specific_data` is in the format
-`struct virtio_crypto_resource_obj_ipsec_sa_256b_key`.
+驱动拥有的出方向 SA 数量在 0 到 `outb_sa_limit` 之间，上限由 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP capability 给出。对于 IPsec 出方向 SA 资源对象，`resource_obj_specific_data` 的格式为 `struct virtio_crypto_resource_obj_ipsec_sa_256b_key`。
 
 ```c
 struct in_addr {
@@ -2347,64 +2183,54 @@ struct virtio_crypto_resource_obj_ipsec_sa_256b_key {
 }
 ```
 
-`mode` specifies the mode of the IPsec SA, see
-{numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-modes`.
+`mode` 指定 IPsec SA 的模式，见 {numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-modes`。
 
-`direction` specifies IPsec SA direction.
-`obj_id` specifies the object id of the SA that can be used to retrieve
-driver-defined data associated with the IPsec SA.
-`spi` is the Security Parameter Index(SPI) used to uniquely identify the IPsec SA.
-`salt` is the 32 bit salt value used in the cryptographic operations.
+`direction` 指定 IPsec SA 的方向。
+`obj_id` 指定该 SA 的对象 ID，可用于取回与这个 IPsec SA 关联的、由驱动定义的数据。
+`spi` 是安全参数索引（SPI），用来唯一标识该 IPsec SA。
+`salt` 是密码操作中使用的 32 位 salt 值。
 
-`options` specifies the Options for configuring the IPsec SA, see
-{numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-options`.
+`options` 指定配置该 IPsec SA 的选项，见 {numref}`table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap-ipsec-options`。
 
-`param` specifies the parameters for IPsec tunnel mode.
-`udp_sport` is the source port for UDP encapsulation.
-`udp_dport` is the destination port for UDP encapsulation.
-`replay_win_sz` is the anti-replay window size to enable sequence replay attack
-handling, replay checking is disabled if the window size is 0.
+`param` 指定 IPsec 隧道模式的参数。
+`udp_sport` 是 UDP 封装的源端口。
+`udp_dport` 是 UDP 封装的目的端口。
+`replay_win_sz` 是防重放窗口大小，用于处理序列重放攻击；窗口大小为 0 时不做重放检查。
 
-`cipher_algo` is the cipher algorithm identifier
-see {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`
-`cipher_key` specifies the cipher key and its length.
-`auth_algo` is the Authentication algorithm identifier
-`auth_key` specifies the authentication key data and its length.
-`life` configures soft and hard lifetime of an IPsec SA. The Lifetime of
-an IPsec SA specifies the maximum number of packets or bytes that can be processed.
-IPsec operations starts failing once any hard limit is reached. Soft limits generate
-a warning status when the SA is approaching its hard lifetime limits.
+`cipher_algo` 是加密算法标识符，
+见 {numref}`{number} <sec:device-types-crypto-device-supported-crypto-services-cipher-services>`
+`cipher_key` 指定加密密钥及其长度。
+`auth_algo` 是认证算法标识符，
+`auth_key` 指定认证密钥数据及其长度。
+`life` 配置 IPsec SA 的软、硬生命周期。IPsec SA 的生命周期规定了最多可以处理多少报文或字节。任一硬上限到达后，IPsec 操作开始失败。软上限在 SA 接近硬性上限时会给出告警状态。
 
-::::{list-table} IPsec Direction
+::::{list-table} IPsec 方向
 :name: table:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-resource-obj-ipsec-outbound-sa-ipsec-direction
 :header-rows: 1
 
-* - Type
-  - Name
-  - Description
+* - 类型
+  - 名称
+  - 说明
 * - 0x0
   - -
-  - Reserved
+  - 保留
 * - 0x1
   - VIRTIO_CRYPTO_IPSEC_DIR_OUTBOUND
-  - IPsec direction outbound
+  - IPsec 出方向
 * - 0x2
   - VIRTIO_CRYPTO_IPSEC_DIR_INBOUND
-  - IPsec direction inbound
+  - IPsec 入方向
 ::::
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-inbound-sa)=
 ##### VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA
 
-A driver can have inbound SAs between 0 and `inb_sa_limit`, as specified by the
-capability VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP. For the IPsec inbound SA resource object
-`resource_obj_specific_data` is in the format
-`struct virtio_crypto_resource_obj_ipsec_sa`.
+驱动拥有的入方向 SA 数量在 0 到 `inb_sa_limit` 之间，上限由 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP capability 给出。对于 IPsec 入方向 SA 资源对象，`resource_obj_specific_data` 的格式为 `struct virtio_crypto_resource_obj_ipsec_sa`。
 
 (par:device-types-crypto-device-device-operation-ipsec-service-operation-data-processing)=
-#### Data processing
+#### 数据处理
 
-Data requests for IPsec processing are as follows:
+IPsec 处理的数据请求如下：
 
 ```c
 struct virtio_crypto_ipsec_data_flf {
@@ -2425,127 +2251,87 @@ struct virtio_crypto_ipsec_data_vlf {
 };
 ```
 
-Each data request uses the virtio_crypto_ipsec_data_flf structure and
-the virtio_crypto_ipsec_data_vlf structure to store information used to
-run the IPSEC operations.
+每个数据请求都用 virtio_crypto_ipsec_data_flf 结构和 virtio_crypto_ipsec_data_vlf 结构存放运行 IPSEC 操作所需的信息。
 
-For IPsec encryption:
-`src_data` is the full IP packet that will be processed.
-`src_data_len` is the length of source data.
-`dst_result` is the result ESP encrypted packet and
-`dst_data_len` is the length of it. Please note,
-dst_data_len MUST include additional header and trailer
-lengths.
+对于 IPsec 加密：
+`src_data` 是待处理的完整 IP 报文。
+`src_data_len` 是源数据的长度。
+`dst_result` 是处理得到的 ESP 加密报文，`dst_data_len` 是其长度。要注意，dst_data_len **必须**包含额外头部和尾部的长度。
 
-For IPsec decryption:
-`src_data` is the IPsec packet that will be processed.
-`src_data_len` is the length of source data.
-`dst_result` is the result plain IP packet and
-`dst_data_len` is the length of it.
+对于 IPsec 解密：
+`src_data` 是待处理的 IPsec 报文。
+`src_data_len` 是源数据的长度。
+`dst_result` 是处理得到的明文 IP 报文，`dst_data_len` 是其长度。
 
 (devicenormative:device-types-crypto-device-device-operation-ipsec-service-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: IPsec Service Operation
+#### 设备要求：IPsec 服务操作
 
-When the device supports IPsec operations,
+当设备支持 IPsec 操作时：
 
-- the device MUST set VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP, VIRTIO_CRYPTO_IPSEC_SA_CAP
-  capability in the `supported_caps` in the command VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY.
+- 设备**必须**在 VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY 命令的 `supported_caps` 中
+  给出 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP、VIRTIO_CRYPTO_IPSEC_SA_CAP
+  capability。
 
-- the device MUST support the administration commands
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE,
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY, VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY,
-  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for the resource types
-  VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA and VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA.
+- 对资源类型 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 和
+  VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA，设备**必须**支持管理命令
+  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、
+  VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY。
 
-When any of the VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP or VIRTIO_CRYPTO_IPSEC_SA_CAP
-capability is disabled, the device MUST set `status` to
-VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE for the commands
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE,
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY, VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY,
-and VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY for the resource types
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA and VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA.
+当 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP 或 VIRTIO_CRYPTO_IPSEC_SA_CAP capability 中任何一个被禁用时，对于资源类型 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 和 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA，设备**必须**对 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 这些命令把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。
 
-The device MUST set `status` to VIRTIO_ADMIN_STATUS_EEXIST for the
-command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE when the resource `type`
-is VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA or VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA,
-if the object already exists with the supplied `id`.
+当资源 `type` 为 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 或 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA、且所给 `id` 对应的对象已存在时，设备**必须**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EEXIST。
 
-The device MUST fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE with
-the `status` set to VIRTIO_ADMIN_STATUS_EINVAL, for the
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA object if,
+对于 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 失败，并把 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL：
 
-- `id` is greater than or equal to `outb_sa_limit`.
+- `id` 大于或等于 `outb_sa_limit`。
 
-- the supplied SA parameters, such as mode, options, cipher and authentication
-        algorithms are not supported in the capabitlity VIRTIO_CRYPTO_IPSEC_SA_CAP.
+- 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
+        VIRTIO_CRYPTO_IPSEC_SA_CAP 中不受支持。
 
-The device MUST fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE with
-the `status` set to VIRTIO_ADMIN_STATUS_EINVAL, for the
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA object if,
+对于 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 失败，并把 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL：
 
-- `id` is greater than or equal to `inb_sa_limit`.
+- `id` 大于或等于 `inb_sa_limit`。
 
-- the supplied SA parameters, such as mode, options, cipher and authentication
-        algorithms are not supported in the capabitlity VIRTIO_CRYPTO_IPSEC_SA_CAP.
+- 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
+        VIRTIO_CRYPTO_IPSEC_SA_CAP 中不受支持。
 
-The device SHOULD maintain a table for subsequent lookups for inbound/outbound data
-processing with the corresponding SA based on the supplied `id`.
+设备**应当**维护一张表，供后续按所给 `id` 查找对应的 SA 来处理入方向/出方向数据。
 
-The device MUST allow recreating the resource objects using the command
-VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE which was previously destroyed using
-the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY respectively without
-undergoing a device reset.
+对于此前用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 销毁的资源对象，设备**必须**允许用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 重新创建，且不需要经历设备复位。
 
-The device MAY fail the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE with
-the `status` set to VIRTIO_ADMIN_STATUS_EINVAL for the
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA or VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA
-commands if the resource object with the same `spi` already exists.
+如果具有相同 `spi` 的资源对象已经存在，设备**可以**让 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 或 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA 命令的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 失败，并把 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL。
 
-On device reset, the device MUST destroy all the resource objects which have been created.
+设备复位时，设备**必须**销毁所有已创建的资源对象。
 
-The device MUST copy the result of IPsec operation in the `dst_data[]`.
-The device MUST set the `status` field in struct virtio_crypto_inhdr to
-one of the following values of enum VIRTIO_CRYPTO_STATUS:
+设备**必须**把 IPsec 操作的结果写入 `dst_data[]`。
+设备**必须**把 struct virtio_crypto_inhdr 中的 `status` 字段置为 enum VIRTIO_CRYPTO_STATUS 中的某个值：
 
-- VIRTIO_CRYPTO_OK if the operation success.
+- 操作成功时为 VIRTIO_CRYPTO_OK。
 
-- VIRTIO_CRYPTO_NOTSUPP if the requested algorithm or operation is unsupported.
+- 所请求的算法或操作不受支持时为 VIRTIO_CRYPTO_NOTSUPP。
 
-- VIRTIO_CRYPTO_BADMSG if the integrity check is failed for IPsec decryption.
+- IPsec 解密时完整性检查失败为 VIRTIO_CRYPTO_BADMSG。
 
-- VIRTIO_CRYPTO_INVSESS if the session ID invalid.
+- 会话 ID 无效时为 VIRTIO_CRYPTO_INVSESS。
 
-- VIRTIO_CRYPTO_ERR if any failure not mentioned above occurs.
+- 发生上述之外的失败时为 VIRTIO_CRYPTO_ERR。
 
-- VIRTIO_CRYPTO_IPSEC_SA_SOFT_EXPIRY if an IPsec SA reaches the SA soft expiry limit
-  configured in `struct virtio_crypto_ipsec_lifetime`.
+- IPsec SA 达到 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 软上限时为
+  VIRTIO_CRYPTO_IPSEC_SA_SOFT_EXPIRY。
 
 (drivernormative:device-types-crypto-device-device-operation-ipsec-service-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: IPsec Service Operation
+#### 驱动要求：IPsec 服务操作
 
-The driver MUST query the capabilities using VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY
-to discover the capability types the device offers.
+驱动**必须**用 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 查询 capabilities，以发现设备提供哪些 capability 类型。
 
-The driver MUST get VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP and VIRTIO_CRYPTO_IPSEC_SA_CAP
-if listed in VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY command result, using
-VIRTION_ADMIN_CMD_DEVICE_CAP_GET to discover the capabilities the device is
-able to offer.
-The driver MUST set VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP and VIRTIO_CRYPTO_IPSEC_SA_CAP
-using VIRTIO_ADMIN_CMD_DEVICE_CAP_SET to indicate the device which capability
-the driver uses.
+如果 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP 和 VIRTIO_CRYPTO_IPSEC_SA_CAP 出现在 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 命令的结果中，驱动**必须**用 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 取得它们，以了解设备能够提供哪些能力。
+驱动**必须**用 VIRTIO_ADMIN_CMD_DEVICE_CAP_SET 设置 VIRTIO_CRYPTO_IPSEC_RESOURCE_CAP 和 VIRTIO_CRYPTO_IPSEC_SA_CAP，告知设备自己使用哪种能力。
 
-For the command VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE, when creating a resource
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA, the driver MUST set all the parameters
-in `struct virtio_crypto_resource_obj_ipsec_sa` with relevant values.
-And when create a resource object VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA,
-the driver MUST set all the parameters except `struct virtio_crypto_ipsec_tunnel_param`.
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 资源时，驱动**必须**把 `struct virtio_crypto_resource_obj_ipsec_sa` 中的所有参数都设为相关取值。而创建 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA 资源对象时，驱动**必须**设置除 `struct virtio_crypto_ipsec_tunnel_param` 之外的所有参数。
 
-The driver MUST set `session_id` in struct virtio_crypto_op_header to a
-valid VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA or
-VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA `id`.
-The driver MUST set the `opcode` field in struct virtio_crypto_op_header
-to one of VIRTIO_CRYPTO_IPSEC_OUTBOUND and VIRTIO_CRYPTO_IPSEC_INBOUND.
+驱动**必须**把 struct virtio_crypto_op_header 中的 `session_id` 设为有效的 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTBOUND_SA 或 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INBOUND_SA `id`。
+驱动**必须**把 struct virtio_crypto_op_header 中的 `opcode` 字段置为 VIRTIO_CRYPTO_IPSEC_OUTBOUND 或 VIRTIO_CRYPTO_IPSEC_INBOUND 之一。
