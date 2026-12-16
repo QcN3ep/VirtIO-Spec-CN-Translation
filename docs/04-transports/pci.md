@@ -1,167 +1,114 @@
 (sec:virtio-transport-options-virtio-over-pci-bus)=
-# Virtio Over PCI Bus
+# PCI 总线上的 Virtio
 
-Virtio devices are commonly implemented as PCI devices.
+Virtio 设备最常见的实现形式就是 PCI 设备。
 
-A Virtio device can be implemented as any kind of PCI device:
-a Conventional PCI device or a PCI Express
-device.  To assure designs meet the latest level
-requirements, see
-the PCI-SIG home page at <http://www.pcisig.com> for any
-approved changes.
+Virtio 设备可以做成任何一种 PCI 设备：常规 PCI 设备或 PCI Express 设备。要确保设计满足最新要求，请到 PCI-SIG 主页 <http://www.pcisig.com> 查看已批准的变更。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Virtio Over PCI Bus
+## 设备要求：PCI 总线上的 Virtio
 
-A Virtio device using Virtio Over PCI Bus MUST expose to
-guest an interface that meets the specification requirements of
-the appropriate PCI specification: {ref}`[PCI] <intro:pci>`
-and {ref}`[PCIe] <intro:pcie>`
-respectively.
+使用 PCI 总线传输的 Virtio 设备，**必须**向客户机暴露一个满足相应 PCI 规范要求的接口，即分别满足 {ref}`[PCI] <intro:pci>` 和 {ref}`[PCIe] <intro:pcie>`。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery)=
-## PCI Device Discovery
+## PCI 设备发现
 
-Any PCI device with PCI Vendor ID 0x1AF4, and PCI Device ID 0x1000 through
-0x107F inclusive is a virtio device. The actual value within this range
-indicates which virtio device is supported by the device.
-The PCI Device ID is calculated by adding 0x1040 to the Virtio Device ID,
-as indicated in section {numref}`{number} <sec:device-types>`.
-Additionally, devices MAY utilize a Transitional PCI Device ID range,
-0x1000 to 0x103F depending on the device type.
+凡是 PCI 厂商 ID 为 0x1AF4、PCI 设备 ID 落在 0x1000 到 0x107F（含两端）之间的 PCI 设备，都是 virtio 设备。具体取值表示设备支持哪一类 virtio 设备：PCI 设备 ID 由 Virtio 设备 ID 加上 0x1040 得到，见第 {numref}`{number} <sec:device-types>` 节。此外，设备**可以**按设备类型使用过渡 PCI 设备 ID 区间 0x1000 到 0x103F。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: PCI Device Discovery
+### 设备要求：PCI 设备发现
 
-Devices MUST have the PCI Vendor ID 0x1AF4.
-Devices MUST either have the PCI Device ID calculated by adding 0x1040
-to the Virtio Device ID, as indicated in section {numref}`{number} <sec:device-types>` or have the Transitional PCI Device ID depending on the device type,
-as follows:
+设备的 PCI 厂商 ID **必须**是 0x1AF4。设备的 PCI 设备 ID，**必须**是按第 {numref}`{number} <sec:device-types>` 节所述由 Virtio 设备 ID 加 0x1040 算出的值，**或者**按设备类型取下面的过渡 PCI 设备 ID：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Transitional PCI Device ID
-  - Virtio Device
+* - 过渡 PCI 设备 ID
+  - Virtio 设备
 * - 0x1000
-  - network device
+  - 网络设备
 * - 0x1001
-  - block device
+  - 块设备
 * - 0x1002
-  - memory ballooning (traditional)
+  - 内存气球（传统）
 * - 0x1003
-  - console
+  - 控制台
 * - 0x1004
-  - SCSI host
+  - SCSI 主机
 * - 0x1005
-  - entropy source
+  - 熵源
 * - 0x1009
-  - 9P transport
+  - 9P 传输
 ::::
 
-For example, the network device with the Virtio Device ID 1
-has the PCI Device ID 0x1041 or the Transitional PCI Device ID 0x1000.
+例如 Virtio 设备 ID 为 1 的网络设备，其 PCI 设备 ID 是 0x1041，或者过渡 PCI 设备 ID 0x1000。
 
-The PCI Subsystem Vendor ID and the PCI Subsystem Device ID MAY reflect
-the PCI Vendor and Device ID of the environment (for informational purposes by the driver).
+PCI 子系统厂商 ID 和 PCI 子系统设备 ID **可以**反映所在环境的 PCI 厂商 ID 和设备 ID（供驱动参考）。
 
-Non-transitional devices SHOULD have a PCI Device ID in the range
-0x1040 to 0x107f.
-Non-transitional devices SHOULD have a PCI Revision ID of 1 or higher.
-Non-transitional devices SHOULD have a PCI Subsystem Device ID of 0x40 or higher.
+非过渡设备的 PCI 设备 ID **应当**落在 0x1040 到 0x107f 之间，PCI 修订 ID **应当**为 1 或更大，PCI 子系统设备 ID **应当**为 0x40 或更大。
 
-This is to reduce the chance of a legacy driver attempting
-to drive the device.
+这样规定，是为了降低传统驱动误去驱动该设备的可能。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: PCI Device Discovery
+### 驱动要求：PCI 设备发现
 
-Drivers MUST match devices with the PCI Vendor ID 0x1AF4 and
-the PCI Device ID in the range 0x1040 to 0x107f,
-calculated by adding 0x1040 to the Virtio Device ID,
-as indicated in section {numref}`{number} <sec:device-types>`.
-Drivers for device types listed in section {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery>`
-MUST match devices with the PCI Vendor ID 0x1AF4 and
-the Transitional PCI Device ID indicated in section
- {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery>`.
+驱动**必须**匹配 PCI 厂商 ID 为 0x1AF4、PCI 设备 ID 在 0x1040 到 0x107f 之间的设备；该设备 ID 由 Virtio 设备 ID 加 0x1040 得到，见第 {numref}`{number} <sec:device-types>` 节。
+对于第 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery>` 节列出的设备类型，驱动**必须**匹配 PCI 厂商 ID 为 0x1AF4、过渡 PCI 设备 ID 为该节所列值的设备。
 
-Drivers MUST match any PCI Revision ID value.
-Drivers MAY match any PCI Subsystem Vendor ID and any
-PCI Subsystem Device ID value.
+驱动**必须**匹配任意 PCI 修订 ID；**可以**匹配任意 PCI 子系统厂商 ID 和任意 PCI 子系统设备 ID。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery-legacy-interfaces-a-note-on-pci-device-discovery)=
-### Legacy Interfaces: A Note on PCI Device Discovery
+### 传统接口：关于 PCI 设备发现的说明
 
-Transitional devices MUST have a PCI Revision ID of 0.
-Transitional devices MUST have the PCI Subsystem Device ID
-matching the Virtio Device ID, as indicated in section {numref}`{number} <sec:device-types>`.
-Transitional devices MUST have the Transitional PCI Device ID in
-the range 0x1000 to 0x103f.
+过渡设备的 PCI 修订 ID **必须**为 0。过渡设备的 PCI 子系统设备 ID **必须**与 Virtio 设备 ID 一致，见第 {numref}`{number} <sec:device-types>` 节。过渡设备的过渡 PCI 设备 ID **必须**落在 0x1000 到 0x103f 之间。
 
-This is to match legacy drivers.
+这些都是为了与传统驱动匹配。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout)=
-## PCI Device Layout
+## PCI 设备布局
 
-The device is configured via I/O and/or memory regions (though see
-{numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability>`
-for access via the PCI configuration space), as specified by Virtio
-Structure PCI Capabilities.
+设备的配置通过 I/O 区域和/或内存区域完成（经由 PCI 配置空间访问的方式见 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability>`），具体由“Virtio 结构 PCI 能力”规定。
 
-Fields of different sizes are present in the device
-configuration regions.
-All 64-bit, 32-bit and 16-bit fields are little-endian.
-64-bit fields are to be treated as two 32-bit fields,
-with low 32 bit part followed by the high 32 bit part.
+设备配置区域中含有不同宽度的字段。所有 64 位、32 位和 16 位字段都是小端序。64 位字段按两个 32 位字段对待，低 32 位在前，高 32 位在后。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: PCI Device Layout
+### 驱动要求：PCI 设备布局
 
-For device configuration access, the driver MUST use 8-bit wide
-accesses for 8-bit wide fields, 16-bit wide and aligned accesses
-for 16-bit wide fields and 32-bit wide and aligned accesses for
-32-bit and 64-bit wide fields. For 64-bit fields, the driver MAY
-access each of the high and low 32-bit parts of the field
-independently.
+访问设备配置时，驱动**必须**对 8 位宽字段用 8 位访问，对 16 位宽字段用 16 位宽且对齐的访问，对 32 位和 64 位宽字段用 32 位宽且对齐的访问。对于 64 位字段，驱动**可以**分别独立访问其高、低 32 位部分。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: PCI Device Layout
+### 设备要求：PCI 设备布局
 
-For 64-bit device configuration fields, the device MUST allow driver
-independent access to high and low 32-bit parts of the field.
+对于 64 位的设备配置字段，设备**必须**允许驱动分别独立访问其高、低 32 位部分。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-virtio-structure-pci-capabilities)=
-## Virtio Structure PCI Capabilities
+## Virtio 结构 PCI 能力
 
-The virtio device configuration layout includes several structures:
+virtio 设备的配置布局由若干结构组成：
 
-- Common configuration
+- 通用配置
 
-- Notifications
+- 通知
 
-- ISR Status
+- ISR 状态
 
-- Device-specific configuration (optional)
+- 设备专属配置（可选）
 
-- PCI configuration access
+- PCI 配置访问
 
-Each structure can be mapped by a Base Address register (BAR) belonging to
-the function, or accessed via the special VIRTIO_PCI_CAP_PCI_CFG field in the PCI configuration space.
+每个结构既可以由属于该 PCI 功能（function）的基址寄存器（BAR）映射，也可以通过 PCI 配置空间中特殊的 VIRTIO_PCI_CAP_PCI_CFG 字段访问。
 
-The location of each structure is specified using a vendor-specific PCI capability located
-on the capability list in PCI configuration space of the device.
-This virtio structure capability uses little-endian format; all fields are
-read-only for the driver unless stated otherwise:
+每个结构的位置由一个厂商专属 PCI 能力指明，该能力挂在设备 PCI 配置空间的能力链表上。这种 virtio 结构能力采用小端格式；除非另有说明，所有字段对驱动都是只读的：
 
 ```c
 struct virtio_pci_cap {
@@ -177,24 +124,22 @@ struct virtio_pci_cap {
 };
 ```
 
-This structure can be followed by extra data, depending on
-`cfg_type`, as documented below.
+根据 `cfg_type` 的不同，该结构后面可以跟有额外数据，见下文。
 
-The fields are interpreted as follows:
+各字段的含义如下：
 
 `cap_vndr`
-: 0x09; Identifies a vendor-specific capability.
+: 0x09；标识厂商专属能力。
 
 `cap_next`
-: Link to next capability in the capability list in the PCI configuration space.
+: 指向 PCI 配置空间能力链表中下一个能力。
 
 `cap_len`
-: Length of this capability structure, including the whole of
-          struct virtio_pci_cap, and extra data if any.
-          This length MAY include padding, or fields unused by the driver.
+: 该能力结构的长度，包含整个 struct virtio_pci_cap 以及可能的额外数据。
+          该长度**可以**包含填充，或驱动用不到的字段。
 
 `cfg_type`
-: identifies the structure, according to the following table:
+: 标识结构类型，取值见下表：
 
   ```c
   /* Common configuration */
@@ -213,63 +158,49 @@ The fields are interpreted as follows:
   #define VIRTIO_PCI_CAP_VENDOR_CFG        9
   ```
 
-          Any other value is reserved for future use.
+          其他取值保留备将来使用。
 
-          Each structure is detailed individually below.
+          下面逐个说明各结构。
 
-          The device MAY offer more than one structure of any type - this makes it
-          possible for the device to expose multiple interfaces to drivers.  The order of
-          the capabilities in the capability list specifies the order of preference
-          suggested by the device.  A device may specify that this ordering mechanism be
-          overridden by the use of the `id` field.
+          设备**可以**提供多个同类型结构——这样设备就能向驱动暴露多套接口。能力链表中的
+          先后顺序表示设备建议的优先顺序。设备也可以规定用 `id` 字段覆盖这种排序
+          机制。
 
   ::::{note}
-  For example, on some hypervisors, notifications using IO accesses are
-          faster than memory accesses. In this case, the device would expose two
-          capabilities with `cfg_type` set to VIRTIO_PCI_CAP_NOTIFY_CFG:
-          the first one addressing an I/O BAR, the second one addressing a memory BAR.
-          In this example, the driver would use the I/O BAR if I/O resources are available, and fall back on
-          memory BAR when I/O resources are unavailable.
+  例如在某些 hypervisor 上，用 I/O 访问发通知比用内存访问更快。这时
+          设备会提供两个 `cfg_type` 为 VIRTIO_PCI_CAP_NOTIFY_CFG 的能力：
+          第一个指向 I/O BAR，第二个指向内存 BAR。驱动在有 I/O 资源时用
+          I/O BAR，没有 I/O 资源时退回内存 BAR。
   ::::
 
 `bar`
-: values 0x0 to 0x5 specify a Base Address register (BAR) belonging to
-          the function located beginning at 10h in PCI Configuration Space
-          and used to map the structure into Memory or I/O Space.
-          The BAR is permitted to be either 32-bit or 64-bit, it can map Memory Space
-          or I/O Space.
+: 取值 0x0 到 0x5 指定一个属于该功能的基址寄存器（BAR）。BAR 从 PCI 配置空间
+          的 10h 开始，用于把结构映射到内存空间或 I/O 空间。
+          BAR 可以是 32 位或 64 位，可以映射内存空间，也可以映射 I/O 空间。
 
-          Any other value is reserved for future use.
+          其他取值保留备将来使用。
 
 `id`
-: Used by some device types to uniquely identify multiple capabilities
-          of a certain type. If the device type does not specify the meaning of
-          this field, its contents are undefined.
+: 某些设备类型用它来区分同一类型的多个能力。如果设备类型没有规定
+          该字段的含义，其内容就是未定义的。
 
 `offset`
-: indicates where the structure begins relative to the base address associated
-          with the BAR.  The alignment requirements of `offset` are indicated
-          in each structure-specific section below.
+: 表示结构相对于 BAR 所关联基址的起始位置。`offset` 的对齐要求
+          在各结构对应的章节中说明。
 
 `length`
-: indicates the length of the structure.
+: 表示结构的长度。
 
-          `length` MAY include padding, or fields unused by the driver, or
-          future extensions.
+          `length` **可以**包含填充、驱动用不到的字段，或将来扩展的部分。
 
   ::::{note}
-  For example, a future device might present a large structure size of several
-          MBytes.
-          As current devices never utilize structures larger than 4KBytes in size,
-          driver MAY limit the mapped structure size to e.g.
-          4KBytes (thus ignoring parts of structure after the first
-          4KBytes) to allow forward compatibility with such devices without loss of
-          functionality and without wasting resources.
+  例如将来的设备可能给出几 MB 的结构大小。
+          由于目前设备用到的结构都不超过 4KB，驱动**可以**把映射的结构大小限制在
+          4KB 之类（即忽略前 4KB 之后的部分），这样既能向前兼容这类设备，
+          又不损失功能，也不浪费资源。
   ::::
 
-A variant of this type, struct virtio_pci_cap64, is defined for
-those capabilities that require offsets or lengths larger than
-4GiB:
+对于偏移或长度超过 4GiB 的能力，还定义了该类型的一个变体 struct virtio_pci_cap64：
 
 ```c
 struct virtio_pci_cap64 {
@@ -279,53 +210,39 @@ struct virtio_pci_cap64 {
 };
 ```
 
-Given that the `cap.length` and `cap.offset` fields
-are only 32 bit, the additional `offset_hi` and `length_hi`
-fields provide the most significant 32 bits of a total 64 bit offset and
-length within the BAR specified by `cap.bar`.
+由于 `cap.length` 和 `cap.offset` 只有 32 位，新增的 `offset_hi` 和 `length_hi` 提供 64 位偏移和长度的高 32 位，作用范围是 `cap.bar` 指定的那个 BAR。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-virtio-structure-pci-capabilities)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Virtio Structure PCI Capabilities
+### 驱动要求：Virtio 结构 PCI 能力
 
-The driver MUST ignore any vendor-specific capability structure which has
-a reserved `cfg_type` value.
+对于 `cfg_type` 取保留值的厂商专属能力结构，驱动**必须**忽略。
 
-The driver SHOULD use the first instance of each virtio structure type they can
-support.
+对每种 virtio 结构类型，驱动**应当**使用它能支持的第一个实例。
 
-The driver MUST accept a `cap_len` value which is larger than specified here.
+`cap_len` 大于此处规定的大小时，驱动**必须**接受。
 
-The driver MUST ignore any vendor-specific capability structure which has
-a reserved `bar` value.
+对于 `bar` 取保留值的厂商专属能力结构，驱动**必须**忽略。
 
-        The drivers SHOULD only map part of configuration structure
-        large enough for device operation.  The drivers MUST handle
-        an unexpectedly large `length`, but MAY check that `length`
-        is large enough for device operation.
+        驱动**应当**只映射配置结构中够设备运行的那一部分。对于出乎意料地大的
+        `length`，驱动**必须**能处理，但**可以**检查 `length` 是否足够设备运行。
 
-The driver MUST NOT write into any field of the capability structure,
-with the exception of those with `cap_type` VIRTIO_PCI_CAP_PCI_CFG as
-detailed in {numref}`{number} <drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability>`.
+除 `cap_type` 为 VIRTIO_PCI_CAP_PCI_CFG 的字段（其细节见 {numref}`{number} <drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability>`）之外，驱动**不得**写入能力结构的任何字段。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-virtio-structure-pci-capabilities)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Virtio Structure PCI Capabilities
+### 设备要求：Virtio 结构 PCI 能力
 
-The device MUST include any extra data (from the beginning of the `cap_vndr` field
-through end of the extra data fields if any) in `cap_len`.
-The device MAY append extra data
-or padding to any structure beyond that.
+设备在 `cap_len` 中**必须**包含所有额外数据（从 `cap_vndr` 字段开头直到额外数据字段的末尾，如果有的话）。除此之外，设备**可以**给任何结构追加额外数据或填充。
 
-If the device presents multiple structures of the same type, it SHOULD order
-them from optimal (first) to least-optimal (last).
+如果设备提供多个同类型结构，**应当**按从最优（在前）到最差（在后）的顺序排列。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout)=
-### Common configuration structure layout
+### 通用配置结构布局
 
-The common configuration structure is found at the `bar` and `offset` within the VIRTIO_PCI_CAP_COMMON_CFG capability; its layout is below.
+通用配置结构位于 VIRTIO_PCI_CAP_COMMON_CFG 能力中的 `bar` 和 `offset` 处，布局如下。
 
 ```c
 struct virtio_pci_common_cfg {
@@ -358,226 +275,171 @@ struct virtio_pci_common_cfg {
 ```
 
 `device_feature_select`
-: The driver uses this to select which feature bits `device_feature` shows.
-          Value 0x0 selects Feature Bits 0 to 31, 0x1 selects Feature Bits 32 to 63, etc.
+: 驱动用它选择 `device_feature` 显示哪一组特性位。
+          值为 0x0 选中特性位 0 到 31，0x1 选中 32 到 63，以此类推。
 
 `device_feature`
-: The device uses this to report which feature bits it is
-          offering to the driver: the driver writes to
-          `device_feature_select` to select which feature bits are presented.
+: 设备用它报告自己向驱动提供哪些特性位：驱动通过写
+          `device_feature_select` 选定要显示哪一组。
 
 `driver_feature_select`
-: The driver uses this to select which feature bits `driver_feature` shows.
-          Value 0x0 selects Feature Bits 0 to 31, 0x1 selects Feature Bits 32 to 63, etc.
+: 驱动用它选择 `driver_feature` 显示哪一组特性位。
+          值为 0x0 选中特性位 0 到 31，0x1 选中 32 到 63，以此类推。
 
 `driver_feature`
-: The driver writes this to accept feature bits offered by the device.
-          Driver Feature Bits selected by `driver_feature_select`.
+: 驱动写入该字段，表示接受设备提供的特性位。
+          具体是哪一组由 `driver_feature_select` 选定。
 
 `config_msix_vector`
-: Set by the driver to the MSI-X vector for configuration change notifications.
+: 驱动把它设为配置变更通知所用的 MSI-X 向量。
 
 `num_queues`
-: The device specifies the maximum number of virtqueues supported here.
-          This excludes administration virtqueues if any are supported.
+: 设备在此给出支持的 virtqueue 最大数量。
+          如果支持管理 virtqueue，这里的数量不含它们。
 
 `device_status`
-: The driver writes the device status here (see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>`). Writing 0 into this
-          field resets the device.
+: 驱动在此写入设备状态（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>`）。向该字段写 0
+          会复位设备。
 
 `config_generation`
-: Configuration atomicity value.  The device changes this every time the
-          configuration noticeably changes.
+: 配置原子性值。每次配置发生明显变化，设备都会改变该值。
 
 `queue_select`
-: Queue Select. The driver selects which virtqueue the following
-          fields refer to.
+: 队列选择。驱动用它选定后续字段指向哪个 virtqueue。
 
 `queue_size`
-: Queue Size.  On reset, specifies the maximum queue size supported by
-          the device. This can be modified by the driver to reduce memory requirements.
-          A 0 means the queue is unavailable.
+: 队列长度。复位时给出设备支持的最大队列长度，驱动可以改小以
+          减少内存占用。值为 0 表示队列不可用。
 
 `queue_msix_vector`
-: Set by the driver to the MSI-X vector for virtqueue notifications.
+: 驱动把它设为 virtqueue 通知所用的 MSI-X 向量。
 
 `queue_enable`
-: The driver uses this to selectively prevent the device from executing requests from this virtqueue.
-          1 - enabled; 0 - disabled.
+: 驱动用它选择性地阻止设备执行该 virtqueue 中的请求。
+          1 表示启用，0 表示禁用。
 
 `queue_notify_off`
-: The driver reads this to calculate the offset from start of Notification structure at
-          which this virtqueue is located.
+: 驱动读该字段，算出该 virtqueue 在通知结构中的起始偏移。
 
   ::::{note}
-  this is not an offset in bytes.
-          See {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-notification-capability>` below.
+  它不是字节偏移。详见下面 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-notification-capability>` 一节。
   ::::
 
 `queue_desc`
-: The driver writes the physical address of Descriptor Area here.  See section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>`.
+: 驱动在此写入描述符区的物理地址。见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>` 节。
 
 `queue_driver`
-: The driver writes the physical address of Driver Area here.  See section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>`.
+: 驱动在此写入驱动区的物理地址。见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>` 节。
 
 `queue_device`
-: The driver writes the physical address of Device Area here.  See section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>`.
+: 驱动在此写入设备区的物理地址。见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>` 节。
 
 `queue_notif_config_data`
-: This field exists only if VIRTIO_F_NOTIF_CONFIG_DATA has been negotiated.
-          The driver will use this value when driver sends available buffer
-          notification to the device.
-          See section {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications>`.
+: 只有协商了 VIRTIO_F_NOTIF_CONFIG_DATA，该字段才存在。
+          驱动向设备发送可用缓冲区通知时使用这个值。
+          见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications>` 节。
 
   ::::{note}
-  This field provides the device with flexibility to determine how virtqueues
-          will be referred to in available buffer notifications.
-          In a trivial case the device can set `queue_notif_config_data` to
-          the virtqueue index. Some devices may benefit from providing another value,
-          for example an internal virtqueue identifier, or an internal offset
-          related to the virtqueue index.
+  该字段让设备可以自行决定 virtqueue 在可用缓冲区通知中以什么形式
+          出现。最简单的情况下，设备把 `queue_notif_config_data` 设为
+          virtqueue 索引；也有些设备更适合给出别的值，例如内部的
+          virtqueue 标识符，或与 virtqueue 索引相关的内部偏移。
   ::::
 
   ::::{note}
-  This field was previously known as queue_notify_data.
+  该字段以前的名称是 queue_notify_data。
   ::::
 
 `queue_reset`
-: The driver uses this to selectively reset the queue.
-          This field exists only if VIRTIO_F_RING_RESET has been
-          negotiated. (see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`).
+: 驱动用它选择性地复位队列。
+          只有协商了 VIRTIO_F_RING_RESET，该字段才存在。
+          （见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`）。
 
 `admin_queue_index`
-: The device uses this to report the index of the first administration virtqueue.
-          This field is valid only if VIRTIO_F_ADMIN_VQ has been negotiated.
+: 设备用它报告第一个管理 virtqueue 的索引。
+          只有协商了 VIRTIO_F_ADMIN_VQ，该字段才有效。
 
 `admin_queue_num`
-: The device uses this to report the number of the
-  	supported administration virtqueues.
-  	Virtqueues with index
-  	between `admin_queue_index` and (`admin_queue_index` +
-  	`admin_queue_num` - 1) inclusive serve as administration
-  	virtqueues.
-  	The value 0 indicates no supported administration virtqueues.
-  	This field is valid only if VIRTIO_F_ADMIN_VQ has been
-  	negotiated.
+: 设备用它报告支持的管理 virtqueue 数量。
+  	索引在 `admin_queue_index` 到
+  	`admin_queue_index` + `admin_queue_num` - 1（含两端）
+  	之间的 virtqueue 都是管理 virtqueue。
+  	值为 0 表示不支持管理 virtqueue。
+  	只有协商了 VIRTIO_F_ADMIN_VQ，该字段才有效。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Common configuration structure layout
+#### 设备要求：通用配置结构布局
 
-`offset` MUST be 4-byte aligned.
+`offset` **必须**按 4 字节对齐。
 
-The device MUST present at least one common configuration capability.
+设备**必须**至少提供一个通用配置能力。
 
-The device MUST present the feature bits it is offering in `device_feature`, starting at bit `device_feature_select` * 32 for any `device_feature_select` written by the driver.
+无论驱动给 `device_feature_select` 写入什么值，设备在 `device_feature` 中提供特性位时，都**必须**从第 `device_feature_select` * 32 位开始。
 
 ::::{note}
-This means that it will present 0 for any `device_feature_select` other than 0 or 1, since no feature defined here exceeds 63.
+这意味着对 0 和 1 以外的 `device_feature_select`，设备会给出 0，因为此处定义的特性位都没有超过 63。
 ::::
 
-The device MUST present any valid feature bits the driver has written in `driver_feature`, starting at bit `driver_feature_select` * 32 for any `driver_feature_select` written by the driver.  Valid feature bits are those which are subset of the corresponding `device_feature` bits.  The device MAY present invalid bits written by the driver.
+无论驱动给 `driver_feature_select` 写入什么值，设备在 `driver_feature` 中呈现驱动写入的特性位时，都**必须**从第 `driver_feature_select` * 32 位开始，且只呈现合法特性位。合法特性位是对应 `device_feature` 位的子集。设备**可以**原样呈现驱动写入的非法位。
 
 ::::{note}
-This means that a device can ignore writes for feature bits it never
-  offers, and simply present 0 on reads.  Or it can just mirror what the driver wrote
-  (but it will still have to check them when the driver sets FEATURES_OK).
+这意味着设备可以忽略对从未提供的特性位的写入，读的时候直接返回 0；也可以原样照抄驱动写入的内容（但驱动设置 FEATURES_OK 时，设备仍须检查这些位）。
 ::::
 
 ::::{note}
-A driver shouldn't write invalid bits anyway, as per {numref}`{number} <drivernormative:general-initialization-and-device-operation-device-initialization>`, but this attempts to handle it.
+按 {numref}`{number} <drivernormative:general-initialization-and-device-operation-device-initialization>` 的规定，驱动本来也不该写非法位，这里只是为了兜底。
 ::::
 
-The device MUST present a changed `config_generation` after the
-driver has read a device-specific configuration value which has
-changed since any part of the device-specific configuration was last
-read.
+只要驱动读到的某个设备专属配置值，自上次读取配置的任何部分以来发生过变化，设备在驱动读取时就**必须**呈现改变后的 `config_generation`。
 
 ::::{note}
-As `config_generation` is an 8-bit value, simply incrementing it
-on every configuration change could violate this requirement due to wrap.
-Better would be to set an internal flag when it has changed,
-and if that flag is set when the driver reads from the device-specific
-configuration, increment `config_generation` and clear the flag.
+`config_generation` 是 8 位值，每次配置变更都简单加一，遇到回绕时可能违反这条要求。更好的做法是：配置变化时置一个内部标志，驱动读设备专属配置时若发现该标志已置，就把 `config_generation` 加一，再清掉标志。
 ::::
 
-The device MUST reset when 0 is written to `device_status`, and
-present a 0 in `device_status` once that is done.
+向 `device_status` 写 0 时，设备**必须**复位；复位完成后，`device_status` **必须**呈现 0。
 
-The device MUST present a 0 in `queue_enable` on reset.
+复位时，设备**必须**在 `queue_enable` 中呈现 0。
 
-If VIRTIO_F_RING_RESET has been negotiated, the device MUST present a 0 in
-`queue_reset` on reset.
+若已协商 VIRTIO_F_RING_RESET，复位时设备**必须**在 `queue_reset` 中呈现 0。
 
-If VIRTIO_F_RING_RESET has been negotiated, the device MUST present a 0 in
-`queue_reset` after the virtqueue is enabled with `queue_enable`.
+若已协商 VIRTIO_F_RING_RESET，在 virtqueue 通过 `queue_enable` 启用之后，设备**必须**在 `queue_reset` 中呈现 0。
 
-The device MUST reset the queue when 1 is written to `queue_reset`. The
-device MUST continue to present 1 in `queue_reset` as long as the queue reset
-is ongoing. The device MUST present 0 in both `queue_reset` and `queue_enable`
-when queue reset has completed.
-(see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`).
+向 `queue_reset` 写入 1 时，设备**必须**复位该队列。复位尚未完成期间，设备**必须**持续在 `queue_reset` 中呈现 1；复位完成后，`queue_reset` 和 `queue_enable` 都**必须**呈现 0。
+（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`）。
 
-The device MUST present a 0 in `queue_size` if the virtqueue
-corresponding to the current `queue_select` is unavailable.
+当前 `queue_select` 对应的 virtqueue 不可用时，设备**必须**在 `queue_size` 中呈现 0。
 
-If VIRTIO_F_RING_PACKED has not been negotiated, the device MUST
-present either a value of 0 or a power of 2 in
-`queue_size`.
+若未协商 VIRTIO_F_RING_PACKED，设备在 `queue_size` 中呈现的值**必须**是 0 或 2 的幂。
 
-If VIRTIO_F_ADMIN_VQ has been negotiated, the value
-`admin_queue_index` MUST be equal to, or bigger than
-`num_queues`; also, `admin_queue_num` MUST be
-smaller than, or equal to 0x10000 - `admin_queue_index`,
-to ensure that indices of valid admin queues fit into
-a 16 bit range beyond all other virtqueues.
+若已协商 VIRTIO_F_ADMIN_VQ，`admin_queue_index` **必须**大于或等于 `num_queues`；同时 `admin_queue_num` **必须**小于或等于 0x10000 - `admin_queue_index`，以保证合法管理队列的索引落在 16 位范围内，且不会与其他 virtqueue 的索引冲突。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-common-configuration-structure-layout)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Common configuration structure layout
+#### 驱动要求：通用配置结构布局
 
-The driver MUST NOT write to `device_feature`, `num_queues`,
-`config_generation`, `queue_notify_off` or
-`queue_notif_config_data`.
+驱动**不得**写 `device_feature`、`num_queues`、`config_generation`、`queue_notify_off` 或 `queue_notif_config_data`。
 
-If VIRTIO_F_RING_PACKED has been negotiated,
-the driver MUST NOT write the value 0 to `queue_size`.
-If VIRTIO_F_RING_PACKED has not been negotiated,
-the driver MUST NOT write a value which is not a power of 2 to `queue_size`.
+若已协商 VIRTIO_F_RING_PACKED，驱动**不得**向 `queue_size` 写 0。
+若未协商 VIRTIO_F_RING_PACKED，驱动**不得**向 `queue_size` 写入非 2 的幂的值。
 
-The driver MUST configure the other virtqueue fields before enabling the virtqueue
-with `queue_enable`.
+在用 `queue_enable` 启用 virtqueue 之前，驱动**必须**先把其他 virtqueue 字段配置好。
 
-After writing 0 to `device_status`, the driver MUST wait for a read of
-`device_status` to return 0 before reinitializing the device.
+向 `device_status` 写 0 之后，驱动**必须**等到读 `device_status` 返回 0，才能重新初始化设备。
 
-The driver MUST NOT write a 0 to `queue_enable`.
+驱动**不得**向 `queue_enable` 写 0。
 
-If VIRTIO_F_RING_RESET has been negotiated, after the driver writes 1 to
-`queue_reset` to reset the queue, the driver MUST NOT consider queue
-reset to be complete until it reads back 0 in `queue_reset`. The driver
-MAY re-enable the queue by writing 1 to `queue_enable` after ensuring
-that other virtqueue fields have been set up correctly. The driver MAY set
-driver-writeable queue configuration values to different values than those that
-were used before the queue reset.
-(see {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`).
+若已协商 VIRTIO_F_RING_RESET，驱动向 `queue_reset` 写 1 复位队列后，在回读 `queue_reset` 为 0 之前**不得**认为复位完成。确认其他 virtqueue 字段都已正确设置之后，驱动**可以**向 `queue_enable` 写 1 重新启用该队列。驱动**可以**把可写的队列配置参数设成与复位前不同的值。
+（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`）。
 
-If VIRTIO_F_ADMIN_VQ has been negotiated, and if the driver
-configures any administration virtqueues, the driver MUST
-configure the administration virtqueues using the index
-in the range `admin_queue_index` to
-`admin_queue_index` + `admin_queue_num` - 1 inclusive.
-The driver MAY configure fewer administration virtqueues than
-supported by the device.
+若已协商 VIRTIO_F_ADMIN_VQ，且驱动要配置管理 virtqueue，则**必须**使用 `admin_queue_index` 到 `admin_queue_index` + `admin_queue_num` - 1（含两端）范围内的索引。驱动配置的管理 virtqueue 数量**可以**少于设备支持的数量。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-notification-capability)=
-### Notification structure layout
+### 通知结构布局
 
-The notification location is found using the VIRTIO_PCI_CAP_NOTIFY_CFG
-capability.  This capability is immediately followed by an additional
-field, like so:
+通知位置由 VIRTIO_PCI_CAP_NOTIFY_CFG 能力给出。该能力后面紧接着一个附加字段，如下：
 
 ```c
 struct virtio_pci_notify_cap {
@@ -586,182 +448,141 @@ struct virtio_pci_notify_cap {
 };
 ```
 
-`notify_off_multiplier` is combined with the `queue_notify_off` to
-derive the Queue Notify address within a BAR for a virtqueue:
+把 `notify_off_multiplier` 与 `queue_notify_off` 结合起来，就能算出某个 virtqueue 在 BAR 内的队列通知地址：
 
 ```c
         cap.offset + queue_notify_off * notify_off_multiplier
 ```
 
-The `cap.offset` and `notify_off_multiplier` are taken from the
-notification capability structure above, and the `queue_notify_off` is
-taken from the common configuration structure.
+其中 `cap.offset` 和 `notify_off_multiplier` 取自上面的通知能力结构，`queue_notify_off` 取自通用配置结构。
 
 ::::{note}
-For example, if `notifier_off_multiplier` is 0, the device uses
-the same Queue Notify address for all queues.
+例如 `notifier_off_multiplier` 为 0 时，设备对所有队列使用同一个队列通知地址。
 ::::
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-notification-capability)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Notification capability
+#### 设备要求：通知能力
 
-The device MUST present at least one notification capability.
+设备**必须**至少提供一个通知能力。
 
-For devices not offering VIRTIO_F_NOTIFICATION_DATA:
+对于不提供 VIRTIO_F_NOTIFICATION_DATA 的设备：
 
-The `cap.offset` MUST be 2-byte aligned.
+`cap.offset` **必须**按 2 字节对齐。
 
-The device MUST either present `notify_off_multiplier` as an even power of 2,
-or present `notify_off_multiplier` as 0.
+设备给出的 `notify_off_multiplier` **必须**是 2 的偶数次幂，**或者**为 0。
 
-The value `cap.length` presented by the device MUST be at least 2
-and MUST be large enough to support queue notification offsets
-for all supported queues in all possible configurations.
+设备给出的 `cap.length` **必须**至少为 2，并且**必须**足够大，能在所有可能的配置下容纳所有受支持队列的队列通知偏移。
 
-For all queues, the value `cap.length` presented by the device MUST satisfy:
+对所有队列，设备给出的 `cap.length` **必须**满足：
 
 ```c
 cap.length >= queue_notify_off * notify_off_multiplier + 2
 ```
 
-For devices offering VIRTIO_F_NOTIFICATION_DATA:
+对于提供 VIRTIO_F_NOTIFICATION_DATA 的设备：
 
-The device MUST either present `notify_off_multiplier` as a
-number that is a power of 2 that is also a multiple 4,
-or present `notify_off_multiplier` as 0.
+设备给出的 `notify_off_multiplier` **必须**是 2 的幂且为 4 的倍数，**或者**为 0。
 
-The `cap.offset` MUST be 4-byte aligned.
+`cap.offset` **必须**按 4 字节对齐。
 
-The value `cap.length` presented by the device MUST be at least 4
-and MUST be large enough to support queue notification offsets
-for all supported queues in all possible configurations.
+设备给出的 `cap.length` **必须**至少为 4，并且**必须**足够大，能在所有可能的配置下容纳所有受支持队列的队列通知偏移。
 
-For all queues, the value `cap.length` presented by the device MUST satisfy:
+对所有队列，设备给出的 `cap.length` **必须**满足：
 
 ```c
 cap.length >= queue_notify_off * notify_off_multiplier + 4
 ```
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-isr-status-capability)=
-### ISR status capability
+### ISR 状态能力
 
-The VIRTIO_PCI_CAP_ISR_CFG capability
-refers to at least a single byte, which contains the 8-bit ISR status field
-to be used for INT\#x interrupt handling.
+VIRTIO_PCI_CAP_ISR_CFG 能力至少指向一个字节，其中存放 8 位的 ISR 状态字段，用于处理 INT\#x 中断。
 
-The `offset` for the `ISR status` has no alignment requirements.
+`ISR status` 的 `offset` 没有对齐要求。
 
-The ISR bits allow the driver to distinguish between device-specific configuration
-change interrupts and normal virtqueue interrupts:
+ISR 中的位让驱动可以区分设备专属的配置变更中断和普通的 virtqueue 中断：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Bits
+* - 位
   - 0
   - 1
-  - 2 to 31
-* - Purpose
-  - Queue Interrupt
-  - Device Configuration Interrupt
-  - Reserved
+  - 2 到 31
+* - 用途
+  - 队列中断
+  - 设备配置中断
+  - 保留
 ::::
 
-To avoid an extra access, simply reading this register resets it to 0 and
-causes the device to de-assert the interrupt.
+读这个寄存器就会把它清成 0，并让设备撤销中断，这样就不必再多做一次访问。
 
-In this way, driver read of ISR status causes the device to de-assert
-an interrupt.
+也就是说，驱动读一次 ISR 状态，设备便撤销中断。
 
-See sections {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-used-buffer-notifications>` and {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes>` for how this is used.
+它具体怎么用，见第 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-used-buffer-notifications>` 节和第 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes>` 节。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-isr-status-capability)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: ISR status capability
+#### 设备要求：ISR 状态能力
 
-The device MUST present at least one VIRTIO_PCI_CAP_ISR_CFG capability.
+设备**必须**至少提供一个 VIRTIO_PCI_CAP_ISR_CFG 能力。
 
-The device MUST set the Device Configuration Interrupt bit
-in `ISR status` before sending a device configuration
-change notification to the driver.
+在向驱动发送设备配置变更通知之前，设备**必须**在 `ISR status` 中置起设备配置中断位。
 
-If MSI-X capability is disabled, the device MUST set the Queue
-Interrupt bit in `ISR status` before sending a virtqueue
-notification to the driver.
+若 MSI-X 能力被禁用，设备在向驱动发送 virtqueue 通知之前，**必须**在 `ISR status` 中置起队列中断位。
 
-If MSI-X capability is disabled, the device MUST set the Interrupt Status
-bit in the PCI Status register in the PCI Configuration Header of
-the device to the logical OR of all bits in `ISR status` of
-the device.  The device then asserts/deasserts INT\#x interrupts unless masked
-according to standard PCI rules {ref}`[PCI] <intro:pci>`.
+若 MSI-X 能力被禁用，设备**必须**把设备 PCI 配置头中 PCI 状态寄存器的中断状态位，设为设备 `ISR status` 中所有位的逻辑或。之后设备按 {ref}`[PCI] <intro:pci>` 的标准规则断言/撤销 INT\#x 中断（被屏蔽时除外）。
 
-The device MUST reset `ISR status` to 0 on driver read.
+驱动读取时，设备**必须**把 `ISR status` 复位为 0。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-isr-status-capability)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: ISR status capability
+#### 驱动要求：ISR 状态能力
 
-If MSI-X capability is enabled, the driver SHOULD NOT access
-`ISR status` upon detecting a Queue Interrupt.
+若 MSI-X 能力已启用，驱动在检测到队列中断时**不应当**去访问 `ISR status`。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-device-specific-configuration)=
-### Device-specific configuration
+### 设备专属配置
 
-The device MUST present at least one VIRTIO_PCI_CAP_DEVICE_CFG capability for
-any device type which has a device-specific configuration.
+凡是有设备专属配置的设备类型，设备**必须**至少提供一个 VIRTIO_PCI_CAP_DEVICE_CFG 能力。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-device-specific-configuration)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Device-specific configuration
+#### 设备要求：设备专属配置
 
-The `offset` for the device-specific configuration MUST be 4-byte aligned.
+设备专属配置的 `offset` **必须**按 4 字节对齐。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-shared-memory-capability)=
-### Shared memory capability
+### 共享内存能力
 
-Shared memory regions {numref}`{number} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>` are enumerated on the PCI transport
-as a sequence of VIRTIO_PCI_CAP_SHARED_MEMORY_CFG capabilities, one per region.
+在 PCI 传输上，共享内存区域 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>` 以一系列 VIRTIO_PCI_CAP_SHARED_MEMORY_CFG 能力的形式枚举，一个区域对应一个能力。
 
-The capability is defined by a struct virtio_pci_cap64 and
-utilises the `cap.id` to allow multiple shared memory
-regions per device.
-The identifier in `cap.id` does not denote a certain order of
-preference; it is only used to uniquely identify a region.
+该能力由 struct virtio_pci_cap64 定义，并借助 `cap.id` 让一个设备可以有多个共享内存区域。`cap.id` 中的标识符不表示优先顺序，只用于唯一标识一个区域。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-shared-memory-capability)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Shared memory capability
+#### 设备要求：共享内存能力
 
-The region defined by the combination of the `cap.offset`,
-`offset_hi`, and `cap.length`, `length_hi`
-fields MUST be contained within the BAR specified by
-`cap.bar`.
+由 `cap.offset`、`offset_hi` 以及 `cap.length`、`length_hi` 组合定义的区域，**必须**包含在 `cap.bar` 指定的 BAR 之内。
 
-The `cap.id` MUST be unique for any one device instance.
+对同一个设备实例，`cap.id` **必须**唯一。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-vendor-data-capability)=
-### Vendor data capability
+### 厂商数据能力
 
-The optional Vendor data capability allows the device to present
-vendor-specific data to the driver, without
-conflicts, for debugging and/or reporting purposes,
-and without conflicting with standard functionality.
+可选的厂商数据能力让设备可以向驱动提供厂商专属的数据，供调试和/或上报使用。这类数据不会与标准功能冲突。
 
-This capability augments but does not replace the standard
-subsystem ID and subsystem vendor ID fields
-(offsets 0x2C and 0x2E in the PCI configuration space header)
-as specified by {ref}`[PCI] <intro:pci>`.
+该能力是对 {ref}`[PCI] <intro:pci>` 规定的标准子系统 ID、子系统厂商 ID 字段（位于 PCI 配置空间头部偏移 0x2C 和 0x2E）的补充，而不是替代。
 
-Vendor data capability is enumerated on the PCI transport
-as a VIRTIO_PCI_CAP_VENDOR_CFG capability.
+在 PCI 传输上，厂商数据能力以 VIRTIO_PCI_CAP_VENDOR_CFG 能力的形式枚举。
 
-The capability has the following structure:
+该能力的结构如下：
 
 ```c
 struct virtio_pci_vndr_data {
@@ -776,51 +597,42 @@ struct virtio_pci_vndr_data {
 };
 ```
 
-Where `vendor_id` identifies the PCI-SIG assigned Vendor ID
-as specified by {ref}`[PCI] <intro:pci>`.
+其中 `vendor_id` 是 PCI-SIG 分配的厂商 ID，定义见 {ref}`[PCI] <intro:pci>`。
 
-Note that the capability size is required to be a multiple of 4.
+注意，该能力的长度必须是 4 的倍数。
 
-To make it safe for a generic driver to access the capability,
-reads from this capability MUST NOT have any side effects.
+为了让通用驱动能够安全访问，读该能力时**不得**产生任何副作用。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-vendor-data-capability)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Vendor data capability
+#### 设备要求：厂商数据能力
 
-Devices CAN present `vendor_id` that does not match
-either the PCI Vendor ID or the PCI Subsystem Vendor ID.
+设备给出的 `vendor_id` **可以**既不等于 PCI 厂商 ID，也不等于 PCI 子系统厂商 ID。
 
-Devices CAN present multiple Vendor data capabilities with
-either different or identical `vendor_id` values.
+设备**可以**提供多个厂商数据能力，其 `vendor_id` 可以相同，也可以不同。
 
-The value `vendor_id` MUST NOT equal 0x1AF4.
+`vendor_id` **不得**等于 0x1AF4。
 
-The size of the Vendor data capability MUST be a multiple of 4 bytes.
+厂商数据能力的长度**必须**是 4 字节的倍数。
 
-Reads of the Vendor data capability by the driver MUST NOT have any
-side effects.
+驱动读取厂商数据能力时**不得**产生任何副作用。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-vendor-data-capability)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Vendor data capability
+#### 驱动要求：厂商数据能力
 
-The driver SHOULD NOT use the Vendor data capability except
-for debugging and reporting purposes.
+除调试和上报之外，驱动**不应当**使用厂商数据能力。
 
-The driver MUST qualify the `vendor_id` before
-interpreting or writing into the Vendor data capability.
+在解读厂商数据能力或往其中写入之前，驱动**必须**先校验 `vendor_id`。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability)=
-### PCI configuration access capability
+### PCI 配置访问能力
 
-The VIRTIO_PCI_CAP_PCI_CFG capability
-creates an alternative (and likely suboptimal) access method to the
-common configuration, notification, ISR and device-specific configuration regions.
+VIRTIO_PCI_CAP_PCI_CFG 能力提供了一种替代方式（通常也不是最优方式），用来访问通用配置、通知、ISR 和设备专属配置这些区域。
 
-The capability is immediately followed by an additional field like so:
+该能力后面紧接着一个附加字段，如下：
 
 ```c
 struct virtio_pci_cfg_cap {
@@ -829,82 +641,54 @@ struct virtio_pci_cfg_cap {
 };
 ```
 
-The fields `cap.bar`, `cap.length`, `cap.offset` and
-`pci_cfg_data` are read-write (RW) for the driver.
+`cap.bar`、`cap.length`、`cap.offset` 和 `pci_cfg_data` 这几个字段对驱动是可读写的（RW）。
 
-To access a device region, the driver writes into the capability
-structure (ie. within the PCI configuration space) as follows:
+要访问设备的某个区域，驱动按下面的步骤写这个能力结构（也就是写 PCI 配置空间）：
 
-- The driver sets the BAR to access by writing to `cap.bar`.
+- 写 `cap.bar`，选定要访问的 BAR。
 
-- The driver sets the size of the access by writing 1, 2 or 4 to
-    `cap.length`.
+- 写 `cap.length`，值为 1、2 或 4，设定访问宽度。
 
-- The driver sets the offset within the BAR by writing to
-    `cap.offset`.
+- 写 `cap.offset`，设定在 BAR 内的偏移。
 
-At that point, `pci_cfg_data` will provide a window of size
-`cap.length` into the given `cap.bar` at offset `cap.offset`.
+这样设置之后，`pci_cfg_data` 就成为一扇窗口，大小为 `cap.length`，指向 `cap.bar` 所指定 BAR 中偏移 `cap.offset` 处。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: PCI configuration access capability
+#### 设备要求：PCI 配置访问能力
 
-The device MUST present at least one VIRTIO_PCI_CAP_PCI_CFG capability.
+设备**必须**至少提供一个 VIRTIO_PCI_CAP_PCI_CFG 能力。
 
-Upon detecting driver write access
-to `pci_cfg_data`, the device MUST execute a write access
-at offset `cap.offset` at BAR selected by `cap.bar` using the first `cap.length`
-bytes from `pci_cfg_data`.
+一旦检测到驱动写 `pci_cfg_data`，设备**必须**用 `pci_cfg_data` 的前 `cap.length` 个字节，在 `cap.bar` 所选 BAR 的偏移 `cap.offset` 处执行一次写访问。
 
-Upon detecting driver read access
-to `pci_cfg_data`, the device MUST
-execute a read access of length cap.length at offset `cap.offset`
-at BAR selected by `cap.bar` and store the first `cap.length` bytes in
-`pci_cfg_data`.
+一旦检测到驱动读 `pci_cfg_data`，设备**必须**在 `cap.bar` 所选 BAR 的偏移 `cap.offset` 处执行一次长度为 cap.length 的读访问，并把前 `cap.length` 个字节存入 `pci_cfg_data`。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-pci-configuration-access-capability)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: PCI configuration access capability
+#### 驱动要求：PCI 配置访问能力
 
-The driver MUST NOT write a `cap.offset` which is not
-a multiple of `cap.length` (ie. all accesses MUST be aligned).
+驱动**不得**写入不是 `cap.length` 整数倍的 `cap.offset`（即所有访问都必须对齐）。
 
-The driver MUST NOT read or write `pci_cfg_data`
-unless `cap.bar`, `cap.length` and `cap.offset`
-address `cap.length` bytes within a BAR range
-specified by some other Virtio Structure PCI Capability
-of type other than `VIRTIO_PCI_CAP_PCI_CFG`.
+除非 `cap.bar`、`cap.length` 和 `cap.offset` 所指的范围，正是某个类型不为 `VIRTIO_PCI_CAP_PCI_CFG` 的 Virtio 结构 PCI 能力所描述的 `cap.length` 字节，否则驱动**不得**读写 `pci_cfg_data`。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-legacy-interfaces-a-note-on-pci-device-layout)=
-### Legacy Interfaces: A Note on PCI Device Layout
+### 传统接口：关于 PCI 设备布局的说明
 
-Transitional devices MUST present part of configuration
-registers in a legacy configuration structure in BAR0 in the first I/O
-region of the PCI device, as documented below.
-When using the legacy interface, transitional drivers
-MUST use the legacy configuration structure in BAR0 in the first
-I/O region of the PCI device, as documented below.
+过渡设备**必须**把一部分配置寄存器放在 PCI 设备第一个 I/O 区域 BAR0 的传统配置结构中，具体如下文。
+使用传统接口时，过渡驱动**必须**使用 PCI 设备第一个 I/O 区域 BAR0 中的传统配置结构，具体如下文。
 
-When using the legacy interface the driver MAY access
-the device-specific configuration region using any width accesses, and
-a transitional device MUST present driver with the same results as
-when accessed using the “natural” access method (i.e.
-32-bit accesses for 32-bit fields, etc).
+使用传统接口时，驱动**可以**以任意宽度访问设备专属配置区域，而过渡设备**必须**给驱动呈现与“自然”访问方式相同的结果（比如 32 位字段按 32 位访问，等等）。
 
-Note that this is possible because while the virtio common configuration structure is PCI
-(i.e. little) endian, when using the legacy interface the device-specific
-configuration region is encoded in the native endian of the guest (where such distinction is
-applicable).
+之所以能做到这一点，是因为 virtio 通用配置结构虽然是 PCI（即小端）字节序，但使用传统接口时，设备专属配置区域按客户机本机字节序编码（在存在这种区别的平台上）。
 
-When used through the legacy interface, the virtio common configuration structure looks as follows:
+通过传统接口使用时，virtio 通用配置结构如下：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Bits
+* - 位
   - 32
   - 32
   - 32
@@ -913,7 +697,7 @@ When used through the legacy interface, the virtio common configuration structur
   - 16
   - 8
   - 8
-* - Read / Write
+* - 读 / 写
   - R
   - R+W
   - R+W
@@ -922,410 +706,308 @@ When used through the legacy interface, the virtio common configuration structur
   - R+W
   - R+W
   - R
-* - Purpose
-  - Device Features bits 0:31
-  - Driver Features bits 0:31
-  - Queue Address
+* - 用途
+  - 设备特性位 0:31
+  - 驱动特性位 0:31
+  - 队列地址
   - `queue_size`
   - `queue_select`
-  - Queue Notify
-  - Device Status
+  - 队列通知
+  - 设备状态
   - ISR
 
-     Status
+     状态
 ::::
 
-If MSI-X is enabled for the device, two additional fields
-immediately follow this header:
+如果设备启用了 MSI-X，头部后面紧接着还有两个字段：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Bits
+* - 位
   - 16
   - 16
-* - Read/Write
+* - 读/写
   - R+W
   - R+W
-* - Purpose (MSI-X)
+* - 用途（MSI-X）
   - `config_msix_vector`
   - `queue_msix_vector`
 ::::
 
-Note: When MSI-X capability is enabled, device-specific configuration starts at
-byte offset 24 in virtio common configuration structure. When MSI-X capability is not
-enabled, device-specific configuration starts at byte offset 20 in virtio
-header.  ie. once you enable MSI-X on the device, the other fields move.
-If you turn it off again, they move back!
+注意：MSI-X 能力启用时，设备专属配置从 virtio 通用配置结构的第 24 个字节开始；MSI-X 未启用时，设备专属配置从 virtio 头部的第 20 个字节开始。也就是说，一旦在设备上启用 MSI-X，其他字段的位置就会后移；再关掉 MSI-X，它们又移回来。
 
-Any device-specific configuration space immediately follows
-these general headers:
+设备专属配置空间紧接在这些通用头部之后：
 
 ::::{list-table}
 :header-rows: 1
 
-* - Bits
-  - Device Specific
+* - 位
+  - 设备专属
   - ...
-* - Read / Write
-  - Device Specific
+* - 读 / 写
+  - 设备专属
   -
-* - Purpose
-  - Device Specific
+* - 用途
+  - 设备专属
   -
 ::::
 
-When accessing the device-specific configuration space
-using the legacy interface, transitional
-drivers MUST access the device-specific configuration space
-at an offset immediately following the general headers.
+通过传统接口访问设备专属配置空间时，过渡驱动**必须**从紧接通用头部之后的偏移开始访问。
 
-When using the legacy interface, transitional
-devices MUST present the device-specific configuration space
-if any at an offset immediately following the general headers.
+使用传统接口时，过渡设备**必须**把设备专属配置空间（如果有）放在紧接通用头部之后的偏移处。
 
-Note that only Feature Bits 0 to 31 are accessible through the
-Legacy Interface. When used through the Legacy Interface,
-Transitional Devices MUST assume that Feature Bits 32 to 63
-are not acknowledged by Driver.
+注意，通过传统接口只能访问特性位 0 到 31。通过传统接口使用时，过渡设备**必须**假定特性位 32 到 63 未得到驱动确认。
 
-As legacy devices had no `config_generation` field,
-see {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-device-configuration-space-legacy-interface-device-configuration-space>` for workarounds.
+传统设备没有 `config_generation` 字段，变通办法见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-device-configuration-space-legacy-interface-device-configuration-space>`。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-non-transitional-device-with-legacy-driver-a-note-on-pci-device-layout)=
-### Non-transitional Device With Legacy Driver: A Note on PCI Device Layout
+### 非过渡设备遇到传统驱动：关于 PCI 设备布局的说明
 
-All known legacy drivers check either the PCI Revision or the
-Device and Vendor IDs, and thus won't attempt to drive a
-non-transitional device.
+已知的传统驱动都会检查 PCI 修订 ID 或者设备 ID 和厂商 ID，因此不会去驱动非过渡设备。
 
-A buggy legacy driver might mistakenly attempt to drive a
-non-transitional device. If support for such drivers is required
-(as opposed to fixing the bug), the following would be the
-recommended way to detect and handle them.
+有缺陷的传统驱动可能误去驱动非过渡设备。如果确实需要照顾这类驱动（而不是修掉那个缺陷），建议按下面的方式识别和处理。
 
 ::::{note}
-Such buggy drivers are not currently known to be used in
-production.
+目前还不知道生产环境中有使用这类带缺陷驱动的。
 ::::
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-non-transitional-device-with-legacy-driver)=
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-non-transitional-device-with-legacy-driver)=
-#### Device Requirements: Non-transitional Device With Legacy Driver
+#### 设备要求：非过渡设备遇到传统驱动
 
-Non-transitional devices, on a platform where a legacy driver for
-a legacy device with the same ID (including PCI Revision, Device
-and Vendor IDs) is known to have previously existed,
-SHOULD take the following steps to cause the legacy driver to
-fail gracefully when it attempts to drive them:
+在某个平台上，如果已知曾经存在过 ID 相同（包括 PCI 修订 ID、设备 ID 和厂商 ID）的传统设备的传统驱动，那么非过渡设备**应当**采取以下步骤，让那个传统驱动在试图驱动自己时优雅地失败：
 
-1. Present an I/O BAR in BAR0, and
+1. 在 BAR0 中提供一个 I/O BAR，并且
 
-2. Respond to a single-byte zero write to offset 18
-      (corresponding to Device Status register in the legacy layout)
-      of BAR0 by presenting zeroes on every BAR and ignoring writes.
+2. 对 BAR0 偏移 18（对应传统布局中的设备状态寄存器）的单字节零写入作出响应：
+      在所有 BAR 上呈现零，并忽略后续写入。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation)=
-## PCI-specific Initialization And Device Operation
+## PCI 专属的初始化与设备操作
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization)=
-### Device Initialization
+### 设备初始化
 
-This documents PCI-specific steps executed during Device Initialization.
+本节说明设备初始化过程中与 PCI 相关的步骤。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-virtio-device-configuration-layout-detection)=
-#### Virtio Device Configuration Layout Detection
+#### Virtio 设备配置布局探测
 
-As a prerequisite to device initialization, the driver scans the
-PCI capability list, detecting virtio configuration layout using Virtio
-Structure PCI capabilities as detailed in {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-virtio-structure-pci-capabilities>`
+作为设备初始化的前置步骤，驱动扫描 PCI 能力链表，按 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-virtio-structure-pci-capabilities>` 所述，借“Virtio 结构 PCI 能力”探测 virtio 的配置布局。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-virtio-device-configuration-layout-detection-legacy-interface-a-note-on-device-layout-detection)=
-##### Legacy Interface: A Note on Device Layout Detection
+##### 传统接口：关于设备布局探测的说明
 
-Legacy drivers skipped the Device Layout Detection step, assuming legacy
-device configuration space in BAR0 in I/O space unconditionally.
+传统驱动跳过了布局探测这一步，直接假定 I/O 空间的 BAR0 中就是传统设备配置空间。
 
-Legacy devices did not have the Virtio PCI Capability in their
-capability list.
+传统设备的能力链表里没有 Virtio PCI 能力。
 
-Therefore:
+因此：
 
-Transitional devices MUST expose the Legacy Interface in I/O
-space in BAR0.
+过渡设备**必须**在 BAR0 的 I/O 空间中暴露传统接口。
 
-Transitional drivers MUST look for the Virtio PCI
-Capabilities on the capability list.
-If these are not present, driver MUST assume a legacy device,
-and use it through the legacy interface.
+过渡驱动**必须**在能力链表中查找 Virtio PCI 能力。如果找不到，驱动**必须**认定这是传统设备，并通过传统接口使用它。
 
-Non-transitional drivers MUST look for the Virtio PCI
-Capabilities on the capability list.
-If these are not present, driver MUST assume a legacy device,
-and fail gracefully.
+非过渡驱动**必须**在能力链表中查找 Virtio PCI 能力。如果找不到，驱动**必须**认定这是传统设备，并优雅地失败。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-msi-x-vector-configuration)=
-#### MSI-X Vector Configuration
+#### MSI-X 向量配置
 
-When MSI-X capability is present and enabled in the device
-(through standard PCI configuration space) `config_msix_vector` and `queue_msix_vector` are used to map configuration change and queue
-interrupts to MSI-X vectors. In this case, the ISR Status is unused.
+当设备存在 MSI-X 能力并（通过标准 PCI 配置空间）启用时，用 `config_msix_vector` 和 `queue_msix_vector` 把配置变更中断和队列中断映射到 MSI-X 向量。这种情况下 ISR 状态不再使用。
 
-Writing a valid MSI-X Table entry number, 0 to 0x7FF, to
-`config_msix_vector`/`queue_msix_vector` maps interrupts triggered
-by the configuration change/selected queue events respectively to
-the corresponding MSI-X vector. To disable interrupts for an
-event type, the driver unmaps this event by writing a special NO_VECTOR
-value:
+向 `config_msix_vector`/`queue_msix_vector` 写入合法的 MSI-X 表项编号（0 到 0x7FF），就能把配置变更事件/所选队列事件触发的中断分别映射到对应的 MSI-X 向量。要禁用某类事件的中断，驱动写入特殊的 NO_VECTOR 值，把该事件解除映射：
 
 ```c
 /* Vector value used to disable MSI for queue */
 #define VIRTIO_MSI_NO_VECTOR            0xffff
 ```
 
-Note that mapping an event to vector might require device to
-allocate internal device resources, and thus could fail.
+注意，把事件映射到向量可能需要设备分配内部资源，因此可能失败。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-msi-x-vector-configuration)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: MSI-X Vector Configuration
+##### 设备要求：MSI-X 向量配置
 
-A device that has an MSI-X capability SHOULD support at least 2
-and at most 0x800 MSI-X vectors.
-Device MUST report the number of vectors supported in
-`Table Size` in the MSI-X Capability as specified in
-{ref}`[PCI] <intro:pci>`.
-The device SHOULD restrict the reported MSI-X Table Size field
-to a value that might benefit system performance.
+带 MSI-X 能力的设备**应当**支持至少 2 个、至多 0x800 个 MSI-X 向量。
+设备**必须**在 MSI-X 能力的 `Table Size` 中报告所支持的向量数，规定见 {ref}`[PCI] <intro:pci>`。
+设备**应当**把报告的 MSI-X Table Size 字段限制在有益于系统性能的取值上。
 
 ::::{note}
-For example, a device which does not expect to send
-interrupts at a high rate might only specify 2 MSI-X vectors.
+例如，不打算以高频率发中断的设备，可以只给出 2 个 MSI-X 向量。
 ::::
 
-Device MUST support mapping any event type to any valid
-vector 0 to MSI-X `Table Size`.
-Device MUST support unmapping any event type.
+设备**必须**支持把任意事件类型映射到 0 到 MSI-X `Table Size` 之间的任意合法向量。
+设备**必须**支持解除任意事件类型的映射。
 
-The device MUST return vector mapped to a given event,
-(NO_VECTOR if unmapped) on read of `config_msix_vector`/`queue_msix_vector`.
-The device MUST have all queue and configuration change
-events are unmapped upon reset.
+读 `config_msix_vector`/`queue_msix_vector` 时，设备**必须**返回该事件所映射的向量（未映射则为 NO_VECTOR）。
+复位时，设备**必须**让所有队列事件和配置变更事件都处于未映射状态。
 
-Devices SHOULD NOT cause mapping an event to vector to fail
-unless it is impossible for the device to satisfy the mapping
-request.  Devices MUST report mapping
-failures by returning the NO_VECTOR value when the relevant
-`config_msix_vector`/`queue_msix_vector` field is read.
+除非设备确实无法满足映射请求，否则**不应当**让事件映射失败。映射失败时，设备**必须**在读取相应的 `config_msix_vector`/`queue_msix_vector` 字段时返回 NO_VECTOR。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-msi-x-vector-configuration)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: MSI-X Vector Configuration
+##### 驱动要求：MSI-X 向量配置
 
-Driver MUST support device with any MSI-X Table Size 0 to 0x7FF.
-Driver MAY fall back on using INT\#x interrupts for a device
-which only supports one MSI-X vector (MSI-X Table Size = 0).
+驱动**必须**支持 MSI-X Table Size 为 0 到 0x7FF 的任意设备。
+对于只支持一个 MSI-X 向量（MSI-X Table Size = 0）的设备，驱动**可以**退回使用 INT\#x 中断。
 
-Driver MAY interpret the Table Size as a hint from the device
-for the suggested number of MSI-X vectors to use.
+驱动**可以**把 Table Size 理解为设备给出的建议向量数。
 
-Driver MUST NOT attempt to map an event to a vector
-outside the MSI-X Table supported by the device,
-as reported by `Table Size` in the MSI-X Capability.
+驱动**不得**试图把事件映射到设备 MSI-X 表所支持范围之外的向量，范围以 MSI-X 能力中的 `Table Size` 为准。
 
-After mapping an event to vector, the
-driver MUST verify success by reading the Vector field value: on
-success, the previously written value is returned, and on
-failure, NO_VECTOR is returned. If a mapping failure is detected,
-the driver MAY retry mapping with fewer vectors, disable MSI-X
-or report device failure.
+把事件映射到向量之后，驱动**必须**读一次向量字段来确认结果：成功时返回之前写入的值，失败时返回 NO_VECTOR。如果发现映射失败，驱动**可以**用更少的向量重试、禁用 MSI-X，或者报告设备故障。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-virtqueue-configuration)=
-#### Virtqueue Configuration
+#### virtqueue 配置
 
-As a device can have zero or more virtqueues for bulk data
-transport[^fn1], the driver
-needs to configure them as part of the device-specific
-configuration.
+设备可以没有 virtqueue，也可以有多个，用于批量数据传输[^fn1]，因此驱动需要把它们作为设备专属配置的一部分来配置。
 
-The driver typically does this as follows, for each virtqueue a device has:
+对设备的每个 virtqueue，驱动通常按下面的步骤操作：
 
-1. Write the virtqueue index to `queue_select`.
+1. 把 virtqueue 索引写入 `queue_select`。
 
-2. Read the virtqueue size from `queue_size`. This controls how big the virtqueue is
-     (see {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues>`). If this field is 0, the virtqueue does not exist.
+2. 从 `queue_size` 读出 virtqueue 长度，它决定 virtqueue 有多大
+     （见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues>`）。该字段为 0 时，virtqueue 不存在。
 
-3. Optionally, select a smaller virtqueue size and write it to `queue_size`.
+3. 可选：选一个更小的 virtqueue 长度，写入 `queue_size`。
 
-4. Allocate and zero Descriptor Table, Available and Used rings for the
-      virtqueue in contiguous physical memory.
+4. 在连续的物理内存中分配该 virtqueue 的描述符表、可用环和已用环，并清零。
 
-5. Optionally, if MSI-X capability is present and enabled on the
-     device, select a vector to use to request interrupts triggered
-     by virtqueue events. Write the MSI-X Table entry number
-     corresponding to this vector into `queue_msix_vector`. Read
-     `queue_msix_vector`: on success, previously written value is
-     returned; on failure, NO_VECTOR value is returned.
+5. 可选：如果设备存在 MSI-X 能力且已启用，选一个向量，用于 virtqueue
+     事件触发的中断。把该向量对应的 MSI-X 表项编号写入 `queue_msix_vector`。
+     再读 `queue_msix_vector`：成功时返回之前写入的值，失败时返回 NO_VECTOR。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-device-initialization-virtqueue-configuration-legacy-interface-a-note-on-virtqueue-configuration)=
-##### Legacy Interface: A Note on Virtqueue Configuration
+##### 传统接口：关于 virtqueue 配置的说明
 
-When using the legacy interface, the queue layout follows {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>` with an alignment of 4096.
-Driver writes the physical address, divided
-by 4096 to the Queue Address field[^fn2].  There was no mechanism to negotiate the queue size.
+使用传统接口时，队列布局遵循 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>`，对齐值为 4096。
+驱动把物理地址除以 4096 后写入队列地址字段[^fn2]。当时没有协商队列长度的机制。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications)=
-### Available Buffer Notifications
+### 可用缓冲区通知
 
-When VIRTIO_F_NOTIFICATION_DATA has not been negotiated,
-the driver sends an available buffer notification to the device by writing
-only the 16-bit notification value to the Queue Notify address of the
-virtqueue. A notification value depends on the negotiation of
-VIRTIO_F_NOTIF_CONFIG_DATA.
+未协商 VIRTIO_F_NOTIFICATION_DATA 时，驱动只把 16 位通知值写入该 virtqueue 的队列通知地址，就完成了可用缓冲区通知。通知值取什么，取决于是否协商了 VIRTIO_F_NOTIF_CONFIG_DATA。
 
-If VIRTIO_F_NOTIFICATION_DATA has been negotiated, the driver sends an
-available buffer notification to the device by writing the following 32-bit
-value to the Queue Notify address:
+如果协商了 VIRTIO_F_NOTIFICATION_DATA，驱动把下面这个 32 位值写入队列通知地址，向设备发送可用缓冲区通知：
 
 ```{literalinclude} ../code/notifications-data-le.c
 :language: c
 ```
 
-- When VIRTIO_F_NOTIF_CONFIG_DATA is not negotiated `vq_index` is set
-  to the virtqueue index.
+- 未协商 VIRTIO_F_NOTIF_CONFIG_DATA 时，`vq_index` 取 virtqueue 索引。
 
-- When VIRTIO_F_NOTIFICATION_DATA is negotiated,
-  `vq_notif_config_data` is set to `queue_notif_config_data`.
+- 协商了 VIRTIO_F_NOTIFICATION_DATA 时，`vq_notif_config_data` 取 `queue_notif_config_data`。
 
-See {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`
-for the definition of the components.
+各字段的含义见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
 
-See {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-notification-capability>`
-for how to calculate the Queue Notify address.
+队列通知地址的算法见 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-notification-capability>`。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Available Buffer Notifications
+#### 驱动要求：可用缓冲区通知
 
-If VIRTIO_F_NOTIFICATION_DATA is not negotiated, the driver notification
-MUST be a 16-bit notification.
+未协商 VIRTIO_F_NOTIFICATION_DATA 时，驱动发出的通知**必须**是 16 位通知。
 
-If VIRTIO_F_NOTIFICATION_DATA is negotiated, the driver notification
-MUST be a 32-bit notification.
+协商了 VIRTIO_F_NOTIFICATION_DATA 时，驱动发出的通知**必须**是 32 位通知。
 
-If VIRTIO_F_NOTIF_CONFIG_DATA is not negotiated:
+未协商 VIRTIO_F_NOTIF_CONFIG_DATA 时：
 
-- If VIRTIO_F_NOTIFICATION_DATA is not negotiated, the driver MUST set the
-  notification value to the virtqueue index.
+- 若未协商 VIRTIO_F_NOTIFICATION_DATA，驱动**必须**把通知值设为 virtqueue 索引。
 
-- If VIRTIO_F_NOTIFICATION_DATA is negotiated, the driver MUST set the
-  `vq_index` to the virtqueue index.
+- 若协商了 VIRTIO_F_NOTIFICATION_DATA，驱动**必须**把 `vq_index` 设为 virtqueue 索引。
 
-If VIRTIO_F_NOTIF_CONFIG_DATA is negotiated:
+协商了 VIRTIO_F_NOTIF_CONFIG_DATA 时：
 
-- If VIRTIO_F_NOTIFICATION_DATA is not negotiated, the driver MUST set
-  the notification value to `queue_notif_config_data`.
+- 若未协商 VIRTIO_F_NOTIFICATION_DATA，驱动**必须**把通知值设为 `queue_notif_config_data`。
 
-- If VIRTIO_F_NOTIFICATION_DATA is negotiated, the driver MUST set the
-  `vq_notify_config_data` to the `queue_notif_config_data` value.
+- 若协商了 VIRTIO_F_NOTIFICATION_DATA，驱动**必须**把 `vq_notify_config_data` 设为 `queue_notif_config_data` 的值。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-used-buffer-notifications)=
-### Used Buffer Notifications
+### 已用缓冲区通知
 
-If a used buffer notification is necessary for a virtqueue, the device would typically act as follows:
+如果某个 virtqueue 需要发送已用缓冲区通知，设备通常这样做：
 
-- If MSI-X capability is disabled:
+- 若 MSI-X 能力被禁用：
 
-  1. Set the lower bit of the ISR Status field for the device.
+  1. 置起设备 ISR 状态字段的低位。
 
-  2. Send the appropriate PCI interrupt for the device.
+  2. 为设备发出相应的 PCI 中断。
 
-- If MSI-X capability is enabled:
+- 若 MSI-X 能力已启用：
 
-  1. If `queue_msix_vector` is not NO_VECTOR,
-           request the appropriate MSI-X interrupt message for the
-           device, `queue_msix_vector` sets the MSI-X Table entry
-           number.
+  1. 若 `queue_msix_vector` 不是 NO_VECTOR，
+           就为设备请求相应的 MSI-X 中断消息，
+           `queue_msix_vector` 给出 MSI-X 表项编号。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-used-buffer-notifications)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Used Buffer Notifications
+#### 设备要求：已用缓冲区通知
 
-If MSI-X capability is enabled and `queue_msix_vector` is
-NO_VECTOR for a virtqueue, the device MUST NOT deliver an interrupt
-for that virtqueue.
+若 MSI-X 能力已启用，而某个 virtqueue 的 `queue_msix_vector` 为 NO_VECTOR，设备**不得**为该 virtqueue 投递中断。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes)=
-### Notification of Device Configuration Changes
+### 设备配置变更通知
 
-Some virtio PCI devices can change the device configuration
-state, as reflected in the device-specific configuration region of the device. In this case:
+某些 virtio PCI 设备会改变设备配置状态，这体现在设备的设备专属配置区域中。出现这种情况时：
 
-- If MSI-X capability is disabled:
+- 若 MSI-X 能力被禁用：
 
-  1. Set the second lower bit of the ISR Status field for the device.
+  1. 置起设备 ISR 状态字段的次低位。
 
-  2. Send the appropriate PCI interrupt for the device.
+  2. 为设备发出相应的 PCI 中断。
 
-- If MSI-X capability is enabled:
+- 若 MSI-X 能力已启用：
 
-  1. If `config_msix_vector` is not NO_VECTOR,
-           request the appropriate MSI-X interrupt message for the
-           device, `config_msix_vector` sets the MSI-X Table entry
-           number.
+  1. 若 `config_msix_vector` 不是 NO_VECTOR，
+           就为设备请求相应的 MSI-X 中断消息，
+           `config_msix_vector` 给出 MSI-X 表项编号。
 
-A single interrupt MAY indicate both that one or more virtqueue has
-been used and that the configuration space has changed.
+同一次中断**可以**同时表示：有 virtqueue 被使用过，以及配置空间发生了变化。
 
 (devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Notification of Device Configuration Changes
+#### 设备要求：设备配置变更通知
 
-If MSI-X capability is enabled and `config_msix_vector` is
-NO_VECTOR, the device MUST NOT deliver an interrupt
-for device configuration space changes.
+若 MSI-X 能力已启用，而 `config_msix_vector` 为 NO_VECTOR，设备**不得**为设备配置空间的变化投递中断。
 
 (drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Notification of Device Configuration Changes
+#### 驱动要求：设备配置变更通知
 
-A driver MUST handle the case where the same interrupt is used to indicate
-both device configuration space change and one or more virtqueues being used.
+同一次中断既表示设备配置空间变化、又表示一个或多个 virtqueue 被使用过，这种情况驱动**必须**处理。
 
 (sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-driver-handling-interrupts)=
-### Driver Handling Interrupts
+### 驱动处理中断
 
-The driver interrupt handler would typically:
+驱动的中断处理程序通常这样做：
 
-- If MSI-X capability is disabled:
+- 若 MSI-X 能力被禁用：
 
-  - Read the ISR Status field, which will reset it to zero.
+  - 读 ISR 状态字段，这次读取会把它清零。
 
-  - If the lower bit is set:
-            look through all virtqueues for the
-            device, to see if any progress has been made by the device
-            which requires servicing.
+  - 若低位被置起：
+            逐个查看设备的 virtqueue，看设备是否已有进展、
+            需要处理。
 
-  - If the second lower bit is set:
-            re-examine the configuration space to see what changed.
+  - 若次低位被置起：
+            重新检查配置空间，看有什么变化。
 
-- If MSI-X capability is enabled:
+- 若 MSI-X 能力已启用：
 
-  - Look through all virtqueues mapped to that MSI-X vector for the
-            device, to see if any progress has been made by the device
-            which requires servicing.
+  - 逐个查看映射到该 MSI-X 向量的 virtqueue，看设备是否已有
+            进展、需要处理。
 
-  - If the MSI-X vector is equal to `config_msix_vector`,
-            re-examine the configuration space to see what changed.
+  - 若该 MSI-X 向量等于 `config_msix_vector`，
+            重新检查配置空间，看有什么变化。
 
-[^fn1]: For example, the simplest network device has two virtqueues.
+[^fn1]: 例如，最简单的网络设备有两个 virtqueue。
 
-[^fn2]: The 4096 is based on the x86 page size, but it's also large
-    enough to ensure that the separate parts of the virtqueue are on
-    separate cache lines.
+[^fn2]: 这里的 4096 取自 x86 的页大小，但它也足够大，能保证 virtqueue
+    的各个部分落在不同的缓存行上。

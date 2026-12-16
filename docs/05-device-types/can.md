@@ -1,18 +1,15 @@
 (sec:device-types-can-device)=
-# CAN Device
+# CAN 设备
 
-virtio-can is a virtio based CAN (Controller Area Network) controller.
-It is used to give a virtual machine access to a CAN bus. The CAN bus
-might either be a physical CAN bus or a virtual CAN bus between virtual
-machines or a combination of both.
+virtio-can 是一个基于 virtio 的 CAN（控制器局域网）控制器，用来让虚拟机接入 CAN 总线。这条 CAN 总线既可以是物理的，也可以是虚拟机之间的虚拟 CAN 总线，或者两者兼有。
 
 (sec:device-types-can-device-device-id)=
-## Device ID
+## 设备 ID
 
 36
 
 (sec:device-types-can-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : Txq
@@ -23,58 +20,46 @@ machines or a combination of both.
 2
 : Controlq
 
-The `Txq` is used to send CAN packets to the CAN bus.
+`Txq` 用于向 CAN 总线发送 CAN 报文。
 
-The `Rxq` is used to receive CAN packets from the CAN bus.
+`Rxq` 用于从 CAN 总线接收 CAN 报文。
 
-The `Controlq` is used to control the state of the CAN controller.
+`Controlq` 用于控制 CAN 控制器的状态。
 
-## Feature bits
+## 特性位
 
-Device Types / CAN Device / Feature bits
+设备类型 / CAN 设备 / 特性位
 
-Actual CAN controllers support Extended CAN IDs with 29 bits (CAN 2.0B)
-as well as Standard CAN IDs with 11 bits (CAN 2.0A). The support of
-CAN 2.0B Extended CAN IDs is considered as mandatory for this
-specification.
+实际的 CAN 控制器既支持 29 位的扩展 CAN ID（CAN 2.0B），也支持 11 位的标准 CAN ID（CAN 2.0A）。本规范把对 CAN 2.0B 扩展 CAN ID 的支持视为必须。
 
 VIRTIO_CAN_F_CAN_CLASSIC (0)
-: The device supports classic CAN frames with a maximum payload size of 8
-  bytes.
+: 设备支持经典 CAN 帧，最大载荷 8 字节。
 
 VIRTIO_CAN_F_CAN_FD (1)
-: The device supports CAN FD frames with a maximum payload size of 64
-  bytes.
+: 设备支持 CAN FD 帧，最大载荷 64 字节。
 
 VIRTIO_CAN_F_RTR_FRAMES (2)
-: The device supports RTR (remote transmission request) frames. RTR frames
-  are only supported with classic CAN.
+: 设备支持 RTR（远程发送请求）帧。RTR 帧只在经典 CAN 下支持。
 
 VIRTIO_CAN_F_LATE_TX_ACK (3)
-: The virtio CAN device marks transmission requests from the `Txq`
-  as used after the CAN message has been transmitted on the CAN bus. If
-  this feature bit has not been negotiated, the device is allowed to mark
-  transmission requests already as used when the CAN message has been
-  scheduled for transmission but might not yet have been transmitted on
-  the CAN bus.
+: 协商该特性后，virtio CAN 设备要等 CAN 报文在 CAN 总线上发送完成，
+  才把 `Txq` 中的发送请求标记为已用。若未协商该特性，设备在报文已排入
+  发送计划、但可能尚未真正发到 CAN 总线上时，就可以把发送请求标记为已用。
 
 (sec:device-types-can-device-feature-bits-feature-bit-requirements)=
-### Feature bit requirements
+### 特性位之间的依赖
 
-Some CAN feature bits require other CAN feature bits:
+有些 CAN 特性位依赖其他 CAN 特性位：
 
 VIRTIO_CAN_F_RTR_FRAMES
-: Requires VIRTIO_CAN_F_CAN_CLASSIC.
+: 依赖 VIRTIO_CAN_F_CAN_CLASSIC。
 
-It is required that at least one of VIRTIO_CAN_F_CAN_CLASSIC and
-VIRTIO_CAN_F_CAN_FD is negotiated.
+VIRTIO_CAN_F_CAN_CLASSIC 与 VIRTIO_CAN_F_CAN_FD 至少要协商其中一个。
 
 (sec:device-types-can-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-Device configuration fields are listed below, they are read-only for a
-driver. The `status` always exists. A single read-only bit (for
-the driver) is currently defined for `status`:
+设备配置字段如下，对驱动都是只读的。`status` 总是存在。目前 `status` 中为驱动定义了这样一个只读位：
 
 ```c
 struct virtio_can_config {
@@ -83,36 +68,31 @@ struct virtio_can_config {
 };
 ```
 
-The bit VIRTIO_CAN_S_CTRL_BUSOFF in `status` is used to indicate
-the unsolicited CAN controller state change from started to stopped due
-to a detected bus off condition.
+`status` 中的 VIRTIO_CAN_S_CTRL_BUSOFF 位用于表示：设备检测到总线关闭（bus off）条件，于是 CAN 控制器从已启动状态自行切换到已停止状态。
 
 (drivernormative:device-types-can-device-device-operation-initialization)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Initialization
+### 驱动要求：设备初始化
 
-The driver MUST populate the `Rxq` with empty device-writeable
-buffers of at least the size of struct virtio_can_rx, see section
-{ref}`struct virtio-can-rx <struct-virtio-can-rx>`.
+驱动**必须**在 `Rxq` 中放入空的、设备可写的缓冲区，大小至少为 struct virtio_can_rx，见 {ref}`struct virtio-can-rx <struct-virtio-can-rx>` 一节。
 
 (sec:device-types-can-device-device-operation)=
-## Device Operation
+## 设备操作
 
-A device operation has an outcome which is described by one of the
-following values:
+一次设备操作会有一个结果，取值为下列之一：
 
 ```c
 #define VIRTIO_CAN_RESULT_OK     0
 #define VIRTIO_CAN_RESULT_NOT_OK 1
 ```
 
-Other values are to be treated like VIRTIO_CAN_RESULT_NOT_OK.
+其他取值一律按 VIRTIO_CAN_RESULT_NOT_OK 对待。
 
 (sec:device-types-can-device-device-operation-controller-mode)=
-### Controller Mode
+### 控制器模式
 
-The general format of a request in the `Controlq` is
+`Controlq` 中请求的通用格式是
 
 ```c
 struct virtio_can_control_out {
@@ -122,11 +102,7 @@ struct virtio_can_control_out {
 };
 ```
 
-To participate in bus communication the CAN controller is started by
-sending a VIRTIO_CAN_SET_CTRL_MODE_START control message, to stop
-participating in bus communication it is stopped by sending a
-VIRTIO_CAN_SET_CTRL_MODE_STOP control message. Both requests are
-confirmed by the result of the operation.
+要让 CAN 控制器参与总线通信，就发送 VIRTIO_CAN_SET_CTRL_MODE_START 控制消息把它启动；要让它退出总线通信，就发送 VIRTIO_CAN_SET_CTRL_MODE_STOP 控制消息把它停止。两种请求都以操作结果作为确认。
 
 ```c
 struct virtio_can_control_in {
@@ -134,33 +110,20 @@ struct virtio_can_control_in {
 };
 ```
 
-If the transition succeeded the `result` is VIRTIO_CAN_RESULT_OK
-otherwise it is VIRTIO_CAN_RESULT_NOT_OK. If a status update is
-necessary, the device updates the configuration `status` before
-marking the request used. As the configuration `status` change is
-caused by a request from the driver the device is allowed to omit the
-configuration change notification here. The device marks the request
-used when the CAN controller has finalized the transition to the
-requested controller mode.
+切换成功时 `result` 为 VIRTIO_CAN_RESULT_OK，否则为 VIRTIO_CAN_RESULT_NOT_OK。如果需要更新状态，设备会在把请求标记为已用之前先更新配置中的 `status`。由于配置 `status` 的变化本身就是驱动发请求引起的，设备此时可以不发配置变更通知。CAN 控制器完成到目标模式的切换后，设备把这个请求标记为已用。
 
-On transition to the STOPPED state the device cancels all CAN messages
-already pending for transmission and marks them as used with
-`result` VIRTIO_CAN_RESULT_NOT_OK. In the STOPPED state the
-device marks messages received from the
-`Txq` as used with `result` VIRTIO_CAN_RESULT_NOT_OK without
-transmitting them to the CAN bus.
+切换到 STOPPED 状态时，设备会取消所有已排队等待发送的 CAN 报文，并把它们标记为已用，`result` 为 VIRTIO_CAN_RESULT_NOT_OK。处于 STOPPED 状态时，设备从 `Txq` 收到的报文会被直接标记为已用，`result` 为 VIRTIO_CAN_RESULT_NOT_OK，不会发到 CAN 总线上。
 
-Initially the CAN controller is in the STOPPED state.
+CAN 控制器初始处于 STOPPED 状态。
 
-Control queue messages are processed in order.
+控制队列中的消息按顺序处理。
 
 (devicenormative:device-types-can-device-device-operation-can-message-transmission)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: CAN Message Transmission
+### 设备要求：CAN 报文发送
 
-The driver transmits messages by placing outgoing CAN messages in the
-`Txq` virtqueue.
+驱动把待发出的 CAN 报文放进 `Txq` virtqueue，以此发送报文。
 
 (struct-virtio-can-tx-out)=
 
@@ -185,39 +148,22 @@ struct virtio_can_tx_in {
 };
 ```
 
-The length of the `sdu` is determined by the `length`.
+`sdu` 的长度由 `length` 决定。
 
-The type of a CAN message identifier is determined by `flags`. The
-3 most significant bits of `can_id` do not bear the information
-about the type of the CAN message identifier and are 0.
+CAN 报文标识符的类型由 `flags` 决定。`can_id` 最高的 3 位不承载标识符类型信息，取值为 0。
 
-The device MUST reject any CAN frame type for which support has not been
-negotiated with VIRTIO_CAN_RESULT_NOT_OK in `result` and MUST NOT
-schedule the message for transmission. A CAN frame with an undefined bit
-set in `flags` is treated like a CAN frame for which support has
-not been negotiated.
+对于未协商支持的任何 CAN 帧类型，设备**必须**以 `result` 中的 VIRTIO_CAN_RESULT_NOT_OK 拒绝，且**不得**把该报文排入发送计划。`flags` 中置起了未定义位的 CAN 帧，按未协商支持的帧处理。
 
-The device MUST reject any CAN frame for which `can_id` or
-`sdu` length are out of range or the CAN controller is in an
-invalid state with VIRTIO_CAN_RESULT_NOT_OK in `result` and MUST
-NOT schedule the message for transmission.
+若 `can_id` 或 `sdu` 长度越界，或 CAN 控制器处于非法状态，设备**必须**以 `result` 中的 VIRTIO_CAN_RESULT_NOT_OK 拒绝该 CAN 帧，且**不得**把该报文排入发送计划。
 
-If the parameters are valid the message is scheduled for transmission.
+参数都合法时，报文被排入发送计划。
 
-If feature VIRTIO_CAN_F_CAN_LATE_TX_ACK has been negotiated the
-transmission request MUST be marked as used with `result` set to
-VIRTIO_CAN_OK after the CAN controller acknowledged the successful
-transmission on the CAN bus. If this feature bit has not been negotiated
-the transmission request MAY already be marked as used with
-`result` set to VIRTIO_CAN_OK when the transmission request has
-been processed by the virtio CAN device and send down the protocol stack
-being scheduled for transmission.
+若协商了 VIRTIO_CAN_F_CAN_LATE_TX_ACK 特性，则要等 CAN 控制器确认报文已在 CAN 总线上成功发送之后，才把该发送请求标记为已用，`result` 置为 VIRTIO_CAN_OK。若未协商该特性，virtio CAN 设备处理完该发送请求、并把它沿协议栈交下去排入发送计划之后，就可以把它标记为已用，`result` 置为 VIRTIO_CAN_OK。
 
 (sec:device-types-can-device-device-operation-can-message-reception)=
-### CAN Message Reception
+### CAN 报文接收
 
-Messages can be received by providing empty incoming buffers to the
-virtqueue `Rxq`.
+向 virtqueue `Rxq` 提供空的接收缓冲区，就能接收报文。
 
 (struct-virtio-can-rx)=
 
@@ -235,29 +181,15 @@ struct virtio_can_rx {
 };
 ```
 
-If the feature VIRTIO_CAN_F_CAN_FD has been negotiated the maximal
-possible `sdu` length is 64, if the feature has not been
-negotiated the maximal possible `sdu` length is 8.
+若协商了 VIRTIO_CAN_F_CAN_FD 特性，`sdu` 的最大长度为 64；未协商时最大长度为 8。
 
-The actual length of the `sdu` is determined by the `length`.
+`sdu` 的实际长度由 `length` 决定。
 
-The type of a CAN message identifier is determined by `flags` in
-the same way as for transmitted CAN messages, see section
-{ref}`struct virtio-can-tx-out <struct-virtio-can-tx-out>`. The 3 most significant bits of `can_id` do not
-bear the information about the type of the CAN message identifier and
-are 0. The flag bits are exactly the same as for the `flags` of
-struct virtio_can_tx_out.
+CAN 报文标识符的类型由 `flags` 决定，判定方式与发送的 CAN 报文相同，见 {ref}`struct virtio-can-tx-out <struct-virtio-can-tx-out>` 一节。`can_id` 最高的 3 位不承载标识符类型信息，取值为 0。标志位与 struct virtio_can_tx_out 的 `flags` 完全一致。
 
 (sec:device-types-can-device-device-operation-busoff-indication)=
-### BusOff Indication
+### 总线关闭（BusOff）指示
 
-There are certain error conditions so that the physical CAN controller
-has to stop participating in CAN communication on the bus. If such an
-error condition occurs the device informs the driver about the
-unsolicited CAN controller state change by setting the
-VIRTIO_CAN_S_CTRL_BUSOFF bit in the configuration `status` field.
+某些错误条件会迫使物理 CAN 控制器不再参与总线上的 CAN 通信。出现这类错误条件时，设备在配置的 `status` 字段中置起 VIRTIO_CAN_S_CTRL_BUSOFF 位，以此告知驱动 CAN 控制器发生了这次自发状态变化。
 
-After bus-off detection the CAN controller is in STOPPED state. The CAN
-controller does not participate in bus communication any more so all CAN
-messages pending for transmission are put into the used queue with
-`result` VIRTIO_CAN_RESULT_NOT_OK.
+检测到总线关闭之后，CAN 控制器处于 STOPPED 状态。此时它已不再参与总线通信，所有排队等待发送的 CAN 报文都被放进已用队列，`result` 为 VIRTIO_CAN_RESULT_NOT_OK。

@@ -1,30 +1,21 @@
 (sec:device-types-scmi-device)=
-# SCMI Device
+# SCMI 设备
 
-An SCMI device implements the Arm System Control and Management
-Interface (SCMI). SCMI can be used for sensors, power state management,
-clock management and performance management among other things.
+SCMI 设备实现 Arm 的系统控制与管理接口（System Control and Management Interface，SCMI）。SCMI 可用于传感器、电源状态管理、时钟管理和性能管理等诸多方面。
 
-This section relies on definitions from the {ref}`SCMI specification <intro:scmi>`.
+本节沿用 {ref}`SCMI 规范 <intro:scmi>` 中的定义。
 
-Virtio SCMI device and driver are mapped to SCMI platform and agent
-respectively. The device is visible to a particular SCMI agent. The
-device allows a guest to communicate as an SCMI agent using one or more
-SCMI protocols. The default SCMI protocols are defined in the
-{ref}`SCMI specification <intro:scmi>`. Virtio provides a transport
-medium for exchanging SCMI messages between the SCMI agent and platform.
-The virtio SCMI transport allows the queueing of multiple messages and
-responses.
+Virtio SCMI 设备对应 SCMI 平台（platform），Virtio SCMI 驱动对应 SCMI 代理（agent）。设备对特定的 SCMI 代理可见。客户机借助该设备，可以作为一个 SCMI 代理，通过一个或多个 SCMI 协议进行通信。默认的 SCMI 协议见 {ref}`SCMI 规范 <intro:scmi>`。Virtio 为 SCMI 代理与平台之间交换 SCMI 消息提供了一种传输媒介。virtio SCMI 传输支持多条消息和响应同时排队。
 
-SCMI FastChannels are not supported.
+不支持 SCMI FastChannels。
 
 (sec:device-types-scmi-device-device-id)=
-## Device ID
+## 设备 ID
 
 32
 
 (sec:device-types-scmi-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : cmdq
@@ -32,85 +23,57 @@ SCMI FastChannels are not supported.
 1
 : eventq
 
-The cmdq is used by the driver to send commands to the device. The
-device replies with responses (not delayed responses) over the cmdq.
+cmdq 由驱动用来向设备发送命令。设备通过 cmdq 回送响应（不是延迟响应）。
 
-The eventq is used by the device to send notifications and delayed
-responses. The eventq only exists if VIRTIO_SCMI_F_P2A_CHANNELS was
-negotiated.
+eventq 由设备用来发送通知和延迟响应。只有协商了 VIRTIO_SCMI_F_P2A_CHANNELS，eventq 才存在。
 
 (sec:device-types-scmi-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_SCMI_F_P2A_CHANNELS (0)
-: Device implements some SCMI
-  notifications, or delayed responses.
+: 设备实现了若干 SCMI 通知，或延迟响应。
 
 VIRTIO_SCMI_F_SHARED_MEMORY (1)
-: Device implements any SCMI
-  statistics shared memory region.
+: 设备实现了某个 SCMI 统计共享内存区域。
 
-VIRTIO_SCMI_F_P2A_CHANNELS is used to determine the existence of the
-eventq. The eventq is required for SCMI notifications and delayed
-responses.
+VIRTIO_SCMI_F_P2A_CHANNELS 用来判断 eventq 是否存在。SCMI 通知和延迟响应都需要 eventq。
 
-VIRTIO_SCMI_F_SHARED_MEMORY is used to determine whether the device
-provides any SCMI statistics shared memory region. SCMI statistics
-shared memory regions are defined by some SCMI protocols.
+VIRTIO_SCMI_F_SHARED_MEMORY 用来判断设备是否提供 SCMI 统计共享内存区域。这类区域由某些 SCMI 协议定义。
 
-The SCMI protocols provide the PROTOCOL_MESSAGE_ATTRIBUTES commands to
-inquire about the particular SCMI notifications and delayed responses
-implemented by the device. The SCMI protocols provide additional
-commands to detect other features implemented by the device.
+SCMI 协议提供了 PROTOCOL_MESSAGE_ATTRIBUTES 命令，可用来查询设备具体实现了哪些 SCMI 通知和延迟响应。SCMI 协议还提供了其他命令，用于探测设备实现的其他特性。
 
 (devicenormative:device-types-scmi-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Feature bits
+### 设备要求：特性位
 
-The device MUST offer VIRTIO_SCMI_F_P2A_CHANNELS if the device can
-implement at least one SCMI notification, or delayed response.
+只要设备能够实现至少一个 SCMI 通知或延迟响应，就**必须**提供 VIRTIO_SCMI_F_P2A_CHANNELS。
 
-The device MUST offer VIRTIO_SCMI_F_SHARED_MEMORY if the device can
-implement at least one SCMI statistics shared memory region.
+只要设备能够实现至少一个 SCMI 统计共享内存区域，就**必须**提供 VIRTIO_SCMI_F_SHARED_MEMORY。
 
 (sec:device-types-scmi-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-There is no configuration data for the device.
+该设备没有配置数据。
 
 (sec:device-types-scmi-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-The
-{ref}`general requirements on device initialization <sec:general-initialization-and-device-operation-device-initialization>` apply.
+适用 {ref}`设备初始化的通用要求 <sec:general-initialization-and-device-operation-device-initialization>`。
 
 (sec:device-types-scmi-device-device-operation)=
-## Device Operation
+## 设备操作
 
-The SCMI transport used for the device puts each SCMI message into a
-dedicated virtio buffer. The driver uses the cmdq for transmitting SCMI
-commands and receiving the corresponding SCMI responses. The device uses
-the eventq for transmitting SCMI notifications and delayed responses.
-Each message includes an SCMI protocol header and payload, as defined by
-the {ref}`SCMI specification <intro:scmi>`.
+该设备所用的 SCMI 传输把每条 SCMI 消息放进一个专用的 virtio 缓冲区。驱动用 cmdq 发送 SCMI 命令并接收相应的 SCMI 响应。设备用 eventq 发送 SCMI 通知和延迟响应。每条消息都包含 SCMI 协议头和载荷，定义见 {ref}`SCMI 规范 <intro:scmi>`。
 
 (sec:device-types-scmi-device-device-operation-cmdq-operation)=
-### cmdq Operation
+### cmdq 操作
 
-Each buffer in the cmdq holds a single SCMI command once the buffer has
-been made available. When the buffer has been marked as used, it
-contains the SCMI response. An arbitrary number of such SCMI messages
-can be in transit at the same time. Conceptually, each SCMI message in
-the cmdq uses its own SCMI A2P (agent to platform) channel.
+缓冲区一旦被置为可用，cmdq 中的每个缓冲区就承载一条 SCMI 命令；当它被标记为已用时，里面是 SCMI 响应。同时可以有任意多条这样的 SCMI 消息在传输中。从概念上说，cmdq 中的每条 SCMI 消息都使用自己的一条 SCMI A2P（代理到平台）通道。
 
-The SCMI response is in the same virtio buffer as the corresponding SCMI
-command. The response contains the return values which SCMI specifies
-for each command, whether synchronous or asynchronous. Delayed responses
-are distinct SCMI messages transmitted over the eventq.
+SCMI 响应与对应的 SCMI 命令在同一个 virtio 缓冲区里。响应中包含 SCMI 为每条命令规定的返回值，无论该命令是同步的还是异步的。延迟响应则是另一条独立的 SCMI 消息，通过 eventq 传输。
 
-Buffers in the cmdq contain both the request and the response. A request
-has the following layout:
+cmdq 中的缓冲区同时容纳请求和响应。请求的布局如下：
 
 ```c
 struct virtio_scmi_request {
@@ -119,16 +82,15 @@ struct virtio_scmi_request {
 };
 ```
 
-The virtio_scmi_request fields are interpreted as follows:
+virtio_scmi_request 的各字段含义如下：
 
 `hdr`
-: (device-readable) contains the SCMI message header
+: （设备可读）包含 SCMI 消息头
 
 `params`
-: (device-readable) comprises the SCMI message
-  parameters
+: （设备可读）包含 SCMI 消息参数
 
-A cmdq response has the following layout:
+cmdq 响应的布局如下：
 
 ```c
 struct virtio_scmi_response {
@@ -137,87 +99,62 @@ struct virtio_scmi_response {
 };
 ```
 
-The virtio_scmi_response fields are interpreted as follows:
+virtio_scmi_response 的各字段含义如下：
 
 `hdr`
-: (device-writable) contains the SCMI message header
+: （设备可写）包含 SCMI 消息头
 
 `ret_values`
-: (device-writable) comprises the SCMI message
-  return values
+: （设备可写）包含 SCMI 消息返回值
 
-If VIRTIO_SCMI_F_P2A_CHANNELS was not negotiated, the device responds to
-SCMI commands as if no SCMI notifications or delayed responses were
-implemented.
+若未协商 VIRTIO_SCMI_F_P2A_CHANNELS，设备回应 SCMI 命令时，就当作没有实现任何 SCMI 通知或延迟响应。
 
 (devicenormative:device-types-scmi-device-device-operation-cmdq-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: cmdq Operation
+#### 设备要求：cmdq 操作
 
-The device MAY process available commands out of order and in parallel.
+设备**可以**乱序、并行地处理可用命令。
 
-The device MUST process all available commands eventually, even in the
-case of bursts of multiple command messages.
+即使一次涌来多条命令消息，设备也**必须**最终处理完所有可用命令。
 
-If the `status` field in the `virtio_scmi_response`
-`ret_values` has a value other than SUCCESS, the device MUST set
-the size of `ret_values` to the size of the `status` field.
+若 `virtio_scmi_response` 的 `ret_values` 中 `status` 字段的值不是 SUCCESS，设备**必须**把 `ret_values` 的大小设为 `status` 字段的大小。
 
-If the driver requests an SCMI notification or a delayed response and
-there are currently NOT enough available buffers in the eventq, the
-device SHOULD still return SCMI status code SUCCESS.
+若驱动请求 SCMI 通知或延迟响应，而 eventq 中当前没有足够的可用缓冲区，设备**应当**仍然返回 SCMI 状态码 SUCCESS。
 
-If VIRTIO_SCMI_F_P2A_CHANNELS was not negotiated, the device MUST deny
-any request for an SCMI notification or a delayed response by returning
-SCMI status code NOT_SUPPORTED.
+若未协商 VIRTIO_SCMI_F_P2A_CHANNELS，对于任何 SCMI 通知或延迟响应的请求，设备**必须**返回 SCMI 状态码 NOT_SUPPORTED 予以拒绝。
 
-If VIRTIO_SCMI_F_P2A_CHANNELS was not negotiated, the device MUST NOT
-indicate in the PROTOCOL_MESSAGE_ATTRIBUTES return values that any SCMI
-notification, or delayed response, is implemented.
+若未协商 VIRTIO_SCMI_F_P2A_CHANNELS，设备**不得**在 PROTOCOL_MESSAGE_ATTRIBUTES 的返回值中表示自己实现了任何 SCMI 通知或延迟响应。
 
 (drivernormative:device-types-scmi-device-device-operation-cmdq-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: cmdq Operation
+#### 驱动要求：cmdq 操作
 
-Before sending a command, the driver MUST wait for responses to all
-commands whose completion the driver considers prerequisites to
-executing the command.
+发送某条命令之前，如果驱动认为某些命令的完成是该命令执行的前提，就**必须**先等这些命令的响应回来。
 
-With every command message, the driver MUST provide enough
-device-writable memory to enable the device to return corresponding
-return values.
+每发一条命令消息，驱动**必须**提供足够的设备可写内存，以便设备返回相应的返回值。
 
-If VIRTIO_SCMI_F_P2A_CHANNELS was not negotiated, the driver MUST NOT
-request any SCMI notification, nor any delayed response.
+若未协商 VIRTIO_SCMI_F_P2A_CHANNELS，驱动**不得**请求任何 SCMI 通知，也**不得**请求任何延迟响应。
 
-### Setting Up eventq Buffers
+### 设置 eventq 缓冲区
 
-The driver has to populate the eventq before the device can use it.
+设备要使用 eventq，驱动得先把它填好。
 
 (drivernormative:device-types-scmi-device-device-operation-setting-up-eventq-buffers)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Setting Up eventq Buffers
+#### 驱动要求：设置 eventq 缓冲区
 
-If VIRTIO_SCMI_F_P2A_CHANNELS was negotiated, the driver SHOULD populate
-the eventq with buffers.
+若协商了 VIRTIO_SCMI_F_P2A_CHANNELS，驱动**应当**在 eventq 中放入缓冲区。
 
-The driver MUST NOT put device-readable descriptors into the eventq.
+驱动**不得**把设备可读的描述符放进 eventq。
 
-The driver MUST NOT put into the eventq any buffer which is smaller than
-the largest SCMI P2A (platform to agent) message which the driver will
-request.
+驱动放进 eventq 的任何缓冲区，都**不得**小于驱动将来可能请求的最大 SCMI P2A（平台到代理）消息。
 
-### eventq Operation
+### eventq 操作
 
-Each buffer in the eventq holds (once the buffer is marked as used)
-either a single SCMI notification, or a single SCMI delayed response. An
-arbitrary number of such SCMI messages can be in transit at the same
-time. Conceptually, each SCMI message transmitted over the eventq uses
-its own SCMI P2A (platform to agent) channel. Buffers in the eventq have
-the following layout:
+eventq 中的每个缓冲区（一旦被标记为已用）承载一条 SCMI 通知，或一条 SCMI 延迟响应。同时可以有任意多条这样的 SCMI 消息在传输中。从概念上说，通过 eventq 传输的每条 SCMI 消息都使用自己的一条 SCMI P2A（平台到代理）通道。eventq 中缓冲区的布局如下：
 
 ```c
 struct virtio_scmi_event_msg {
@@ -228,74 +165,58 @@ struct virtio_scmi_event_msg {
 ```
 
 `hdr`
-: (device-writable) contains the SCMI message header
+: （设备可写）包含 SCMI 消息头
 
 `payload`
-: (device-writable) comprises the SCMI message
-  payload
+: （设备可写）包含 SCMI 消息载荷
 
 (devicenormative:device-types-scmi-device-device-operation-eventq-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: eventq Operation
+#### 设备要求：eventq 操作
 
-If the device intends to send a notification and there are no available
-buffers in the eventq, the device MAY drop the notification, or send a
-corresponding notification later, once enough buffers become available.
+设备打算发送通知而 eventq 中没有可用缓冲区时，**可以**丢弃该通知，也可以在之后有足够缓冲区时再补发一条相应的通知。
 
-The device MAY send the notification later if the events which cause the
-notification take place in quick succession.
+如果触发通知的事件接连发生，设备**可以**稍后再发通知。
 
-If the device sends the notification later, the device MAY send the
-notification with updated data, unless the specific SCMI protocol
-disallows this.
+设备稍后再发通知时，**可以**用更新过的数据发送，除非具体的 SCMI 协议不允许这样做。
 
-If the device intends to send a notification and there are available
-buffers, but one of the buffers is too small to fit the notification,
-the device MAY omit the notification.
+设备打算发送通知、eventq 中也有可用缓冲区，但其中一个缓冲区太小、放不下该通知时，设备**可以**不发这条通知。
 
-If the device intends to send a delayed response and there are no
-available buffers in the eventq, the device MUST send the corresponding
-delayed response once enough buffers become available.
+设备打算发送延迟响应而 eventq 中没有可用缓冲区时，**必须**等到有足够缓冲区后再发送相应的延迟响应。
 
-If the `status` field in a delayed response `payload` has a
-value other than SUCCESS, the device MUST set the size of
-`payload` to the size of the `status` field.
+若延迟响应的 `payload` 中 `status` 字段的值不是 SUCCESS，设备**必须**把 `payload` 的大小设为 `status` 字段的大小。
 
-### Shared Memory Operation
+### 共享内存操作
 
-Various SCMI protocols define statistics shared memory regions (for
-statistics and sensor values).
+若干 SCMI 协议定义了统计共享内存区域（用于统计数据和传感器读数）。
 
 (devicenormative:device-types-scmi-device-device-operation-shared-memory-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Shared Memory Operation
+#### 设备要求：共享内存操作
 
-If VIRTIO_SCMI_F_SHARED_MEMORY was negotiated, the device MAY implement
-an SCMI statistics shared memory region using a virtio shared memory
-region.
+若协商了 VIRTIO_SCMI_F_SHARED_MEMORY，设备**可以**用 virtio 共享内存区域来实现 SCMI 统计共享内存区域。
 
-If the device implements a shared memory region, the device MUST assign
-the corresponding shmid as per the following table:
+设备实现共享内存区域时，**必须**按下表分配对应的 shmid：
 
 ::::{list-table}
 :header-rows: 1
 
-* - SCMI statistics shared memory region
+* - SCMI 统计共享内存区域
   - Virtio shmid
-* - Reserved (invalid)
+* - 保留（无效）
   - 0
-* - Power state statistics shared memory region
+* - 电源状态统计共享内存区域
   - 1
-* - Performance domain statistics shared memory region
+* - 性能域统计共享内存区域
   - 2
-* - Sensor Values Shared Memory
+* - 传感器读数共享内存
   - 3
-* - Reserved for future use
-  - 4 to 0x7F
-* - Vendor-specific statistics shared memory regions
-  - 0x80 to 0xFF
-* - Reserved for future use
-  - 0x100 and greater
+* - 保留备将来使用
+  - 4 到 0x7F
+* - 厂商专属统计共享内存区域
+  - 0x80 到 0xFF
+* - 保留备将来使用
+  - 0x100 及以上
 ::::

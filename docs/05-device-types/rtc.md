@@ -1,19 +1,15 @@
 (sec:device-types-rtc-device)=
-# RTC Device
+# RTC 设备
 
-The RTC (Real Time Clock) device provides information about current
-time. The device can provide different clocks, e.g. for the UTC or TAI
-time standards, or for physical time elapsed since some past epoch. The
-driver reads the clocks with simple or more accurate methods.
-Optionally, the driver can set an alarm.
+RTC（实时时钟）设备提供当前时间的信息。设备可以提供不同的时钟，例如按 UTC 或 TAI 时间标准走的时钟，或者表示自过去某个历元以来所流逝物理时间的时钟。驱动可以用简单的方法读取这些时钟，也可以用更精确的方法。此外，驱动还可以设置闹钟（alarm）。
 
 (sec:device-types-rtc-device-device-id)=
-## Device ID
+## 设备 ID
 
 17
 
 (sec:device-types-rtc-device-virtqueues)=
-## Virtqueues
+## virtqueue
 
 0
 : requestq
@@ -21,46 +17,39 @@ Optionally, the driver can set an alarm.
 1
 : alarmq
 
-The driver enqueues requests to the requestq.
+驱动把请求排入 requestq。
 
-Through the alarmq, the device notifies the driver about alarm
-expirations. The alarmq exists only if VIRTIO_RTC_F_ALARM has been
-negotiated.
+设备通过 alarmq 通知驱动闹钟到期。只有协商了 VIRTIO_RTC_F_ALARM，alarmq 才存在。
 
 (sec:device-types-rtc-device-feature-bits)=
-## Feature bits
+## 特性位
 
 VIRTIO_RTC_F_ALARM (0)
-: Device supports alarm.
+: 设备支持闹钟。
 
-VIRTIO_RTC_F_ALARM determines whether the device supports setting an
-alarm for some of the clocks.
+VIRTIO_RTC_F_ALARM 决定设备是否支持为其中某些时钟设置闹钟。
 
 (devicenormative:device-types-rtc-device-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Feature bits
+### 设备要求：特性位
 
-The device SHOULD offer VIRTIO_RTC_F_ALARM if the device can support
-setting an alarm for any of its clocks.
+只要设备能为自己的任何一个时钟设置闹钟，就**应当**提供 VIRTIO_RTC_F_ALARM。
 
 (sec:device-types-rtc-device-device-configuration-layout)=
-## Device configuration layout
+## 设备配置布局
 
-None currently defined.
+目前没有定义。
 
 (sec:device-types-rtc-device-device-initialization)=
-## Device Initialization
+## 设备初始化
 
-The device determines the set of clocks. The device provides zero or
-more clocks.
+时钟集合由设备决定。设备提供的时钟可以是零个或多个。
 
 (sec:device-types-rtc-device-device-operation)=
-## Device Operation
+## 设备操作
 
-The driver makes a request available in the requestq. The device fills
-in the response and uses the buffer. The requestq uses common request
-and response headers.
+驱动在 requestq 中放入一个可用请求。设备填好响应，然后用掉该缓冲区。requestq 使用公共的请求头和响应头。
 
 ```c
 /* common request header */
@@ -76,11 +65,9 @@ struct virtio_rtc_resp_head {
 };
 ```
 
-The `msg_type` field identifies the message type.
+`msg_type` 字段标识消息类型。
 
-The `status` field indicates whether the device successfully
-executed the request. The device sets the `status` field to one of
-the following values:
+`status` 字段表示设备是否成功执行了请求。设备把 `status` 字段设为下列值之一：
 
 ```c
 #define VIRTIO_RTC_S_OK         0
@@ -90,158 +77,95 @@ the following values:
 #define VIRTIO_RTC_S_EIO        5
 ```
 
-VIRTIO_RTC_S_OK indicates that the device successfully executed the
-request. If a driver only makes requests according to the device
-capabilities detected by the driver, an error-free device will always
-set status VIRTIO_RTC_S_OK.
+VIRTIO_RTC_S_OK 表示设备成功执行了请求。如果驱动只按它探测到的设备能力发请求，那么一个没有出错的设备总会把 status 置为 VIRTIO_RTC_S_OK。
 
-If `status` is not VIRTIO_RTC_S_OK, the value of other response
-fields is undefined.
+若 `status` 不是 VIRTIO_RTC_S_OK，响应中其他字段的取值是未定义的。
 
-VIRTIO_RTC_S_EOPNOTSUPP indicates that the device could not execute the
-specific request due to an implementation limitation. The device also
-returns status VIRTIO_RTC_S_EOPNOTSUPP for requests with unknown values
-in the `msg_type` or `hw_counter` fields.
+VIRTIO_RTC_S_EOPNOTSUPP 表示由于实现上的限制，设备无法执行该特定请求。对于 `msg_type` 或 `hw_counter` 字段取值未知的请求，设备也返回 VIRTIO_RTC_S_EOPNOTSUPP。
 
-VIRTIO_RTC_S_ENODEV indicates that the `clock_id` field value
-supplied with the request does not identify a clock.
+VIRTIO_RTC_S_ENODEV 表示请求随附的 `clock_id` 字段取值不对应任何时钟。
 
-VIRTIO_RTC_S_EINVAL indicates one or more of the following conditions:
+VIRTIO_RTC_S_EINVAL 表示出现下列情况之一：
 
-- The driver request values are not allowed by the specification.
+- 驱动给出的请求取值不为本规范所允许。
 
-- The device read-only buffer is too small to fit the request.
+- 设备只读缓冲区太小，放不下该请求。
 
-- The device write-only buffer is too small to fit the response.
+- 设备只写缓冲区太小，放不下该响应。
 
-VIRTIO_RTC_S_EIO indicates that the device did not execute the request
-due to an error which was not caused by invalid input from the driver.
+VIRTIO_RTC_S_EIO 表示设备因某个并非由驱动非法输入引起的错误而没有执行请求。
 
-All `reserved` fields are written as zero.
+所有 `reserved` 字段都写为零。
 
-The set of clocks does not change after feature negotiation completion,
-until device reset. The set of clocks should not change on device reset
-either (similar to negotiated features). Clock identifiers are
-zero-based, dense indices. In request structures and notification
-structures, all fields named `clock_id` contain clock identifiers.
+特性协商完成之后、设备复位之前，时钟集合不再变化。设备复位时时钟集合也不应当变化（与协商后的特性类似）。时钟标识符是从零开始的连续索引。请求结构和通知结构中，所有名为 `clock_id` 的字段都存放时钟标识符。
 
 (drivernormative:device-types-rtc-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-### Driver Requirements: Device Operation
+### 驱动要求：设备操作
 
-The driver MUST interpret response fields other than the `struct virtio_rtc_resp_head` field `status` only when `status` is
-VIRTIO_RTC_S_OK.
+只有当 `status`（`struct virtio_rtc_resp_head` 的字段）为 VIRTIO_RTC_S_OK 时，驱动才能解读响应中 `struct virtio_rtc_resp_head` 的 `status` 之外的其他字段。
 
-The driver MUST set *reserved* fields in a device-readable buffer
-to zero.
+驱动**必须**把设备可读缓冲区中的 *reserved* 字段置零。
 
-The driver MUST NOT set bits in *flags* fields in a device-readable
-buffer which are not allowed according to the negotiated features.
+驱动**不得**在设备可读缓冲区的 *flags* 字段中置起协商特性不允许的位。
 
-The driver MUST NOT interpret *reserved* fields in a
-device-writable buffer.
+驱动**不得**解读设备可写缓冲区中的 *reserved* 字段。
 
-The driver MUST only interpret these bits in *flags* fields in a
-device-writable buffer which are allowed according to the negotiated
-features.
+对于设备可写缓冲区中的 *flags* 字段，驱动只能解读协商特性所允许的那些位。
 
-The driver MUST allocate enough space for the response in a
-device-writable requestq buffer.
+驱动**必须**在设备可写的 requestq 缓冲区中为响应留出足够空间。
 
 (devicenormative:device-types-rtc-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-### Device Requirements: Device Operation
+### 设备要求：设备操作
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_OK if the device successfully
-executed the request.
+对于 `struct virtio_rtc_resp_head`，设备成功执行请求时**必须**把 `status` 字段置为 VIRTIO_RTC_S_OK。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to a status other than VIRTIO_RTC_S_OK if the
-device did not successfully execute the request.
+对于 `struct virtio_rtc_resp_head`，设备未能成功执行请求时**必须**把 `status` 字段置为 VIRTIO_RTC_S_OK 之外的值。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EOPNOTSUPP if the device could not
-execute the specific request due to an implementation limitation.
+对于 `struct virtio_rtc_resp_head`，若因实现限制无法执行该特定请求，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EOPNOTSUPP。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EOPNOTSUPP for a request with a
-value of the `msg_type` field which is not described in this
-specification.
+对于 `struct virtio_rtc_resp_head`，若请求的 `msg_type` 字段取值在本规范中未作描述，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EOPNOTSUPP。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EOPNOTSUPP for a request with a
-value of the `hw_counter` field which is neither described in this
-specification nor otherwise known to the implementation.
+对于 `struct virtio_rtc_resp_head`，若请求的 `hw_counter` 字段取值在本规范中未作描述、实现也不认识，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EOPNOTSUPP。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_ENODEV if the `clock_id`
-field value supplied with the request does not identify a clock.
+对于 `struct virtio_rtc_resp_head`，若请求随附的 `clock_id` 字段取值不对应任何时钟，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_ENODEV。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EINVAL if the request values are
-inconsistent with the specification and if the inconsistence is not
-described by the requirements which stipulate status
-VIRTIO_RTC_S_EOPNOTSUPP or VIRTIO_RTC_S_ENODEV.
+对于 `struct virtio_rtc_resp_head`，若请求取值与本规范不一致，且这种不一致不归入规定 VIRTIO_RTC_S_EOPNOTSUPP 或 VIRTIO_RTC_S_ENODEV 的那些要求，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EINVAL。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EINVAL if the request specified in
-the request header through the `msg_type` field does not fit into
-the device read-only buffer.
+对于 `struct virtio_rtc_resp_head`，若请求头通过 `msg_type` 字段所指定的请求放不进设备只读缓冲区，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EINVAL。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EINVAL if the response specified in
-the request header through the `msg_type` field does not fit into
-the device write-only buffer, unless the `status` field does not
-fit into the device write-only buffer.
+对于 `struct virtio_rtc_resp_head`，若请求头通过 `msg_type` 字段所指定的响应放不进设备只写缓冲区，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EINVAL；但如果连 `status` 字段本身都放不进设备只写缓冲区，则不适用此条。
 
-For `struct virtio_rtc_resp_head`, the device MUST NOT set the
-`status` field if the `status` field does not fit into the
-device write-only buffer.
+对于 `struct virtio_rtc_resp_head`，若 `status` 字段放不进设备只写缓冲区，设备**不得**设置该字段。
 
-For `struct virtio_rtc_resp_head`, the device MUST set the
-`status` field to VIRTIO_RTC_S_EIO if none of the previous
-requirements in this document stipulated another `status`.
+对于 `struct virtio_rtc_resp_head`，若本文档前面各条要求都没有规定其他 `status`，设备**必须**把 `status` 字段置为 VIRTIO_RTC_S_EIO。
 
-If the device read-only buffer is bigger than the size of the request
-specified in the request header, the device MUST ignore the additional
-space.
+若设备只读缓冲区大于请求头所指定的请求大小，设备**必须**忽略多出来的空间。
 
-If the device write-only buffer is bigger than the size of the response
-corresponding to the request header, the device MUST ignore the
-additional space.
+若设备只写缓冲区大于请求头所对应的响应大小，设备**必须**忽略多出来的空间。
 
-The device MUST set *reserved* fields in a device-writable buffer
-to zero.
+设备**必须**把设备可写缓冲区中的 *reserved* 字段置零。
 
-The device MUST NOT set bits in *flags* fields in a device-writable
-buffer which are not allowed according to the negotiated features.
+设备**不得**在设备可写缓冲区的 *flags* 字段中置起协商特性不允许的位。
 
-During any period where the device remains live (keeps the DRIVER_OK
-`device status` bit set), the device MUST emit the same response
-for all repetitions of any specific request of type VIRTIO_RTC_REQ_CFG,
-VIRTIO_RTC_REQ_CLOCK_CAP, or VIRTIO_RTC_REQ_CROSS_CAP.
+只要设备保持存活（一直置着 DRIVER_OK `device status` 位），对 VIRTIO_RTC_REQ_CFG、VIRTIO_RTC_REQ_CLOCK_CAP 或 VIRTIO_RTC_REQ_CROSS_CAP 类型中任一特定请求的任何重复，设备**必须**给出相同的响应。
 
-Whenever the device has a specific set of negotiated features, the
-device SHOULD emit the same response for all repetitions of any specific
-request of type VIRTIO_RTC_REQ_CFG, VIRTIO_RTC_REQ_CLOCK_CAP, or
-VIRTIO_RTC_REQ_CROSS_CAP, irrespective of any intermediate device
-resets.[^fn1]
+只要设备协商出的特性集合相同，对于 VIRTIO_RTC_REQ_CFG、VIRTIO_RTC_REQ_CLOCK_CAP 或 VIRTIO_RTC_REQ_CROSS_CAP 类型中任一特定请求的任何重复，设备**应当**给出相同的响应，中间是否发生过设备复位都不影响。[^fn1]
 
-The device MUST use non-negative integers, which are smaller than the
-number of clocks, as clock identifiers.
+设备用作时钟标识符的，**必须**是小于时钟数量的非负整数。
 
 (sec:device-types-rtc-device-device-operation-common-definitions)=
-### Common Definitions
+### 通用定义
 
-This section makes common definitions.
+本节给出一些通用定义。
 
 (sec:device-types-rtc-device-device-operation-common-definitions-clock-types)=
-#### Clock Types
+#### 时钟类型
 
-The following clock types are defined:
+定义了以下时钟类型：
 
 ```c
 #define VIRTIO_RTC_CLOCK_UTC                    0
@@ -252,58 +176,44 @@ The following clock types are defined:
 ```
 
 VIRTIO_RTC_CLOCK_UTC
-: uses the UTC (Coordinated Universal Time)
-          time standard. This clock uses the time epoch of January 1,
-          1970, 00:00 UTC. This is the same epoch as *Unix time*. The
-          clock's seconds since the epoch are related to UTC time as
-          defined by {ref}`EPOCH <intro:epoch>`.
+: 使用 UTC（协调世界时）时间标准。该时钟以 1970 年 1 月 1 日
+          00:00 UTC 为历元，与 *Unix 时间* 的历元相同。其自历元起的
+          秒数与 UTC 时间的关系由 {ref}`EPOCH <intro:epoch>` 定义。
 
-          This clock observes positive and negative leap seconds as
-          announced by standard bodies. At the start of leap seconds, the
-          clock steps accordingly.
+          该时钟会跟随标准机构公布的闰秒，正的、负的闰秒都算。
+          闰秒开始时，时钟相应地跳变。
 
 VIRTIO_RTC_CLOCK_TAI
-: uses the TAI (International Atomic Time)
-          time standard. This clock uses the time epoch of January 1,
-          1970, 00:00 TAI.
+: 使用 TAI（国际原子时）时间标准。该时钟以 1970 年 1 月 1 日
+          00:00 TAI 为历元。
 
 VIRTIO_RTC_CLOCK_MONOTONIC
-: uses monotonic physical time (SI
-          seconds subdivisions) since some unspecified epoch. The epoch is
-          before or during device reset.
+: 使用自某个未指定历元以来的单调物理时间（以 SI 秒的细分单位计）。
+          该历元位于设备复位之前或复位之时。
 
 VIRTIO_RTC_CLOCK_UTC_SMEARED
-: deviates from the UTC standard by
-          smearing time in the vicinity of a leap second. This avoids
-          clock steps due to UTC leap seconds. Otherwise, this clock is
-          similar to VIRTIO_RTC_CLOCK_UTC.
+: 通过在闰秒前后对时间做涂抹（smearing），偏离 UTC 标准。
+          这样可以避免 UTC 闰秒造成的时钟跳变。除此之外，该时钟与
+          VIRTIO_RTC_CLOCK_UTC 类似。
 
 VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED
-: This clock either
+: 该时钟要么
 
-  - deviates from the UTC standard by smearing time in the vicinity of
-            a leap second (similar to VIRTIO_RTC_CLOCK_UTC_SMEARED), or
+  - 通过在闰秒前后对时间做涂抹而偏离 UTC 标准（类似
+            VIRTIO_RTC_CLOCK_UTC_SMEARED），要么
 
-  - steps at the start of leap seconds like VIRTIO_RTC_CLOCK_UTC.
+  - 在闰秒开始时像 VIRTIO_RTC_CLOCK_UTC 那样跳变。
 
-  A clock of type VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED can change this
-  behavior for every leap second.
+  这种类型的时钟可以每遇到一个闰秒就改变一次行为。
 
-In the following, *UTC-like clock* designates any clock of type
-VIRTIO_RTC_CLOCK_UTC, VIRTIO_RTC_CLOCK_UTC_SMEARED, or
-VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED.
+下文中，*类 UTC 时钟* 指 VIRTIO_RTC_CLOCK_UTC、VIRTIO_RTC_CLOCK_UTC_SMEARED 或 VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED 中的任何一种时钟。
 
-Additional clock types may be standardized in the future.
-Implementation-specific definitions of clock types are not recommended
-and are reserved for experimental implementations.
-Implementation-specific definitions use ids between 0xF0 and 0xFF.
+将来可能还会标准化新的时钟类型。不建议定义实现专属的时钟类型，那是留给实验性实现的；实现专属定义使用 0xF0 到 0xFF 之间的 ID。
 
 (sec:device-types-rtc-device-device-operation-common-definitions-smearing-variants)=
-#### Smearing Variants
+#### 涂抹变体
 
-Leap second *smearing variants* describe the deviation from the UTC
-standard in the vicinity of a leap second. The following smearing
-variants are currently defined:
+闰秒的*涂抹变体*（smearing variant）描述时钟在闰秒前后如何偏离 UTC 标准。目前定义了以下涂抹变体：
 
 ```c
 #define VIRTIO_RTC_SMEAR_UNSPECIFIED    0
@@ -312,43 +222,31 @@ variants are currently defined:
 ```
 
 VIRTIO_RTC_SMEAR_UNSPECIFIED
-: means that it is unspecified
-                  how time is smeared in the vicinity of leap seconds.
+: 表示闰秒前后如何涂抹时间未作规定。
 
 VIRTIO_RTC_SMEAR_NOON_LINEAR
-: specifies a linear smear
-                  from noon prior to the leap second until noon after the
-                  leap second.
+: 规定从闰秒前一日正午到闰秒次日正午做线性涂抹。
 
 VIRTIO_RTC_SMEAR_UTC_SLS
-: specifies a linear smear as per
-                  the {ref}`UTC-SLS <intro:utc-sls>` proposal.
+: 规定按 {ref}`UTC-SLS <intro:utc-sls>` 提案做线性涂抹。
 
-Clocks of type VIRTIO_RTC_CLOCK_UTC_SMEARED always behave according to a
-smearing variant. The smearing variant does not change over the clock's
-lifetime.
+VIRTIO_RTC_CLOCK_UTC_SMEARED 类型的时钟总是按某个涂抹变体行事，该变体在时钟生命周期内不变。
 
-For clocks of type VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED, it is unspecified
-whether leap seconds are smeared, and how leap seconds are smeared.
+对于 VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED 类型的时钟，闰秒是否涂抹、以及如何涂抹，都未作规定。
 
-Additional smearing variants may be standardized in the future.
-Implementation-specific definitions of smearing variants are not
-recommended and are reserved for experimental implementations.
-Implementation-specific definitions use ids greater than or equal to
-0xF0.
+将来可能还会标准化新的涂抹变体。不建议定义实现专属的涂抹变体，那是留给实验性实现的；实现专属定义使用大于或等于 0xF0 的 ID。
 
-In the following, *leap smearing clock* designates any of the
-following clocks:
+下文中，*闰秒涂抹时钟* 指下列时钟之一：
 
-- any clock of type VIRTIO_RTC_CLOCK_UTC_SMEARED
+- 任何 VIRTIO_RTC_CLOCK_UTC_SMEARED 类型的时钟；
 
-- any clock of type VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED at any time
-          when the clock is smearing a leap second.
+- 任何 VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED 类型的时钟，在它正在涂抹某个
+          闰秒的任何时刻。
 
 (sec:device-types-rtc-device-device-operation-common-definitions-hardware-counters)=
-#### Hardware Counters
+#### 硬件计数器
 
-The following hardware counter identifiers are specified:
+规定了以下硬件计数器标识符：
 
 ```c
 /* Arm Generic Timer Counter-timer Virtual Count Register (CNTVCT_EL0) */
@@ -359,21 +257,15 @@ The following hardware counter identifiers are specified:
 #define VIRTIO_RTC_COUNTER_INVALID   0xFF
 ```
 
-Additional hardware counter identifiers may be standardized in the
-future. Implementation-specific hardware counter identifiers are not
-recommended and are reserved for experimental implementations.
-Implementation-specific hardware counter identifiers have values between
-0xF0 and 0xFE.
+将来可能还会标准化新的硬件计数器标识符。不建议定义实现专属的硬件计数器标识符，那是留给实验性实现的；实现专属标识符取值在 0xF0 到 0xFE 之间。
 
 (sec:device-types-rtc-device-device-operation-control-requests)=
-### Control Requests
+### 控制请求
 
-Through *control requests*, the driver requests information about
-the device capabilities. The driver enqueues control requests in the
-requestq.
+驱动通过*控制请求*询问设备的能力信息，并把控制请求排入 requestq。
 
 VIRTIO_RTC_REQ_CFG
-: discovers the number of clocks.
+: 探测时钟数量。
 
   ```c
   #define VIRTIO_RTC_REQ_CFG 0x1000 /* message type */
@@ -390,13 +282,11 @@ VIRTIO_RTC_REQ_CFG
   };
   ```
 
-  The `num_clocks` field contains the number of clocks. A device
-  provides zero or more clocks. Valid clock ids are those smaller than
-  `num_clocks`.
+  `num_clocks` 字段给出时钟数量。设备提供的时钟可以是零个或多个。
+  合法时钟 ID 是小于 `num_clocks` 的那些值。
 
 VIRTIO_RTC_REQ_CLOCK_CAP
-: discovers the capabilities of the clock
-  identified by the `clock_id` field.
+: 探测 `clock_id` 字段所指时钟的能力。
 
   ```c
   #define VIRTIO_RTC_REQ_CLOCK_CAP 0x1001 /* message type */
@@ -416,25 +306,23 @@ VIRTIO_RTC_REQ_CLOCK_CAP
   };
   ```
 
-  The `type` field identifies the clock type. A device provides
-  zero or more clocks for a clock type.
+  `type` 字段标识时钟类型。对某一时钟类型，设备提供的时钟可以是零个或多个。
 
-  Clocks of type VIRTIO_RTC_CLOCK_UTC_SMEARED indicate the *smearing
-  variant* through the `leap_second_smearing` field. All other
-  clocks set `leap_second_smearing` to VIRTIO_RTC_SMEAR_UNSPECIFIED.
+  VIRTIO_RTC_CLOCK_UTC_SMEARED 类型的时钟通过 `leap_second_smearing`
+  字段给出*涂抹变体*。其他所有时钟都把 `leap_second_smearing` 置为
+  VIRTIO_RTC_SMEAR_UNSPECIFIED。
 
-  The `flags` field provides the following information:
+  `flags` 字段给出以下信息：
 
   ```c
   #define VIRTIO_RTC_FLAG_ALARM_CAP               (1 << 0)
   ```
 
-  If VIRTIO_RTC_F_ALARM has been negotiated, the VIRTIO_RTC_FLAG_ALARM_CAP
-  flag indicates that the clock supports an alarm.
+  若协商了 VIRTIO_RTC_F_ALARM，VIRTIO_RTC_FLAG_ALARM_CAP 标志表示该时钟
+  支持闹钟。
 
 VIRTIO_RTC_REQ_CROSS_CAP
-: discovers whether the device supports
-  cross-timestamping for a particular pair of clock and hardware counter.
+: 探测设备是否支持某对特定时钟与硬件计数器的交叉时间戳。
 
   ```c
   #define VIRTIO_RTC_REQ_CROSS_CAP 0x1002 /* message type */
@@ -454,159 +342,95 @@ VIRTIO_RTC_REQ_CROSS_CAP
   };
   ```
 
-  The `clock_id` field identifies the clock, and the
-  `hw_counter` field identifies the hardware counter, for which
-  cross-timestamp support is probed. The device sets the
-  VIRTIO_RTC_FLAG_CROSS_CAP flag in the `flags` field if the clock
-  supports cross-timestamping for the particular clock and hardware
-  counter, and clears the flag otherwise.
+  `clock_id` 字段标识时钟，`hw_counter` 字段标识硬件计数器，探测的就是
+  这一对是否支持交叉时间戳。若该时钟在配这个硬件计数器时支持交叉时间戳，
+  设备就在 `flags` 字段中置起 VIRTIO_RTC_FLAG_CROSS_CAP 标志，否则清掉。
 
 (drivernormative:device-types-rtc-device-device-operation-control-requests)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Control Requests
+#### 驱动要求：控制请求
 
-For VIRTIO_RTC_REQ_CROSS_CAP, the driver MUST set `hw_counter` to
-one of the hardware counter identifiers defined in this specification,
-or to a value between 0xF0 and 0xFE.
+对于 VIRTIO_RTC_REQ_CROSS_CAP，驱动**必须**把 `hw_counter` 设为本规范定义的某个硬件计数器标识符，或设为 0xF0 到 0xFE 之间的值。
 
 (devicenormative:device-types-rtc-device-device-operation-control-requests)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Control Requests
+#### 设备要求：控制请求
 
-For any clock of type VIRTIO_RTC_CLOCK_UTC, the device MUST use the UTC
-time standard (Coordinated Universal Time).
+对于任何 VIRTIO_RTC_CLOCK_UTC 类型的时钟，设备**必须**使用 UTC 时间标准（协调世界时）。
 
-For any clock of type VIRTIO_RTC_CLOCK_UTC_SMEARED or
-VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED, the device MUST use the UTC time
-standard, insofar as the following requirements do not say otherwise.
+对于任何 VIRTIO_RTC_CLOCK_UTC_SMEARED 或 VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED 类型的时钟，只要下列要求没有另行规定，设备**必须**使用 UTC 时间标准。
 
-For any UTC-like clock, the device MUST use the time epoch of January 1,
-1970, 00:00 UTC.
+对于任何类 UTC 时钟，设备**必须**使用 1970 年 1 月 1 日 00:00 UTC 作为历元。
 
-For any UTC-like clock, the device MUST count seconds since the epoch
-according to {ref}`EPOCH <intro:epoch>`.
+对于任何类 UTC 时钟，设备**必须**按 {ref}`EPOCH <intro:epoch>` 计算自历元起的秒数。
 
-For any clock of type VIRTIO_RTC_CLOCK_UTC, the device MUST apply a
-positive leap second according to the UTC time standard by
-instantaneously stepping the clock backwards by 1 s at the start of the
-leap second.
+对于任何 VIRTIO_RTC_CLOCK_UTC 类型的时钟，遇到正闰秒时，设备**必须**按 UTC 时间标准处理：在闰秒开始时把时钟回跳 1 s。
 
-For any clock of type VIRTIO_RTC_CLOCK_UTC, the device MUST apply a
-negative leap second according to the UTC time standard by
-instantaneously stepping the clock forward by 1 s at the start of the
-leap second.
+对于任何 VIRTIO_RTC_CLOCK_UTC 类型的时钟，遇到负闰秒时，设备**必须**按 UTC 时间标准处理：在闰秒开始时把时钟前跳 1 s。
 
-For any leap smearing clock, the device MUST NOT step the clock due to a
-leap second.
+对于任何闰秒涂抹时钟，设备**不得**因闰秒而让时钟跳变。
 
-For any leap smearing clock, on a positive leap second, the device MUST
-slow down the clock during part of the day containing the leap second
-and/or part of the day after the leap second.
+对于任何闰秒涂抹时钟，遇到正闰秒时，设备**必须**在包含该闰秒的那一天的部分时段和/或闰秒之后那一天的部分时段内，放慢时钟。
 
-For any leap smearing clock, on a negative leap second, the device MUST
-speed up the clock during part of the day containing the leap second
-and/or part of the day after the leap second.
+对于任何闰秒涂抹时钟，遇到负闰秒时，设备**必须**在包含该闰秒的那一天的部分时段和/或闰秒之后那一天的部分时段内，加快时钟。
 
-For any clock with smearing variant VIRTIO_RTC_SMEAR_NOON_LINEAR, on a
-leap second, the device MUST change the frequency of the clock exactly
-from noon prior to the leap second until noon after the leap second.
+对于任何涂抹变体为 VIRTIO_RTC_SMEAR_NOON_LINEAR 的时钟，遇到闰秒时，设备**必须**正好从闰秒前一日正午到闰秒次日正午这段时间内改变时钟频率。
 
-For any clock with smearing variant VIRTIO_RTC_SMEAR_NOON_LINEAR, while
-changing the frequency of the clock due to a positive leap second, the
-device MUST decrease the frequency of the clock by 1/86400.
+对于任何涂抹变体为 VIRTIO_RTC_SMEAR_NOON_LINEAR 的时钟，因正闰秒而改变频率时，设备**必须**把时钟频率降低 1/86400。
 
-For any clock with smearing variant VIRTIO_RTC_SMEAR_NOON_LINEAR, while
-changing the frequency of the clock due to a negative leap second, the
-device MUST increase the frequency of the clock by 1/86400.
+对于任何涂抹变体为 VIRTIO_RTC_SMEAR_NOON_LINEAR 的时钟，因负闰秒而改变频率时，设备**必须**把时钟频率提高 1/86400。
 
-For any clock with smearing variant VIRTIO_RTC_SMEAR_UTC_SLS, on a leap
-second, the device MUST change the frequency of the clock exactly during
-the last 1000 seconds of the day with the leap second.
+对于任何涂抹变体为 VIRTIO_RTC_SMEAR_UTC_SLS 的时钟，遇到闰秒时，设备**必须**正好在含闰秒那天的最后 1000 秒内改变时钟频率。
 
-For any clock with smearing variant VIRTIO_RTC_SMEAR_UTC_SLS, while
-changing the frequency of the clock due to a positive leap second, the
-device MUST decrease the frequency of the clock by 0.1%.
+对于任何涂抹变体为 VIRTIO_RTC_SMEAR_UTC_SLS 的时钟，因正闰秒而改变频率时，设备**必须**把时钟频率降低 0.1%。
 
-For any clock with smearing variant VIRTIO_RTC_SMEAR_UTC_SLS, while
-changing the frequency of the clock due to a negative leap second, the
-device MUST increase the frequency of the clock by 0.1%.
+对于任何涂抹变体为 VIRTIO_RTC_SMEAR_UTC_SLS 的时钟，因负闰秒而改变频率时，设备**必须**把时钟频率提高 0.1%。
 
-For any clock of type VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED, the device MAY
-deviate from the UTC standard with respect to leap second introduction.
+对于任何 VIRTIO_RTC_CLOCK_UTC_MAYBE_SMEARED 类型的时钟，设备**可以**在闰秒的处理上偏离 UTC 标准。
 
-For any clock of type VIRTIO_RTC_CLOCK_TAI, the device MUST use the TAI
-time standard (International Atomic Time).
+对于任何 VIRTIO_RTC_CLOCK_TAI 类型的时钟，设备**必须**使用 TAI 时间标准（国际原子时）。
 
-For any clock of type VIRTIO_RTC_CLOCK_TAI, the device MUST use the time
-epoch of January 1, 1970, 00:00 TAI.
+对于任何 VIRTIO_RTC_CLOCK_TAI 类型的时钟，设备**必须**使用 1970 年 1 月 1 日 00:00 TAI 作为历元。
 
-For any clock of type VIRTIO_RTC_CLOCK_MONOTONIC, the device MUST use SI
-seconds subdivisions.
+对于任何 VIRTIO_RTC_CLOCK_MONOTONIC 类型的时钟，设备**必须**使用 SI 秒的细分单位。
 
-For any clock of type VIRTIO_RTC_CLOCK_MONOTONIC, the device MUST use an
-epoch at a time instant before or during device reset.
+对于任何 VIRTIO_RTC_CLOCK_MONOTONIC 类型的时钟，设备**必须**使用设备复位之前或复位之时的某个时刻作为历元。
 
-For VIRTIO_RTC_REQ_CLOCK_CAP, and clock types other than
-VIRTIO_RTC_CLOCK_UTC_SMEARED, the device MUST set the
-`leap_second_smearing` field to VIRTIO_RTC_SMEAR_UNSPECIFIED.
+对于 VIRTIO_RTC_REQ_CLOCK_CAP，且时钟类型不是 VIRTIO_RTC_CLOCK_UTC_SMEARED 时，设备**必须**把 `leap_second_smearing` 字段置为 VIRTIO_RTC_SMEAR_UNSPECIFIED。
 
-For VIRTIO_RTC_REQ_CLOCK_CAP, and clock type
-VIRTIO_RTC_CLOCK_UTC_SMEARED, the device MUST set the
-`leap_second_smearing` field to VIRTIO_RTC_SMEAR_UNSPECIFIED,
-VIRTIO_RTC_SMEAR_NOON_LINEAR, VIRTIO_RTC_SMEAR_UTC_SLS, or to a value
-greater than or equal to 0xF0.
+对于 VIRTIO_RTC_REQ_CLOCK_CAP，且时钟类型为 VIRTIO_RTC_CLOCK_UTC_SMEARED 时，设备**必须**把 `leap_second_smearing` 字段置为 VIRTIO_RTC_SMEAR_UNSPECIFIED、VIRTIO_RTC_SMEAR_NOON_LINEAR、VIRTIO_RTC_SMEAR_UTC_SLS，或某个大于或等于 0xF0 的值。
 
-The device SHOULD set the VIRTIO_RTC_FLAG_CROSS_CAP flag in the
-VIRTIO_RTC_REQ_CROSS_CAP response if and only if the device would set
-status VIRTIO_RTC_S_OK for a VIRTIO_RTC_REQ_READ_CROSS response with the
-same `hw_counter` and `clock_id` request values.
+当且仅当设备对具有相同 `hw_counter` 和 `clock_id` 请求取值的 VIRTIO_RTC_REQ_READ_CROSS 响应会把 status 置为 VIRTIO_RTC_S_OK 时，设备才**应当**在 VIRTIO_RTC_REQ_CROSS_CAP 响应中置起 VIRTIO_RTC_FLAG_CROSS_CAP 标志。
 
 (sec:device-types-rtc-device-device-operation-read-requests)=
-### Read Requests
+### 读请求
 
-Through *read requests*, the driver requests clock readings from
-the device. The driver enqueues read requests in the requestq. The
-device obtains device-side clock readings and forwards these clock
-readings to the driver. The driver may enhance and interpret the clock
-readings through methods which are beyond the scope of this
-specification.
+驱动通过*读请求*向设备索取时钟读数。驱动把读请求排入 requestq。设备取得设备侧的时钟读数，并把这些读数转发给驱动。驱动可以用本规范范围之外的方法来校正和解读这些时钟读数。
 
-Once DRIVER_OK has been set, the device should support reading every
-clock, even when a clock may yet have to be aligned to reference time
-sources.
+DRIVER_OK 置起之后，设备应当支持读取每一个时钟，即使某个时钟可能还需要对齐到参考时间源。
 
-In general,
+一般说来：
 
-- clocks may jump backwards or forward, and
+- 时钟可能向后或向前跳变；
 
-- the clock frequency may change. Clocks may be *slewed*,
-          i.e. clocks may run at a frequency other than their current
-          best frequency estimate.
+- 时钟频率可能变化。时钟可能被*缓慢调整*（slewed），也就是以其当前
+          最佳频率估计之外的频率运行。
 
-As long as a clock does not jump backwards, the driver clock readings
-through read request responses increase monotonically:
+只要时钟不向后跳变，驱动通过读请求响应得到的时钟读数就是单调递增的：
 
-- As long as a clock does not jump backwards in-between device-side
-          clock readings, the driver-side readings for that clock increase
-          monotonically as well, in the order in which the driver
-          marks read requests as available.
+- 只要某时钟在两次设备侧读数之间没有向后跳变，驱动侧对该时钟的读数
+          也单调递增，顺序与驱动把读请求置为可用的顺序一致。
 
-- The device marks buffers with read requests for the same clock as
-          used in the order in which the buffers are available.
+- 对同一时钟的读请求，设备按缓冲区变为可用的顺序把它们标记为已用。
 
-For a clock of type VIRTIO_RTC_CLOCK_MONOTONIC, the device always
-returns monotonically increasing clock readings through read request
-responses.
+对于 VIRTIO_RTC_CLOCK_MONOTONIC 类型的时钟，设备通过读请求响应返回的时钟读数总是单调递增。
 
-The unit of all `clock_reading` fields is 1
-nanosecond.[^fn2]
+所有 `clock_reading` 字段的单位都是 1 纳秒。[^fn2]
 
 VIRTIO_RTC_REQ_READ
-: reads the clock identified by the
-  `clock_id` field. The device supports this request for every
-  clock.
+: 读取 `clock_id` 字段所指的时钟。设备对每个时钟都支持该请求。
 
   ```c
   #define VIRTIO_RTC_REQ_READ 0x0001 /* message type */
@@ -623,17 +447,14 @@ VIRTIO_RTC_REQ_READ
   };
   ```
 
-  `clock_reading` is a device-side clock reading obtained after the
-  buffer was marked as available.
+  `clock_reading` 是缓冲区被标记为可用之后取得的设备侧时钟读数。
 
 VIRTIO_RTC_REQ_READ_CROSS
-: returns a cross-timestamp for the clock
-  identified by the `clock_id` field.[^fn3] This request
-  may yield better performance than using VIRTIO_RTC_REQ_READ.
+: 返回 `clock_id` 字段所指时钟的交叉时间戳。[^fn3] 该请求的性能可能
+  优于使用 VIRTIO_RTC_REQ_READ。
 
-  The driver can determine whether the device supports
-  VIRTIO_RTC_REQ_READ_CROSS for a specific clock and `hw_counter`
-  through VIRTIO_RTC_REQ_CROSS_CAP.
+  驱动可以通过 VIRTIO_RTC_REQ_CROSS_CAP 判断设备是否支持针对某个时钟
+  和某个 `hw_counter` 的 VIRTIO_RTC_REQ_READ_CROSS。
 
   ```c
   #define VIRTIO_RTC_REQ_READ_CROSS 0x0002 /* message type */
@@ -652,284 +473,180 @@ VIRTIO_RTC_REQ_READ_CROSS
   };
   ```
 
-  The `hw_counter` field specifies the hardware counter for which
-  the driver requests a cross-timestamp.
+  `hw_counter` 字段指定驱动要为其取得交叉时间戳的硬件计数器。
 
-  Cross-timestamping returns a `clock_reading`, and an associated
-  hardware counter value, `counter_cycles`. The
-  `counter_cycles` field is the approximate or precise value which
-  the driver would have read at the `clock_reading` time instant
-  from the hardware counter identified by `hw_counter`.
+  交叉时间戳返回一个 `clock_reading`，以及与之关联的硬件计数器值
+  `counter_cycles`。`counter_cycles` 字段是驱动若在 `clock_reading`
+  那一时刻读取 `hw_counter` 所指硬件计数器、大致或精确会读到的值。
 
-  To determine the `counter_cycles` value, the device converts the
-  hardware counter value the device has read, accounting for any
-  differences in counter offsets or counter multipliers between device and
-  driver at the time of the reading.
+  为确定 `counter_cycles`，设备会把自己读到的硬件计数器值换算过来，
+  并考虑在读取时刻设备与驱动之间在计数器偏移或计数器倍率上的任何差异。
 
-  In case hardware counter reads differ among CPUs used by the driver, the
-  device should assume that the driver reads the hardware counter from the
-  CPU which the driver enumerates as the first.
+  如果驱动所用各 CPU 读到的硬件计数器不一致，设备应当假定驱动是从
+  它枚举出的第一个 CPU 上读取该硬件计数器的。
 
-  The hardware counter identifiers are defined in
-  {numref}`{number} <sec:device-types-rtc-device-device-operation-common-definitions-hardware-counters>`.
+  硬件计数器标识符的定义见
+  {numref}`{number} <sec:device-types-rtc-device-device-operation-common-definitions-hardware-counters>`。
 
 (drivernormative:device-types-rtc-device-device-operation-read-requests)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-#### Driver Requirements: Read Requests
+#### 驱动要求：读请求
 
-For VIRTIO_RTC_REQ_READ_CROSS, the driver MUST set `hw_counter` to
-one of the hardware counter identifiers defined in this specification,
-or to a value between 0xF0 and 0xFE.
+对于 VIRTIO_RTC_REQ_READ_CROSS，驱动**必须**把 `hw_counter` 设为本规范定义的某个硬件计数器标识符，或设为 0xF0 到 0xFE 之间的值。
 
 (devicenormative:device-types-rtc-device-device-operation-read-requests)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Read Requests
+#### 设备要求：读请求
 
-After DRIVER_OK has been set, the device SHOULD continuously support
-reading of all clocks.
+DRIVER_OK 置起之后，设备**应当**持续支持所有时钟的读取。
 
-For any two read requests to the same clock, the device MUST either
-obtain the `clock_reading` response value for the request which
-the driver makes available first before obtaining the
-`clock_reading` response value for the other request, or the
-device MUST return the same `clock_reading` values.
+对同一时钟的任意两个读请求，设备取得先由驱动置为可用的那个请求的 `clock_reading` 响应值，**必须**早于取得另一个请求的 `clock_reading` 响应值；或者，设备**必须**返回相同的 `clock_reading` 值。
 
-For any clock C, the device MUST mark all read requests reading C as
-used in the total order in which the driver marked these requests as
-available.
+对任何时钟 C，设备**必须**按驱动把这些请求置为可用的全序，把读取 C 的所有读请求标记为已用。
 
-For any clock C of type VIRTIO_RTC_CLOCK_MONOTONIC and read requests
-*A* and *B* which read C, *A* being the request which the
-driver marks as available before *B*, the device MUST set the
-`clock_reading` response value for request *B* to a value
-greater than or equal to the `clock_reading` response value for
-request *A*.
+对任何 VIRTIO_RTC_CLOCK_MONOTONIC 类型的时钟 C，以及读取 C 的读请求 *A* 和 *B*（*A* 是驱动先于 *B* 置为可用的那个），设备**必须**把请求 *B* 的 `clock_reading` 响应值置为大于或等于请求 *A* 的 `clock_reading` 响应值。
 
-For every clock, the device MUST support VIRTIO_RTC_REQ_READ.
+对每个时钟，设备**必须**支持 VIRTIO_RTC_REQ_READ。
 
-For VIRTIO_RTC_REQ_READ and for any clock type listed in this
-specification, the device MUST use the nanosecond as unit for the
-`clock_reading` field.
+对于 VIRTIO_RTC_REQ_READ，以及本规范列出的任何时钟类型，`clock_reading` 字段设备**必须**以纳秒为单位。
 
-For read requests, the device MUST obtain the `clock_reading`
-response value after the driver made the read request available.
+对于读请求，设备**必须**在驱动把该读请求置为可用之后，才取得 `clock_reading` 响应值。
 
-For VIRTIO_RTC_REQ_READ_CROSS, the device MUST set
-`counter_cycles` to a value which approximates the value which the
-driver would have read from the hardware counter identified by
-`hw_counter` at the time instant when the device read the
-`clock_reading` value.
+对于 VIRTIO_RTC_REQ_READ_CROSS，设备**必须**把 `counter_cycles` 置为一个近似值，即驱动若在设备读取 `clock_reading` 值的那一时刻去读 `hw_counter` 所指硬件计数器、大致会读到的值。
 
-For VIRTIO_RTC_REQ_READ_CROSS, the device SHOULD assume that the driver
-reads the hardware counter identified by `hw_counter` through the
-CPU which the driver enumerates as the first.
+对于 VIRTIO_RTC_REQ_READ_CROSS，设备**应当**假定驱动是从它枚举出的第一个 CPU 上读取 `hw_counter` 所指硬件计数器的。
 
-For VIRTIO_RTC_REQ_READ_CROSS, the device MUST set `status` to a
-value other than VIRTIO_RTC_S_OK if the device cannot determine the
-approximate value which the driver would have read from the hardware
-counter identified by `hw_counter` at the time instant when the
-device read the `clock_reading` value.
+对于 VIRTIO_RTC_REQ_READ_CROSS，如果设备无法确定驱动若在设备读取 `clock_reading` 值的那一时刻去读 `hw_counter` 所指硬件计数器、大致会读到的值，**必须**把 `status` 置为 VIRTIO_RTC_S_OK 之外的值。
 
-If two VIRTIO_RTC_REQ_READ_CROSS requests read the same clock and the
-same hardware counter, and one request is made available before the
-other, the device MUST either
+如果两个 VIRTIO_RTC_REQ_READ_CROSS 请求读取同一时钟、同一硬件计数器，且其中一个先被置为可用，那么设备**必须**：
 
-- set the later request's `counter_cycles` response to a value
-  that the hardware counter shows after the earlier request's
-  `counter_cycles` response, or
+- 把后一个请求的 `counter_cycles` 响应置为一个值，即硬件计数器在前一个
+  请求的 `counter_cycles` 响应之后所显示的值；或者
 
-- set the same `counter_cycles` value in both responses.
+- 在两个响应中给出相同的 `counter_cycles` 值。
 
-For VIRTIO_RTC_REQ_READ_CROSS and for any clock type listed in this
-specification, the device MUST use the nanosecond as unit for the
-`clock_reading` field.
+对于 VIRTIO_RTC_REQ_READ_CROSS，以及本规范列出的任何时钟类型，`clock_reading` 字段设备**必须**以纳秒为单位。
 
-If the device sent an alarm notification for clock C with alarm time A,
-the device MUST, for all read requests of C which the driver marks as
-available after the notification, return a `clock_reading` which
-does not precede A (except if C stepped backwards to before A).
+如果设备为时钟 C 发出过闹钟时间为 A 的闹钟通知，那么对于此后驱动置为可用的、读取 C 的所有读请求，设备**必须**返回不早于 A 的 `clock_reading`（除非 C 已回跳到 A 之前）。
 
 (sec:device-types-rtc-device-device-operation-alarm-operation)=
-### Alarm Operation
+### 闹钟操作
 
-Through the optional alarm feature, the driver can set an alarm time. On
-alarm expiration, the device notifies the driver. On alarm expiration,
-the device may also wake up the driver, while the driver is in a sleep
-state, or while the driver is powered off. How this is done is beyond
-the scope of the specification. The driver can set one alarm time per
-clock, if the clock supports this.
+通过可选的闹钟特性，驱动可以设置闹钟时间。闹钟到期时，设备通知驱动。闹钟到期时，设备还可以在驱动处于睡眠状态时、甚至在驱动断电时唤醒驱动；具体怎么做超出了本规范的范围。只要时钟支持，驱动就可以为每个时钟设置一个闹钟时间。
 
-The device may retain alarm times across device resets.[^fn4]
+设备可以跨设备复位保留闹钟时间。[^fn4]
 
-If VIRTIO_RTC_F_ALARM has been negotiated, the device supports the alarm
-feature and the associated alarmq for notifications from the device. In
-addition, if the driver previously set an alarm time, even if the device
+如果协商了 VIRTIO_RTC_F_ALARM，设备就支持闹钟特性，也提供相应的 alarmq 用于设备发通知。此外，只要驱动先前设置过闹钟时间，即使设备
 
-- no longer is live and/or
+- 已不再存活，和/或
 
-- no longer has negotiated VIRTIO_RTC_F_ALARM,
+- 已不再协商着 VIRTIO_RTC_F_ALARM，
 
-the device may still execute implementation-specific actions on alarm
-expiration.
+设备仍可以在闹钟到期时执行实现专属的动作。
 
-An alarm expires in any of the following cases:
+下列任一情况下，闹钟到期：
 
-- When the associated clock progresses (also: steps) from a time
-          prior to the alarm time to the alarm time, or to a time after
-          the alarm time, while the alarm is enabled,
+- 闹钟处于启用状态时，关联时钟从闹钟时间之前推进（也包括跳变）到
+          闹钟时间，或推进到闹钟时间之后；
 
-- when the driver sets an alarm time which is not in the future,
-          while also setting the alarm to enabled,
+- 驱动设置了一个不在将来的闹钟时间，同时把闹钟设为启用；
 
-- when the driver sets the alarm to enabled, and the alarm time is
-          not in the future,
+- 驱动把闹钟设为启用，而闹钟时间不在将来；
 
-- when the device is reset, if the alarm time is retained and not in
-          the future, and if the alarm is enabled.[^fn5]
+- 设备被复位，而闹钟时间被保留、且不在将来，并且闹钟处于启用状态。[^fn5]
 
-When an alarm expires, the driver can disable it. Otherwise, the alarm
-expires each time when one of the above expiration events occurs, even
-if it occurred before.[^fn6]
+闹钟到期后，驱动可以把它禁用。否则，上述到期事件每次发生，闹钟都会再次到期，即使它以前已经到期过。[^fn6]
 
-On alarm expiration, the device executes the alarm actions. The alarm
-actions are:
+闹钟到期时，设备执行闹钟动作。闹钟动作有：
 
-- The device notifies the driver through the alarmq. If the device
-          is not live, or no buffers are available in the alarmq, the
-          device will notify once the device is live and buffers are
-          available.
+- 设备通过 alarmq 通知驱动。如果设备不处于存活状态，或者 alarmq 中
+          没有可用缓冲区，设备会在设备存活、且有缓冲区可用之后再通知。
 
-- Optionally, the device executes other, implementation-specific,
-          actions. The device may execute those immediately, regardless of
-          the device state.
+- 可选地，设备执行其他实现专属的动作。这些动作可以立即执行，
+          不论设备处于什么状态。
 
-An alarm *expiration* becomes obsolete on any of the following
-events:
+下列任一事件发生时，某次闹钟*到期*即作废：
 
-- The driver disables the alarm.
+- 驱动禁用了该闹钟。
 
-- The driver sets an alarm time.
+- 驱动设置了闹钟时间。
 
-- The clock jumps backwards, before the alarm time.
+- 时钟在闹钟时间之前向后跳变。
 
-- Another alarm expiration event happens.
+- 又发生了一次闹钟到期事件。
 
-If an alarm expiration becomes obsolete, it is unspecified which alarm
-actions the device executes for this alarm expiration. When the driver
-disables an alarm, the device stops any alarm action for this alarm
-before using the buffer.
+某次闹钟到期作废之后，设备会为这次到期执行哪些闹钟动作，未作规定。驱动禁用某个闹钟时，设备在使用缓冲区之前就停止该闹钟的一切闹钟动作。
 
-The device supports all alarm time values which the driver can request
-through alarm control requests. Initially, the alarm time is 0, and the
-alarm is disabled.
+驱动通过闹钟控制请求能够请求的所有闹钟时间值，设备都支持。初始时闹钟时间为 0，闹钟处于禁用状态。
 
-Alarms set prior to reset may cause unwanted alarm expiration
-notifications, and information leakage, after the reset. To prevent both
-issues, the driver can do the following after the reset, for each clock
-which supports alarm:
+复位之前设置的闹钟，可能在复位之后引起不想要的到期通知，还会造成信息泄露。为避免这两个问题，驱动可以在复位之后，对每个支持闹钟的时钟做以下操作：
 
-1. Make a VIRTIO_RTC_REQ_SET_ALARM request available, with
-           `alarm_time` set to 0, and `flags` set to 0.
+1. 发一条 VIRTIO_RTC_REQ_SET_ALARM 请求并置为可用，
+           `alarm_time` 设为 0，`flags` 设为 0。
 
-2. Wait until the device uses the buffer, with status
-           VIRTIO_RTC_S_OK.
+2. 等设备用掉该缓冲区，且 status 为 VIRTIO_RTC_S_OK。
 
-To prevent the above issues, the driver also marks buffers in the alarmq
-as available only after completing the above steps for all clocks.
+为避免上述问题，驱动还要在对所有时钟完成上述步骤之后，才把 alarmq 中的缓冲区置为可用。
 
 (devicenormative:device-types-rtc-device-device-operation-alarm-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-#### Device Requirements: Alarm Operation
+#### 设备要求：闹钟操作
 
-The device MAY retain both alarm time and alarm enabled status of a
-clock across a device reset.
+设备**可以**跨设备复位保留某个时钟的闹钟时间和闹钟启用状态。
 
-If the device did not retain alarm time and alarm enabled status of a
-clock across a device reset, the device MUST initialize alarm time to 0.
+如果设备没有跨设备复位保留某个时钟的闹钟时间和闹钟启用状态，**必须**把闹钟时间初始化为 0。
 
-If the device did not retain alarm time and alarm enabled status of a
-clock across a device reset, the device MUST disable the alarm.
+如果设备没有跨设备复位保留某个时钟的闹钟时间和闹钟启用状态，**必须**禁用闹钟。
 
-If VIRTIO_RTC_F_ALARM has been negotiated, the device MUST support the
-alarm messages, VIRTIO_RTC_REQ_READ_ALARM, VIRTIO_RTC_REQ_SET_ALARM,
-VIRTIO_RTC_REQ_SET_ALARM_ENABLED, and VIRTIO_RTC_NOTIF_ALARM, for one or
-more clocks.
+如果协商了 VIRTIO_RTC_F_ALARM，设备**必须**为一个或多个时钟支持闹钟消息：VIRTIO_RTC_REQ_READ_ALARM、VIRTIO_RTC_REQ_SET_ALARM、VIRTIO_RTC_REQ_SET_ALARM_ENABLED 和 VIRTIO_RTC_NOTIF_ALARM。
 
-If VIRTIO_RTC_F_ALARM has not been negotiated, the device MUST NOT
-support the alarm messages.
+如果未协商 VIRTIO_RTC_F_ALARM，设备**不得**支持闹钟消息。
 
-The device MUST set the VIRTIO_RTC_FLAG_ALARM_CAP flag in `struct virtio_rtc_resp_clock_cap.flags` if the respective clock supports alarm
-messages, and clear the flag otherwise.
+如果某个时钟支持闹钟消息，设备**必须**在 `struct virtio_rtc_resp_clock_cap.flags` 中置起 VIRTIO_RTC_FLAG_ALARM_CAP 标志，否则清掉该标志。
 
-The device MUST consider it an alarm expiration event when the
-associated clock progresses (also: steps) from a time prior to the alarm
-time to the alarm time, or to a time after the alarm time, while the
-alarm is enabled.
+闹钟处于启用状态时，关联时钟从闹钟时间之前推进（也包括跳变）到闹钟时间、或推进到闹钟时间之后，设备**必须**视之为一次闹钟到期事件。
 
-The device MUST consider it an alarm expiration event when the
-driver sets an alarm time which the associated clock has already reached
-or passed, while also setting the alarm to enabled.
+驱动设置了一个关联时钟已经到达或已经越过的闹钟时间、同时把闹钟设为启用时，设备**必须**视之为一次闹钟到期事件。
 
-The device MUST consider it an alarm expiration event when the driver
-sets the alarm to enabled, if the clock has already reached or passed
-the alarm time.
+驱动把闹钟设为启用，而时钟已经到达或已经越过闹钟时间时，设备**必须**视之为一次闹钟到期事件。
 
-If the device retained alarm time and alarm enabled status of a clock
-across a device reset, and the clock has already reached or passed the
-alarm time, the device MUST consider this device reset an alarm
-expiration event, if the alarm is enabled.
+如果设备跨设备复位保留了某个时钟的闹钟时间和闹钟启用状态，而时钟已经到达或已经越过闹钟时间，那么只要闹钟处于启用状态，设备**必须**把这次设备复位视为一次闹钟到期事件。
 
-If an alarm expiration event E happens, the device MUST start serving
-the alarm expiration event E.
+若发生了闹钟到期事件 E，设备**必须**开始服务该到期事件 E。
 
-If the device is currently serving an alarm expiration event E, the
-device MUST use a single VIRTIO_RTC_NOTIF_ALARM notification for E, as
-soon as an alarmq buffer is available for this purpose.
+若设备当前正在服务某个闹钟到期事件 E，则一旦 alarmq 中有可用缓冲区，设备**必须**为 E 使用一条 VIRTIO_RTC_NOTIF_ALARM 通知。
 
-While the device is serving an alarm expiration event, the device MAY
-execute implementation-specific alarm actions.
+设备在服务闹钟到期事件期间，**可以**执行实现专属的闹钟动作。
 
-The device MAY ignore the device status when executing
-implementation-specific alarm actions.
+执行实现专属的闹钟动作时，设备**可以**忽略设备状态。
 
-The device MAY ignore whether VIRTIO_RTC_F_ALARM has been negotiated
-when executing implementation-specific alarm actions.
+执行实现专属的闹钟动作时，设备**可以**忽略 VIRTIO_RTC_F_ALARM 是否已协商。
 
-If the driver successfully disables an alarm for clock C with request
-VIRTIO_RTC_REQ_SET_ALARM or VIRTIO_RTC_REQ_SET_ALARM_ENABLED, the device
-MUST stop serving any previous alarm expiration event for C before the
-device uses the response buffer.
+如果驱动用 VIRTIO_RTC_REQ_SET_ALARM 或 VIRTIO_RTC_REQ_SET_ALARM_ENABLED 请求成功禁用了时钟 C 的闹钟，设备**必须**在使用响应缓冲区之前，停止服务 C 此前任何闹钟到期事件。
 
-If the driver successfully requests VIRTIO_RTC_REQ_SET_ALARM, or
-VIRTIO_RTC_REQ_SET_ALARM_ENABLED, for clock C, keeping the alarm
-enabled, the device MAY stop serving any previous alarm expiration event
-for C.
+如果驱动对时钟 C 成功发出了 VIRTIO_RTC_REQ_SET_ALARM 或 VIRTIO_RTC_REQ_SET_ALARM_ENABLED 请求、且闹钟保持启用，设备**可以**停止服务 C 此前任何闹钟到期事件。
 
-After a clock C stepped to a time previous to C's alarm time, the device
-MAY stop serving any previous alarm expiration event for C.
+时钟 C 跳变到 C 的闹钟时间之前以后，设备**可以**停止服务 C 此前任何闹钟到期事件。
 
-If an alarm expiration event happens for clock C, the device MAY stop
-serving any previous alarm expiration event for C.
+若时钟 C 又发生了一次闹钟到期事件，设备**可以**停止服务 C 此前任何闹钟到期事件。
 
-#### Alarm Control Requests
+#### 闹钟控制请求
 
-If VIRTIO_RTC_F_ALARM has been negotiated,
+如果协商了 VIRTIO_RTC_F_ALARM：
 
-- the driver can determine if a clock supports an alarm through the
-          VIRTIO_RTC_FLAG_ALARM_CAP flag in the VIRTIO_RTC_REQ_CLOCK_CAP
-          response,
+- 驱动可以通过 VIRTIO_RTC_REQ_CLOCK_CAP 响应中的 VIRTIO_RTC_FLAG_ALARM_CAP
+          标志判断某个时钟是否支持闹钟；
 
-- the driver can enqueue the alarm control requests into the
-          requestq: VIRTIO_RTC_REQ_READ_ALARM, VIRTIO_RTC_REQ_SET_ALARM,
-          and VIRTIO_RTC_REQ_SET_ALARM_ENABLED.
+- 驱动可以把闹钟控制请求排入 requestq：VIRTIO_RTC_REQ_READ_ALARM、
+          VIRTIO_RTC_REQ_SET_ALARM 和 VIRTIO_RTC_REQ_SET_ALARM_ENABLED。
 
-The unit of all `alarm_time` fields is 1 nanosecond.
+所有 `alarm_time` 字段的单位都是 1 纳秒。
 
 VIRTIO_RTC_REQ_READ_ALARM
-: reads the current alarm.
+: 读取当前闹钟。
 
   ```c
   #define VIRTIO_RTC_REQ_READ_ALARM 0x1003 /* message type */
@@ -949,13 +666,11 @@ VIRTIO_RTC_REQ_READ_ALARM
   };
   ```
 
-  `clock_id` identifies the alarm through its associated clock. The
-  `alarm_time` field returns the alarm time. In the `flags`
-  field, VIRTIO_RTC_FLAG_ALARM_ENABLED indicates whether the alarm is
-  enabled.
+  `clock_id` 通过其关联时钟标识该闹钟。`alarm_time` 字段返回闹钟时间。
+  `flags` 字段中，VIRTIO_RTC_FLAG_ALARM_ENABLED 表示闹钟是否启用。
 
 VIRTIO_RTC_REQ_SET_ALARM
-: sets the alarm.
+: 设置闹钟。
 
   ```c
   #define VIRTIO_RTC_REQ_SET_ALARM 0x1004 /* message type */
@@ -975,13 +690,12 @@ VIRTIO_RTC_REQ_SET_ALARM
   };
   ```
 
-  `clock_id` identifies the alarm through its associated clock. The
-  `alarm_time` field sets the alarm time. If
-  VIRTIO_RTC_FLAG_ALARM_ENABLED is set in the `flags` field, the
-  device enables the alarm; otherwise, the device disables the alarm.
+  `clock_id` 通过其关联时钟标识该闹钟。`alarm_time` 字段设置闹钟时间。
+  若 `flags` 字段中置起了 VIRTIO_RTC_FLAG_ALARM_ENABLED，设备启用该闹钟；
+  否则设备禁用它。
 
 VIRTIO_RTC_REQ_SET_ALARM_ENABLED
-: enables or disables the alarm.
+: 启用或禁用闹钟。
 
   ```c
   #define VIRTIO_RTC_REQ_SET_ALARM_ENABLED 0x1005 /* message type */
@@ -1000,77 +714,50 @@ VIRTIO_RTC_REQ_SET_ALARM_ENABLED
   };
   ```
 
-  `clock_id` identifies the alarm through its associated clock. If
-  VIRTIO_RTC_FLAG_ALARM_ENABLED is set in the `flags` field, the
-  device enables the alarm; otherwise, the device disables the alarm.
+  `clock_id` 通过其关联时钟标识该闹钟。若 `flags` 字段中置起了
+  VIRTIO_RTC_FLAG_ALARM_ENABLED，设备启用该闹钟；否则设备禁用它。
 
-  When processing this request, the device retains the alarm time.
+  处理该请求时，设备保留闹钟时间不变。
 
 (drivernormative:device-types-rtc-device-device-operation-alarm-operation-alarm-control-requests)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Alarm Control Requests
+##### 驱动要求：闹钟控制请求
 
-For VIRTIO_RTC_REQ_SET_ALARM and for any clock type listed in this
-specification, the driver MUST use the nanosecond as unit for the
-`alarm_time` field.
+对于 VIRTIO_RTC_REQ_SET_ALARM，以及本规范列出的任何时钟类型，`alarm_time` 字段驱动**必须**以纳秒为单位。
 
 (devicenormative:device-types-rtc-device-device-operation-alarm-operation-alarm-control-requests)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Alarm Control Requests
+##### 设备要求：闹钟控制请求
 
-If VIRTIO_RTC_F_ALARM has not been negotiated, the device MUST set
-status VIRTIO_RTC_S_ENODEV for VIRTIO_RTC_REQ_READ_ALARM,
-VIRTIO_RTC_REQ_SET_ALARM, and VIRTIO_RTC_REQ_SET_ALARM_ENABLED.
+如果未协商 VIRTIO_RTC_F_ALARM，对于 VIRTIO_RTC_REQ_READ_ALARM、VIRTIO_RTC_REQ_SET_ALARM 和 VIRTIO_RTC_REQ_SET_ALARM_ENABLED，设备**必须**把 status 置为 VIRTIO_RTC_S_ENODEV。
 
-If the clock does not support alarm messages, the device MUST set status
-VIRTIO_RTC_S_ENODEV for VIRTIO_RTC_REQ_READ_ALARM,
-VIRTIO_RTC_REQ_SET_ALARM, and VIRTIO_RTC_REQ_SET_ALARM_ENABLED.
+如果该时钟不支持闹钟消息，对于 VIRTIO_RTC_REQ_READ_ALARM、VIRTIO_RTC_REQ_SET_ALARM 和 VIRTIO_RTC_REQ_SET_ALARM_ENABLED，设备**必须**把 status 置为 VIRTIO_RTC_S_ENODEV。
 
-For VIRTIO_RTC_REQ_READ_ALARM, the device MUST set the
-`alarm_time` field to the alarm time.
+对于 VIRTIO_RTC_REQ_READ_ALARM，设备**必须**把 `alarm_time` 字段置为闹钟时间。
 
-For VIRTIO_RTC_REQ_READ_ALARM, the device MUST set the
-VIRTIO_RTC_FLAG_ALARM_ENABLED flag in the `flags` field if the
-alarm is enabled, and clear the flag otherwise.
+对于 VIRTIO_RTC_REQ_READ_ALARM，若闹钟处于启用状态，设备**必须**在 `flags` 字段中置起 VIRTIO_RTC_FLAG_ALARM_ENABLED 标志，否则清掉它。
 
-For VIRTIO_RTC_REQ_READ_ALARM and for any clock type listed in this
-specification, the device MUST use the nanosecond as unit for the
-`alarm_time` field.
+对于 VIRTIO_RTC_REQ_READ_ALARM，以及本规范列出的任何时钟类型，`alarm_time` 字段设备**必须**以纳秒为单位。
 
-For VIRTIO_RTC_REQ_SET_ALARM, the device MUST accept any
-`alarm_time` value.
+对于 VIRTIO_RTC_REQ_SET_ALARM，设备**必须**接受任何 `alarm_time` 取值。
 
-If the device sets status VIRTIO_RTC_S_OK for VIRTIO_RTC_REQ_SET_ALARM,
-the device MUST set the alarm time to the time represented by the
-`alarm_time` field.
+若设备对 VIRTIO_RTC_REQ_SET_ALARM 给出 status VIRTIO_RTC_S_OK，**必须**把闹钟时间设为 `alarm_time` 字段所表示的时间。
 
-If the device sets status VIRTIO_RTC_S_OK for VIRTIO_RTC_REQ_SET_ALARM,
-the device MUST enable the alarm if VIRTIO_RTC_FLAG_ALARM_ENABLED is set
-in the `flags` field.
+若设备对 VIRTIO_RTC_REQ_SET_ALARM 给出 status VIRTIO_RTC_S_OK，且 `flags` 字段中置起了 VIRTIO_RTC_FLAG_ALARM_ENABLED，设备**必须**启用闹钟。
 
-If the device sets status VIRTIO_RTC_S_OK for VIRTIO_RTC_REQ_SET_ALARM,
-the device MUST disable the alarm if VIRTIO_RTC_FLAG_ALARM_ENABLED is
-cleared in the `flags` field.
+若设备对 VIRTIO_RTC_REQ_SET_ALARM 给出 status VIRTIO_RTC_S_OK，且 `flags` 字段中清掉了 VIRTIO_RTC_FLAG_ALARM_ENABLED，设备**必须**禁用闹钟。
 
-If the device sets status VIRTIO_RTC_S_OK for
-VIRTIO_RTC_REQ_SET_ALARM_ENABLED, the device MUST enable the alarm if
-VIRTIO_RTC_FLAG_ALARM_ENABLED is set in the `flags` field.
+若设备对 VIRTIO_RTC_REQ_SET_ALARM_ENABLED 给出 status VIRTIO_RTC_S_OK，且 `flags` 字段中置起了 VIRTIO_RTC_FLAG_ALARM_ENABLED，设备**必须**启用闹钟。
 
-If the device sets status VIRTIO_RTC_S_OK for
-VIRTIO_RTC_REQ_SET_ALARM_ENABLED, the device MUST disable the alarm if
-VIRTIO_RTC_FLAG_ALARM_ENABLED is cleared in the `flags` field.
+若设备对 VIRTIO_RTC_REQ_SET_ALARM_ENABLED 给出 status VIRTIO_RTC_S_OK，且 `flags` 字段中清掉了 VIRTIO_RTC_FLAG_ALARM_ENABLED，设备**必须**禁用闹钟。
 
-If the device sets status VIRTIO_RTC_S_OK for
-VIRTIO_RTC_REQ_SET_ALARM_ENABLED, the device MUST retain the alarm time.
+若设备对 VIRTIO_RTC_REQ_SET_ALARM_ENABLED 给出 status VIRTIO_RTC_S_OK，设备**必须**保留闹钟时间。
 
-#### Alarm Notifications
+#### 闹钟通知
 
-If the alarmq is present, the driver should make buffers available in
-the alarmq, which the device uses for alarm notifications. All alarmq
-fields are device-writable. The alarmq uses a common notification
-header.
+如果存在 alarmq，驱动应当在其上放入可用缓冲区，供设备发送闹钟通知。alarmq 的所有字段都是设备可写的。alarmq 使用公共的通知头部。
 
 ```c
 /* common notification header */
@@ -1080,11 +767,10 @@ struct virtio_rtc_notif_head {
 };
 ```
 
-The `msg_type` field identifies the message type.
+`msg_type` 字段标识消息类型。
 
 VIRTIO_RTC_NOTIF_ALARM
-: notifies the driver about an alarm
-          expiration.
+: 通知驱动闹钟到期。
 
   ```c
   #define VIRTIO_RTC_NOTIF_ALARM 0x2000 /* message type */
@@ -1096,53 +782,39 @@ VIRTIO_RTC_NOTIF_ALARM
   };
   ```
 
-`clock_id` identifies the expired alarm through its associated
-clock.
+`clock_id` 通过其关联时钟标识已到期的闹钟。
 
 (drivernormative:device-types-rtc-device-device-operation-alarm-operation-alarm-notifications)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-##### Driver Requirements: Alarm Notifications
+##### 驱动要求：闹钟通知
 
-If VIRTIO_RTC_F_ALARM has been negotiated, the driver SHOULD populate
-the alarmq with buffers.
+若协商了 VIRTIO_RTC_F_ALARM，驱动**应当**在 alarmq 中放入缓冲区。
 
-The driver MUST allocate enough space for any alarmq notification in the
-device-writable part of an alarmq buffer.
+对于 alarmq 通知，驱动**必须**在 alarmq 缓冲区的设备可写部分留出足够空间。
 
-If the driver receives a VIRTIO_RTC_NOTIF_ALARM notification, the driver
-SHOULD read the associated clock instead of assuming that the alarm time
-which the driver set last has been reached.
+若驱动收到 VIRTIO_RTC_NOTIF_ALARM 通知，**应当**去读关联时钟，而不是假定驱动最后设置的闹钟时间已到。
 
 (devicenormative:device-types-rtc-device-device-operation-alarm-operation-alarm-notifications)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-##### Device Requirements: Alarm Notifications
+##### 设备要求：闹钟通知
 
-The device MUST NOT use a VIRTIO_RTC_NOTIF_ALARM notification for a
-clock which does not support alarm messages.
+对于不支持闹钟消息的时钟，设备**不得**使用 VIRTIO_RTC_NOTIF_ALARM 通知。
 
-[^fn1]: Failure to do so would interfere with resuming from
-    suspend and error recovery.
+[^fn1]: 否则会妨碍从挂起状态恢复以及错误恢复。
 
-[^fn2]: For time epochs in year 1970 or later, this means
-    that time until at least year 2553 can be represented in the `le64 clock_reading` fields.
+[^fn2]: 对 1970 年及以后的历元来说，这意味着 `le64 clock_reading` 字段
+    至少能表示到 2553 年的时间。
 
-[^fn3]: Cross-timestamping
-    is similar to the ptp_kvm mechanism in the Linux kernel.
+[^fn3]: 交叉时间戳与 Linux 内核中的 ptp_kvm 机制类似。
 
-[^fn4]: Drivers
-            may reset the device on boot or on resume from sleep state. It
-            can make sense for the device to retain the alarm time then,
-            similar to other alarm clocks.
+[^fn4]: 驱动可能在启动或从睡眠恢复时复位设备。这时候设备保留闹钟时间
+    是有道理的，就像其他闹钟那样。
 
-[^fn5]: The device is
-                    always responsible for detecting alarm expiration
-                    events. This avoids that the driver needs to reason
-                    about when it shall poll for alarm expiration.
+[^fn5]: 闹钟到期事件始终由设备负责检测。这样驱动就不必去盘算
+    什么时候该轮询闹钟到期。
 
-[^fn6]: This avoids that the driver may
-            miss an alarm when the clock steps backwards after alarm
-            expiration, but before the driver has resumed operation. This
-            also facilitates distinct drivers using the same device,
-            e.g. a driver in the bootloader, and a driver in the OS.
+[^fn6]: 这样可以避免一种情况：时钟在闹钟到期之后、驱动恢复运行之前
+    回跳，导致驱动错过该闹钟。这也有利于多个不同的驱动共用同一个
+    设备，比如引导程序里的驱动和操作系统里的驱动。
