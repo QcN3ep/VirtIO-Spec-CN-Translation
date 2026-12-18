@@ -13,7 +13,7 @@
 
   - 条款 {numref}`{number} <sec:conformance-driver-conformance>`。
 
-  - 以下条款之一：{numref}`{number} <sec:conformance-driver-conformance-pci-driver-conformance>`, {numref}`{number} <sec:conformance-driver-conformance-mmio-driver-conformance>` 或 {numref}`{number} <sec:conformance-driver-conformance-channel-i-o-driver-conformance>`。
+  - 以下条款之一：{numref}`{number} <sec:conformance-driver-conformance-pci-driver-conformance>`、{numref}`{number} <sec:conformance-driver-conformance-mmio-driver-conformance>` 或 {numref}`{number} <sec:conformance-driver-conformance-channel-i-o-driver-conformance>`。
 
   - 以下条款之一：
     {numref}`{number} <sec:conformance-driver-conformance-network-driver-conformance>`、
@@ -47,7 +47,7 @@
 
   - 条款 {numref}`{number} <sec:conformance-device-conformance>`。
 
-  - 以下条款之一：{numref}`{number} <sec:conformance-device-conformance-pci-device-conformance>`, {numref}`{number} <sec:conformance-device-conformance-mmio-device-conformance>` 或 {numref}`{number} <sec:conformance-device-conformance-channel-i-o-device-conformance>`。
+  - 以下条款之一：{numref}`{number} <sec:conformance-device-conformance-pci-device-conformance>`、{numref}`{number} <sec:conformance-device-conformance-mmio-device-conformance>` 或 {numref}`{number} <sec:conformance-device-conformance-channel-i-o-device-conformance>`。
 
   - 以下条款之一：
     {numref}`{number} <sec:conformance-device-conformance-network-device-conformance>`、
