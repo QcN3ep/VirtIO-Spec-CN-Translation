@@ -1,9 +1,9 @@
 (chap:acknowledgements)=
-# Acknowledgements
+# 致谢
 
-The following individuals have participated in the creation of this specification and are gratefully acknowledged:
+以下人士参与了本规范的制定，特此致谢：
 
-## Participants
+## 参与者
 
 Aiswarya Cyriac, Quicinc
 
@@ -69,10 +69,9 @@ Yuri Benditovich, Daynix
 
 Zhu Lingshan, AMD
 
-The following have provided valuable feedback on this
-specification and are gratefully acknowledged:
+以下人士对本规范提出了宝贵反馈，特此致谢：
 
-### Reviewers
+### 审阅者
 
 Alexandre Courbot, Personal
 
@@ -102,10 +101,9 @@ Stefano Garzarella, Red Hat
 
 Viresh Kumar, Linaro
 
-The following individuals have participated in the creation of
-previous versions of this specification and are gratefully acknowledged:
+以下人士参与了本规范先前版本的制定，特此致谢：
 
-### Participants
+### 参与者
 
 Alexander Duyck, Intel
 
@@ -309,11 +307,9 @@ Yoni Bettan, Red Hat
 
 Yuri Benditovich, Red Hat / Daynix
 
-The following non-members have provided valuable feedback on
-previous versions of this
-specification and are gratefully acknowledged:
+以下非成员对本规范先前版本提出了宝贵反馈，特此致谢：
 
-### Reviewers
+### 审阅者
 
 Aaron Conole,	Red Hat
 
