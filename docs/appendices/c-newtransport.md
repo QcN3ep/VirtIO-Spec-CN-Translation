@@ -1,44 +1,26 @@
 (sec:creating-new-transports)=
-# Creating New Transports
+# 创建新传输方式
 
-Devices and drivers utilize various transport methods to facilitate
-communication, such as PCI, MMIO, or Channel I/O. These transport
-methods determine aspects of the interaction between the device and the
-driver, including device discovery, capability exchange, interrupt
-handling, and data transfer. For instance, in a host/guest architecture,
-the host might expose a device to the guest via a virtual PCI bus, and
-the guest would use a PCI device driver to interface with the device.
+设备和驱动使用多种传输方式来进行通信，例如 PCI、MMIO 或 Channel I/O。这些传输方式决定了设备与驱动之间交互的诸多方面，包括设备发现、能力交换、中断处理和数据传输。例如，在主机/客户机架构中，主机可以通过虚拟 PCI 总线向客户机暴露一个设备，客户机则使用 PCI 设备驱动与该设备交互。
 
-This section outlines the mandatory requirements that a transport method
-implements.
+本节概述了传输方式必须实现的要求。
 
-A transport provides a mechanism to implement configuration space for
-the device.
+传输方式提供一种为设备实现配置空间的机制。
 
-A transport provides a mechanism for the driver to identify the device
-type.
+传输方式提供一种让驱动识别设备类型的机制。
 
-A transport provides a mechanism for the driver to read the device's
-FEATURES_OK and DEVICE_NEEDS_RESET status bits.
+传输方式提供一种让驱动读取设备的 FEATURES_OK 和 DEVICE_NEEDS_RESET 状态位的机制。
 
-A transport provides a mechanism for the driver to modify the device's
-status.
+传输方式提供一种让驱动修改设备状态的机制。
 
-A transport provides a mechanism for the driver to read and modify the
-device's feature bits.
+传输方式提供一种让驱动读取和修改设备特性位的机制。
 
-A transport allows one or more virtqueues to be implemented by the
-device. The number of virtqueues is device specific and not specified by
-the transport.
+传输方式允许设备实现一个或多个 virtqueue。virtqueue 的数量由设备决定，传输方式不作规定。
 
-A transport provides a mechanism for the driver to communicate virtqueue
-configuration and memory location to the device.
+传输方式提供一种让驱动向设备传达 virtqueue 配置和内存位置的机制。
 
-A transport provides a mechanism for the device to send device
-notifications to the driver, such as used buffer notifications.
+传输方式提供一种让设备向驱动发送设备通知（例如已用缓冲区通知）的机制。
 
-A transport provides a mechanism for the driver to send driver
-notifications to the device, such as available buffer notifications.
+传输方式提供一种让驱动向设备发送驱动通知（例如可用缓冲区通知）的机制。
 
-A transport provides a mechanism for the driver to initiate a device
-reset.
+传输方式提供一种让驱动发起设备复位的机制。
