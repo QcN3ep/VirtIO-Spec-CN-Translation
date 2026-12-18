@@ -1,224 +1,103 @@
 (sec:reserved-feature-bits)=
-# Reserved Feature Bits
+# 保留特性位
 
-Currently these device-independent feature bits are defined:
+目前已定义以下设备无关的特性位：
 
 VIRTIO_F_INDIRECT_DESC (28)
-: Negotiating this feature indicates
-    that the driver can use descriptors with the VIRTQ_DESC_F_INDIRECT
-    flag set, as described in {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors>` and {numref}`{number} {name} <sec:packed-virtqueues-indirect-flag-scatter-gather-support>`.
+: 协商此特性表示驱动可以使用设置了 VIRTQ_DESC_F_INDIRECT 标志的描述符，如 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors>` 和 {numref}`{number} {name} <sec:packed-virtqueues-indirect-flag-scatter-gather-support>` 所述。
 
 VIRTIO_F_EVENT_IDX(29)
-: This feature enables the `used_event`
-    and the `avail_event` fields as described in
-  {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`, {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring>` and {numref}`{number} <sec:packed-virtqueues-driver-and-device-event-suppression>`.
+: 此特性启用 `used_event` 和 `avail_event` 字段，如 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`、{numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring>` 和 {numref}`{number} <sec:packed-virtqueues-driver-and-device-event-suppression>` 所述。
 
 VIRTIO_F_VERSION_1(32)
-: This indicates compliance with this
-      specification, giving a simple way to detect legacy devices or drivers.
+: 这表示符合本规范，提供了一种检测传统设备或驱动的简便方法。
 
 VIRTIO_F_ACCESS_PLATFORM(33)
-: This feature indicates that
-    the device can be used on a platform where device access to data
-    in memory is limited and/or translated. E.g. this is the case if the device can be located
-    behind an IOMMU that translates bus addresses from the device into physical
-    addresses in memory, if the device can be limited to only access
-    certain memory addresses or if special commands such as
-    a cache flush can be needed to synchronise data in memory with
-    the device. Whether accesses are actually limited or translated
-    is described by platform-specific means.
-    If this feature bit is set to 0, then the device
-    has same access to memory addresses supplied to it as the
-    driver has.
-    In particular, the device will always use physical addresses
-    matching addresses used by the driver (typically meaning
-    physical addresses used by the CPU)
-    and not translated further, and can access any address supplied to it by
-    the driver. When clear, this overrides any platform-specific description of
-    whether device access is limited or translated in any way, e.g.
-    whether an IOMMU may be present.
+: 此特性表示设备可以用于这样一类平台：设备对内存中数据的访问受到限制和/或经过转换。例如，设备可能位于某个 IOMMU 之后，该 IOMMU 将来自设备的总线地址转换为内存中的物理地址；设备可能被限制为只能访问某些内存地址；或者可能需要缓存刷新等特殊命令，才能将内存中的数据与设备同步。访问实际上是否受限或经过转换，由平台特定的方式描述。若此特性位为 0，则设备对提供给它的内存地址的访问权限与驱动相同。特别地，设备将始终使用与驱动所用地址一致的物理地址（通常指 CPU 使用的物理地址），而不做进一步转换，并且可以访问驱动提供给它的任何地址。此位为 0 时，会覆盖平台特定描述中关于设备访问是否以任何方式受限或经过转换的说明，例如是否存在 IOMMU。
 
 VIRTIO_F_RING_PACKED(34)
-: This feature indicates
-    support for the packed virtqueue layout as described in
-    {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues>`.
+: 此特性表示支持 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues>` 所述的紧凑式 virtqueue 布局。
 
 VIRTIO_F_IN_ORDER(35)
-: This feature indicates
-    that all buffers are used by the device in the same
-    order in which they have been made available.
+: 此特性表示设备按照缓冲区被提供可用的相同顺序使用所有缓冲区。
 
 VIRTIO_F_ORDER_PLATFORM(36)
-: This feature indicates
-    that memory accesses by the driver and the device are ordered
-    in a way described by the platform.
+: 此特性表示驱动和设备的内存访问按照平台所描述的方式排序。
 
-    If this feature bit is negotiated, the ordering in effect for any
-    memory accesses by the driver that need to be ordered in a specific way
-    with respect to accesses by the device is the one suitable for devices
-    described by the platform. This implies that the driver needs to use
-    memory barriers suitable for devices described by the platform; e.g.
-    for the PCI transport in the case of hardware PCI devices.
+    如果协商了此特性位，则对于任何需要以特定方式相对于设备访问进行排序的驱动内存访问，其生效的排序方式就是适合平台所描述设备的那种。这意味着驱动需要使用适合平台所描述设备的内存屏障；例如，对于硬件 PCI 设备，适用于 PCI 传输。
 
-    If this feature bit is not negotiated, then the device
-    and driver are assumed to be implemented in software, that is
-    they can be assumed to run on identical CPUs
-    in an SMP configuration.
-    Thus a weaker form of memory barriers is sufficient
-    to yield better performance.
+    如果未协商此特性位，则假定设备和驱动以软件方式实现，即可以假定它们运行在相同的 CPU 上、采用 SMP 配置。因此，使用较弱形式的内存屏障就足以获得更好的性能。
 
 VIRTIO_F_SR_IOV(37)
-: This feature indicates that
-    the device supports Single Root I/O Virtualization.
-    Currently only PCI devices support this feature.
+: 此特性表示设备支持单根 I/O 虚拟化（SR-IOV）。目前只有 PCI 设备支持此特性。
 
 VIRTIO_F_NOTIFICATION_DATA(38)
-: This feature indicates
-    that the driver passes extra data (besides identifying the virtqueue)
-    in its device notifications.
-    See {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`.
+: 此特性表示驱动在其设备通知中传递额外数据（除标识 virtqueue 之外）。参见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
 
 VIRTIO_F_NOTIF_CONFIG_DATA(39)
-: This feature indicates that the driver
-    uses the data provided by the device as a virtqueue identifier in available
-    buffer notifications.
-    As mentioned in section {numref}`{number} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`, when the
-    driver is required to send an available buffer notification to the device, it
-    sends the virtqueue index to be notified. The method of delivering
-    notifications is transport specific.
-    With the PCI transport, the device can optionally provide a per-virtqueue value
-    for the driver to use in driver notifications, instead of the virtqueue index.
-    Some devices may benefit from this flexibility by providing, for example,
-    an internal virtqueue identifier, or an internal offset related to the
-    virtqueue index.
+: 此特性表示驱动在可用缓冲区通知中，使用设备提供的值作为 virtqueue 的标识符。如 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-driver-notifications>` 节所述，当要求驱动向设备发送可用缓冲区通知时，驱动会发送要被通知的 virtqueue 索引。通知的传递方式因传输而异。对于 PCI 传输，设备可以选择为每个 virtqueue 提供值，供驱动在驱动通知中使用，而不使用 virtqueue 索引。某些设备可能会因这种灵活性而受益，例如提供内部 virtqueue 标识符，或提供与 virtqueue 索引相关的内部偏移量。
 
-    This feature indicates the availability of such value. The definition of the
-    data to be provided in driver notification and the delivery method is
-    transport specific.
-    For more details about driver notifications over PCI see {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications>`.
+    此特性表示此类值的可用性。驱动通知中要提供的数据的定义以及传递方式因传输而异。有关通过 PCI 发送驱动通知的更多细节，参见 {numref}`{number} <sec:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications>`。
 
 VIRTIO_F_RING_RESET(40)
-: This feature indicates
-    that the driver can reset a queue individually.
-    See {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`.
+: 此特性表示驱动可以单独复位某个队列。参见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`。
 
 VIRTIO_F_ADMIN_VQ(41)
-: This feature indicates that the device exposes one or more
-    administration virtqueues.
-    At the moment this feature is only supported for devices using
-    {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-pci-bus>`
-  	  as the transport and is reserved for future use for
-  	  devices using other transports (see
-  	  {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-feature-bits>`
-  	and
-  	{numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-feature-bits>` for
-  	handling features reserved for future use.
+: 此特性表示设备暴露一个或多个管理 virtqueue。目前此特性仅对使用 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-pci-bus>` 作为传输的设备提供支持，对于使用其他传输的设备则保留供将来使用（关于处理保留供将来使用的特性，参见 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-feature-bits>` 和 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-feature-bits>`）。
 
 VIRTIO_F_SUSPEND(43)
-: This feature indicates that the driver can
-     suspend the device by set the SUSPEND bit to 1.
-     See {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>`.
+: 此特性表示驱动可以通过将 SUSPEND 位设置为 1 来挂起设备。参见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>`。
 
 (drivernormative:reserved-feature-bits)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
-## Driver Requirements: Reserved Feature Bits
+## 驱动要求：保留特性位
 
-A driver MUST accept VIRTIO_F_VERSION_1 if it is offered.  A driver
-MAY fail to operate further if VIRTIO_F_VERSION_1 is not offered.
+如果设备提供 VIRTIO_F_VERSION_1，驱动**必须**接受它。如果设备未提供 VIRTIO_F_VERSION_1，驱动**可以**停止继续操作。
 
-A driver SHOULD accept VIRTIO_F_ACCESS_PLATFORM if it is offered, and it MUST
-then either disable the IOMMU or configure the IOMMU to translate bus addresses
-passed to the device into physical addresses in memory.  If
-VIRTIO_F_ACCESS_PLATFORM is not offered, then a driver MUST pass only physical
-addresses to the device.
+如果设备提供 VIRTIO_F_ACCESS_PLATFORM，驱动**应当**接受它；接受后，驱动**必须**禁用 IOMMU，或配置 IOMMU 将传递给设备的总线地址转换为内存中的物理地址。如果设备未提供 VIRTIO_F_ACCESS_PLATFORM，则驱动**必须**只向设备传递物理地址。
 
-A driver SHOULD accept VIRTIO_F_RING_PACKED if it is offered.
+如果设备提供 VIRTIO_F_RING_PACKED，驱动**应当**接受它。
 
-A driver SHOULD accept VIRTIO_F_ORDER_PLATFORM if it is offered.
-If VIRTIO_F_ORDER_PLATFORM has been negotiated, a driver MUST use
-the barriers suitable for hardware devices.
+如果设备提供 VIRTIO_F_ORDER_PLATFORM，驱动**应当**接受它。如果已协商 VIRTIO_F_ORDER_PLATFORM，驱动**必须**使用适合硬件设备的屏障。
 
-If VIRTIO_F_SR_IOV has been negotiated, a driver MAY enable
-virtual functions through the device's PCI SR-IOV capability
-structure.  A driver MUST NOT negotiate VIRTIO_F_SR_IOV if
-the device does not have a PCI SR-IOV capability structure
-or is not a PCI device.  A driver MUST negotiate
-VIRTIO_F_SR_IOV and complete the feature negotiation
-(including checking the FEATURES_OK `device status`
-bit) before enabling virtual functions through the device's
-PCI SR-IOV capability structure.  After once successfully
-negotiating VIRTIO_F_SR_IOV, the driver MAY enable virtual
-functions through the device's PCI SR-IOV capability
-structure even if the device or the system has been fully
-or partially reset, and even without re-negotiating
-VIRTIO_F_SR_IOV after the reset.
+如果已协商 VIRTIO_F_SR_IOV，驱动**可以**通过设备的 PCI SR-IOV 能力结构启用虚拟功能。如果设备没有 PCI SR-IOV 能力结构或不是 PCI 设备，驱动**不得**协商 VIRTIO_F_SR_IOV。驱动在通过设备的 PCI SR-IOV 能力结构启用虚拟功能之前，**必须**先协商 VIRTIO_F_SR_IOV 并完成特性协商（包括检查 FEATURES_OK `device status` 位）。一旦成功协商 VIRTIO_F_SR_IOV，即使设备或系统已被全部或部分复位，甚至复位后无需重新协商 VIRTIO_F_SR_IOV，驱动也**可以**通过设备的 PCI SR-IOV 能力结构启用虚拟功能。
 
-A driver SHOULD accept VIRTIO_F_NOTIF_CONFIG_DATA if it is offered.
+如果设备提供 VIRTIO_F_NOTIF_CONFIG_DATA，驱动**应当**接受它。
 
 (devicenormative:reserved-feature-bits)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
-## Device Requirements: Reserved Feature Bits
+## 设备要求：保留特性位
 
-A device MUST offer VIRTIO_F_VERSION_1.  A device MAY fail to operate further
-if VIRTIO_F_VERSION_1 is not accepted.
+设备**必须**提供 VIRTIO_F_VERSION_1。如果 VIRTIO_F_VERSION_1 未被接受，设备**可以**停止继续操作。
 
-A device SHOULD offer VIRTIO_F_ACCESS_PLATFORM if its access to
-memory is through bus addresses distinct from and translated
-by the platform to physical addresses used by the driver, and/or
-if it can only access certain memory addresses with said access
-specified and/or granted by the platform.
-A device MAY fail to operate further if VIRTIO_F_ACCESS_PLATFORM is not
-accepted.
+如果设备对内存的访问是通过与平台转换后的、驱动所用物理地址不同的总线地址进行的，和/或设备只能访问由平台指定和/或授予的某些内存地址，则设备**应当**提供 VIRTIO_F_ACCESS_PLATFORM。如果 VIRTIO_F_ACCESS_PLATFORM 未被接受，设备**可以**停止继续操作。
 
-If VIRTIO_F_IN_ORDER has been negotiated, a device MUST use
-buffers in the same order in which they have been available.
+如果已协商 VIRTIO_F_IN_ORDER，设备**必须**按照缓冲区变为可用时的相同顺序使用缓冲区。
 
-A device MAY fail to operate further if
-VIRTIO_F_ORDER_PLATFORM is offered but not accepted.
-A device MAY operate in a slower emulation mode if
-VIRTIO_F_ORDER_PLATFORM is offered but not accepted.
+如果提供了 VIRTIO_F_ORDER_PLATFORM 但未被接受，设备**可以**停止继续操作。如果提供了 VIRTIO_F_ORDER_PLATFORM 但未被接受，设备**可以**以较慢的仿真模式运行。
 
-It is RECOMMENDED that an add-in card based PCI device
-offers both VIRTIO_F_ACCESS_PLATFORM and
-VIRTIO_F_ORDER_PLATFORM for maximum portability.
+基于扩展卡的 PCI 设备**应当**同时提供 VIRTIO_F_ACCESS_PLATFORM 和 VIRTIO_F_ORDER_PLATFORM，以实现最大的可移植性。
 
-A device SHOULD offer VIRTIO_F_SR_IOV if it is a PCI device
-and presents a PCI SR-IOV capability structure, otherwise
-it MUST NOT offer VIRTIO_F_SR_IOV.
+如果设备是 PCI 设备并呈现 PCI SR-IOV 能力结构，则**应当**提供 VIRTIO_F_SR_IOV；否则**不得**提供 VIRTIO_F_SR_IOV。
 
 (sec:reserved-feature-bits-legacy-interface-reserved-feature-bits)=
-## Legacy Interface: Reserved Feature Bits
+## 传统接口：保留特性位
 
-Transitional devices MAY offer the following:
+过渡设备**可以**提供以下特性：
 
 VIRTIO_F_NOTIFY_ON_EMPTY (24)
-: If this feature
-    has been negotiated by driver, the device MUST issue
-    a used buffer notification if the device runs
-    out of available descriptors on a virtqueue, even though
-    notifications are suppressed using the VIRTQ_AVAIL_F_NO_INTERRUPT
-    flag or the `used_event` field.
+: 如果驱动已协商此特性，那么即使通过 VIRTQ_AVAIL_F_NO_INTERRUPT 标志或 `used_event` 字段抑制了通知，只要设备用完某个 virtqueue 上的可用描述符，设备就**必须**发出已用缓冲区通知。
 
   ::::{note}
-  An example of a driver using this feature is the legacy
-    networking driver: it doesn't need to know every time a packet
-    is transmitted, but it does need to free the transmitted
-    packets a finite time after they are transmitted. It can avoid
-    using a timer if the device notifies it when all the packets
-    are transmitted.
+  使用此特性的一个例子是传统网络驱动：它不需要知道每个数据包何时被发送，但确实需要在数据包发送后的有限时间内释放已发送的数据包。如果设备在所有数据包发送完毕时通知驱动，驱动就可以避免使用定时器。
   ::::
 
-Transitional devices MUST offer, and if offered by the device
-transitional drivers MUST accept the following:
+过渡设备**必须**提供以下特性，且如果设备提供了这些特性，过渡驱动**必须**接受：
 
 VIRTIO_F_ANY_LAYOUT (27)
-: This feature indicates that the device
-    accepts arbitrary descriptor layouts, as described in Section
-    {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing-legacy-interface-message-framing>`.
+: 此特性表示设备接受任意描述符布局，如 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing-legacy-interface-message-framing>` 节所述。
 
 UNUSED (30)
-: Bit 30 is used by qemu's implementation to check
-    for experimental early versions of virtio which did not perform
-    correct feature negotiation, and SHOULD NOT be negotiated.
+: 位 30 被 qemu 的实现用于检查未正确执行特性协商的早期实验版本 virtio，**不应当**协商此位。
