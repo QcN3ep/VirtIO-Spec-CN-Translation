@@ -1,104 +1,57 @@
 (sec:creating-new-device-types)=
-# Creating New Device Types
+# 创建新设备类型
 
-Various considerations are necessary when creating a new device
-type.
+创建新设备类型时需要考虑多方面因素。
 
 (sec:creating-new-device-types-how-many-virtqueues)=
-## How Many Virtqueues?
+## 需要多少个 virtqueue？
 
-It is possible that a very simple device will operate entirely
-through its device configuration space, but most will need at least one
-virtqueue in which it will place requests. A device with both
-input and output (eg. console and network devices described here)
-need two queues: one which the driver fills with buffers to
-receive input, and one which the driver places buffers to
-transmit output.
+一个非常简单的设备有可能完全通过其设备配置空间来工作，但大多数设备至少需要一个 virtqueue 来放置请求。同时具有输入和输出的设备（例如本文所述的控制台设备和网络设备）需要两个队列：一个由驱动填入缓冲区以接收输入，另一个由驱动放入缓冲区以发送输出。
 
 (sec:creating-new-device-types-what-device-configuration-space-layout)=
-## What Device Configuration Space Layout?
+## 设备配置空间应采用何种布局？
 
-Device configuration space should only be used for initialization-time
-parameters.  It is a limited resource with no synchronization between
-field written by the driver, so for most uses it is better to use a virtqueue to update
-configuration information (the network device does this for filtering,
-otherwise the table in the config space could potentially be very
-large).
+设备配置空间应当只用于初始化阶段的参数。它是一种有限资源，并且驱动写入各字段时相互之间没有同步机制，因此对大多数用途来说，最好使用 virtqueue 来更新配置信息（网络设备就是这样处理过滤的，否则配置空间中的表可能会非常大）。
 
-Remember that configuration fields over 32 bits wide might not be atomically
-writable by the driver.  Therefore, no writeable field which triggers an
-action ought to be wider than 32 bits.
+请记住，宽度超过 32 位的配置字段可能无法由驱动以原子方式写入。因此，任何会触发动作的可写字段都不应当宽于 32 位。
 
 (sec:creating-new-device-types-what-device-number)=
-## What Device Number?
+## 使用什么设备编号？
 
-Device numbers can be reserved by the OASIS committee: email
-virtio-comment@lists.linux.dev (after subscribing through
-virtio-comment+subscribe@lists.linux.dev) to secure a unique one.
+设备编号可以由 OASIS 委员会保留：请发送邮件至 virtio-comment@lists.linux.dev（需先通过 virtio-comment+subscribe@lists.linux.dev 订阅）以获得唯一编号。
 
-Meanwhile for experimental drivers, use 65535 and work backwards.
+与此同时，对于实验性驱动，可以使用 65535 并向前递减。
 
 (sec:creating-new-device-types-how-many-msi-x-vectors-for-pci)=
-## How many MSI-X vectors? (for PCI)
+## 需要多少个 MSI-X 向量？（适用于 PCI）
 
-Using the optional MSI-X capability devices can speed up
-interrupt processing by removing the need to read ISR Status
-register by guest driver (which might be an expensive operation),
-reducing interrupt sharing between devices and queues within the
-device, and handling interrupts from multiple CPUs. However, some
-systems impose a limit (which might be as low as 256) on the
-total number of MSI-X vectors that can be allocated to all
-devices. Devices and/or drivers should take this into
-account, limiting the number of vectors used unless the device is
-expected to cause a high volume of interrupts. Devices can
-control the number of vectors used by limiting the MSI-X Table
-Size or not presenting MSI-X capability in PCI configuration
-space. Drivers can control this by mapping events to as small
-number of vectors as possible, or disabling MSI-X capability
-altogether.
+使用可选的 MSI-X 能力后，设备可以加快中断处理：客户机驱动无需再读取 ISR 状态寄存器（这可能是一项开销很大的操作），设备与设备内各队列之间的中断共享得以减少，并且可以处理来自多个 CPU 的中断。不过，有些系统会限制可分配给所有设备的 MSI-X 向量总数（这个上限可能低至 256）。设备和/或驱动应当考虑这一点，除非预期设备会产生大量中断，否则应限制所使用的向量数。设备可以通过限制 MSI-X 表大小，或不在 PCI 配置空间中呈现 MSI-X 能力，来控制所用向量数。驱动则可以通过尽可能将事件映射到较少数量的向量上，或完全禁用 MSI-X 能力来控制这一点。
 
 (sec:creating-new-device-types-device-improvements)=
-## Device Improvements
+## 设备改进
 
-Any change to device configuration space, or new virtqueues, or
-behavioural changes, should be indicated by negotiation of a new
-feature bit. This establishes clarity[^fn1] and avoids future expansion problems.
+任何对设备配置空间的更改、新增 virtqueue 或行为上的改动，都应当通过协商一个新的特性位来表示。这样可以保证清晰性[^fn1]，并避免将来扩展时出现问题。
 
-Clusters of functionality which are always implemented together
-can use a single bit, but if one feature makes sense without the
-others they should not be gratuitously grouped together to
-conserve feature bits.
+如果一组功能总是需要一起实现，可以使用单个特性位；但如果某个特性在没有其他特性的情况下也有意义，就不应当为了节省特性位而将它们随意地组合在一起。
 
 (sec:creating-new-device-types-or-extending-the-device-how-to-define-a-new-device-part)=
-## How to define a new device part?
+## 如何定义新的设备部件？
 
-Few considerations are necessary when creating new device part or
-when extending the device part structure.
-If the new field is generic for all the device types or most of the device types,
-a new device part should be defined as common device part by claiming a new `type` value.
-If the new field is unique to a device type, a new device specific device part should
-be added.
-range.
+在创建新的设备部件或扩展设备部件结构时，需要考虑少量因素。如果新字段对全部或大多数设备类型都通用，则应当声明一个新的 `type` 值，将该新设备部件定义为通用设备部件。如果新字段是某个设备类型所独有的，则应当添加一个该设备类型专属的设备部件。
 
 (sec:creating-new-device-types-or-extending-the-device-when-to-define-a-new-device-part)=
-## When to define a new device part?
+## 何时定义新的设备部件？
 
-When the device part for a specific field does not exists, one should
-define a new device part.
+当某个特定字段对应的设备部件尚不存在时，就应当定义一个新的设备部件。
 
 (sec:creating-new-device-types-or-extending-the-device-how-to-avoid-device-part-duplication-with-existing-structure)=
-## How to avoid device part duplication with existing structure?
+## 如何避免设备部件与现有结构重复？
 
-Each device should reuse any existing field definition that may exists as part
-of device control virtqueue or any other existing structure definition.
+每个设备都应当复用设备控制 virtqueue 或任何其他现有结构定义中可能已经存在的字段定义。
 
 (sec:creating-new-device-types-or-extending-the-device-how-to-extend-the-existing-device-part-definition)=
-## How to extend the existing device part definition?
+## 如何扩展现有设备部件定义？
 
-When a field is missing in already defined device part, a new field should be added at
-the end of the existing device part. New field MUST not be added at beginning or in
-the middle of the device part structure. Any field which is already present MUST NOT
-be removed.
+当已定义的设备部件中缺少某个字段时，应当在现有设备部件的末尾添加新字段。新字段**不得**添加在设备部件结构的开头或中间。任何已经存在的字段都**不得**删除。
 
-[^fn1]: Even if it does mean documenting design or implementation
-    mistakes!
+[^fn1]: 即便这意味着要记录设计或实现中的错误！

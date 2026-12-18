@@ -32,7 +32,7 @@
 | 第 5 章 | Device Types | ✅已翻译 |
 | 第 6 章 | Reserved Feature Bits | ✅已翻译 |
 | 第 7 章 | Conformance | ✅已翻译 |
-| 附录 A–E | `virtio_queue.h` / 新设备 / 新传输 / 致谢 / 修订历史 | ⏳ 待翻译 |
+| 附录 A–E | `virtio_queue.h` / 新设备 / 新传输 / 致谢 / 修订历史 | ✅已翻译 |
 
 ---
 
