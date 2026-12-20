@@ -13,11 +13,8 @@ virtio 输入设备可以用来创建虚拟的人机接口设备，例如键盘�
 (sec:device-types-input-device-virtqueues)=
 ## virtqueue
 
-0
-: eventq
-
-1
-: statusq
+- 0：eventq
+- 1：statusq
 
 (sec:device-types-input-device-feature-bits)=
 ## 特性位

@@ -6,31 +6,18 @@ virtio 控制台设备是一种用于数据输入和输出的简单设备。一�
 (sec:device-types-console-device-device-id)=
 ## 设备 ID
 
-  3
+3
 
 (sec:device-types-console-device-virtqueues)=
 ## virtqueue
 
-0
-: receiveq(port0)
-
-1
-: transmitq(port0)
-
-2
-: control receiveq
-
-3
-: control transmitq
-
-4
-: receiveq(port1)
-
-5
-: transmitq(port1)
-
-...
-: —
+- 0：receiveq(port0)
+- 1：transmitq(port0)
+- 2：control receiveq
+- 3：control transmitq
+- 4：receiveq(port1)
+- 5：transmitq(port1)
+- ...
 
 端口 0 的接收队列和发送队列始终存在；其他队列仅在设置了 VIRTIO_CONSOLE_F_MULTIPORT 时才存在。
 

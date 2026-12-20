@@ -6,21 +6,16 @@ virtio 块设备是一个简单的虚拟块设备（即磁盘）。读写请求�
 (sec:device-types-block-device-device-id)=
 ## 设备 ID
 
-  2
+2
 
 (sec:device-types-block-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq1
+- 0：requestq1
+- ...
+- N-1：requestqN
 
-...
-: —
-
-N-1
-: requestqN
-
- 若未协商 VIRTIO_BLK_F_MQ，则 N=1；否则 N 由 `num_queues` 设置。
+若未协商 VIRTIO_BLK_F_MQ，则 N=1；否则 N 由 `num_queues` 设置。
 
 (sec:device-types-block-device-feature-bits)=
 ## 特性位
@@ -140,9 +135,7 @@ struct virtio_blk_config {
 如果协商了 VIRTIO_BLK_F_ZONED 特性，那么在 `virtio_blk_zoned_characteristics` 中：
 
 - `zone_sectors` 取值以 512 字节扇区计。
-
 - `max_append_sectors` 取值以 512 字节扇区计。
-
 - `write_granularity` 取值以字节计。
 
 `zoned` 中的 `model` 字段可以取以下值：
@@ -221,7 +214,6 @@ zone 从“不消耗某项资源”的状态转换到“消耗同一项资源”
 如果协商了 VIRTIO_BLK_F_ZONED 特性，那么：
 
 - 如果不支持主机管理分区设备的驱动从 `zoned` 的 `model` 字段读到 VIRTIO_BLK_Z_HM，则驱动**不得**设置 FEATURES_OK 标志，而是设置 FAILED 位。
-
 - 如果不支持分区设备的驱动从 `zoned` 的 `model` 字段读到 VIRTIO_BLK_Z_HA，则驱动**可以**把该设备当作非分区设备处理。这种情况下，驱动**应当**忽略 `zoned` 中的所有其他字段。
 
 (devicenormative:device-types-block-device-device-initialization)=
@@ -242,15 +234,12 @@ zone 从“不消耗某项资源”的状态转换到“消耗同一项资源”
 如果驱动没有接受 VIRTIO_BLK_F_ZONED 特性：
 
 - 采用 VIRTIO_BLK_Z_HA 或 VIRTIO_BLK_Z_NONE 分区模型的设备**应当**继续初始化，同时把所有分区特性字段置零。
-
 - 对于采用 VIRTIO_BLK_Z_HM 分区模型的设备，在驱动写入设备状态（Device Status）字段时，设备**必须**使 FEATURES_OK 设备状态位设置失败。
 
 如果协商了 VIRTIO_BLK_F_ZONED 特性，则设备**必须**按下列方式设置配置空间中 `zoned` 结构的 `model` 字段：
 
 - 作为驱动器管理的分区块设备或非分区块设备运行时，设为 VIRTIO_BLK_Z_NONE。
-
 - 作为主机管理的分区块设备运行时，设为 VIRTIO_BLK_Z_HM。
-
 - 作为主机感知的分区块设备运行时，设为 VIRTIO_BLK_Z_HA。
 
 如果协商了 VIRTIO_BLK_F_ZONED 特性，且 `zoned` 结构中的设备 `model` 字段为 VIRTIO_BLK_Z_HM 或 VIRTIO_BLK_Z_HA：
@@ -268,13 +257,9 @@ zone 从“不消耗某项资源”的状态转换到“消耗同一项资源”
   ```
 
 - 设备**必须**把 `zoned` 结构的 `max_open_zones` 字段设为设备上可以打开的 zone 的最大数量（处于隐式打开或显式打开状态的 zone）。值为零表示设备对打开 zone 的数量没有任何限制。
-
 - 设备**必须**把 `zoned` 结构的 `max_active_zones` 字段设为设备上可以处于活动状态的 zone 的最大数量（处于隐式打开、显式打开或已关闭状态的 zone）。值为零表示设备对活动 zone 的数量没有任何限制。
-
 - 设备**必须**把 `zoned` 的 `max_append_sectors` 字段设为可以成功发给设备的 VIRTIO_BLK_T_ZONE_APPEND 请求的最大数据量。该字段的值**不得**超过 `seg_max` * `size_max` 的值。如果设备不支持 VIRTIO_BLK_T_ZONE_APPEND 请求，设备**可以**把 `max_append_sectors` 设为零。
-
 - 设备**必须**把 `zoned` 的 `write_granularity` 字段设为发给设备顺序 zone 的 VIRTIO_BLK_T_OUT 和 VIRTIO_BLK_T_ZONE_APPEND 请求的偏移和大小对齐约束。
-
 - 设备**必须**把填充字节 `unused2` 初始化为 0。
 
 (sec:device-types-block-device-device-initialization-legacy-interface-device-initialization)=
@@ -283,9 +268,7 @@ zone 从“不消耗某项资源”的状态转换到“消耗同一项资源”
 由于传统设备没有 FEATURES_OK，过渡设备通过传统接口使用时，**必须**在特性协商方面实现略有不同的行为。具体而言，使用传统接口时：
 
 - 驱动**可以**在设置 DRIVER 或 DRIVER_OK `device status` 位之前读写 `writeback`；
-
 - 设备**不得**因驱动设置某个状态位而修改缓存模式（以及 `writeback`），除非正在设置的是 DRIVER_OK 位，且驱动没有设置 VIRTIO_BLK_F_CONFIG_WCE 驱动特性位。
-
 - 设备**不得**因驱动修改驱动特性位而修改缓存模式（以及 `writeback`），例如驱动设置了 VIRTIO_BLK_F_CONFIG_WCE 驱动特性位、但没有设置 VIRTIO_BLK_F_FLUSH 位的情况。
 
 (sec:device-types-block-device-device-operation)=
@@ -492,7 +475,6 @@ zone 描述符的 `z_wp` 字段给出该 zone 下一次写操作应发往的扇�
 根据所处状态的不同，zone 按如下方式消耗资源：
 
 - 处于 VIRTIO_BLK_ZS_IOPEN 和 VIRTIO_BLK_ZS_EOPEN 状态的 zone 消耗一个打开 zone 资源，此外，
-
 - 处于 VIRTIO_BLK_ZS_IOPEN、VIRTIO_BLK_ZS_EOPEN 和 VIRTIO_BLK_ZS_CLOSED 状态的 zone 消耗一个活动资源。
 
 违反 zone 资源上限的 zone 状态转换尝试必须以 VIRTIO_BLK_S_ZONE_OPEN_RESOURCE 或 VIRTIO_BLK_S_ZONE_ACTIVE_RESOURCE `status` 失败。
@@ -500,7 +482,6 @@ zone 描述符的 `z_wp` 字段给出该 zone 下一次写操作应发往的扇�
 处于 VIRTIO_BLK_ZS_EMPTY（空）状态的 zone，其写指针值等于该 zone 的扇区地址，此时整个 zone 容量都可写。zone 可以从该状态转换到：
 
 - VIRTIO_BLK_ZS_IOPEN：收到针对该 zone 的成功 VIRTIO_BLK_T_OUT 请求，或数据量非零的 VIRTIO_BLK_T_ZONE_APPEND 请求时。
-
 - VIRTIO_BLK_ZS_EOPEN：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_OPEN 请求时。
 
 对空 zone 发出 VIRTIO_BLK_T_ZONE_RESET 请求时，请求成功完成，zone 仍处于 VIRTIO_BLK_ZS_EMPTY 状态。
@@ -508,31 +489,20 @@ zone 描述符的 `z_wp` 字段给出该 zone 下一次写操作应发往的扇�
 处于 VIRTIO_BLK_ZS_IOPEN（隐式打开）状态的 zone 从该状态转换到：
 
 - VIRTIO_BLK_ZS_EMPTY：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_RESET 请求时；
-
 - VIRTIO_BLK_ZS_EMPTY：设备收到成功的 VIRTIO_BLK_T_ZONE_RESET_ALL 请求时；
-
 - VIRTIO_BLK_ZS_EOPEN：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_OPEN 请求时；
-
 - VIRTIO_BLK_ZS_CLOSED：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_CLOSE 请求时；
-
 - VIRTIO_BLK_ZS_CLOSED：另一个 zone 进入 VIRTIO_BLK_ZS_IOPEN 或 VIRTIO_BLK_ZS_EOPEN 状态、而当前打开的 zone 数量已达 `max_open_zones` 上限时，由设备隐式转换；
-
 - VIRTIO_BLK_ZS_FULL：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_FINISH 请求时。
-
 - VIRTIO_BLK_ZS_FULL：收到针对该 zone 的成功 VIRTIO_BLK_T_OUT 或 VIRTIO_BLK_T_ZONE_APPEND 请求、使该 zone 达到其可写容量时。
 
 处于 VIRTIO_BLK_ZS_EOPEN（显式打开）状态的 zone 从该状态转换到：
 
 - VIRTIO_BLK_ZS_EMPTY：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_RESET 请求时；
-
 - VIRTIO_BLK_ZS_EMPTY：设备收到成功的 VIRTIO_BLK_T_ZONE_RESET_ALL 请求时；
-
 - VIRTIO_BLK_ZS_EMPTY：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_CLOSE 请求、且该 zone 的写指针值等于 zone 起始扇区时；
-
 - VIRTIO_BLK_ZS_CLOSED：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_CLOSE 请求、且 zone 写指针大于 zone 起始扇区时；
-
 - VIRTIO_BLK_ZS_FULL：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_FINISH 请求时；
-
 - VIRTIO_BLK_ZS_FULL：收到针对该 zone 的成功 VIRTIO_BLK_T_OUT 或 VIRTIO_BLK_T_ZONE_APPEND 请求、使该 zone 达到其可写容量时。
 
 对显式打开的 zone 发出 VIRTIO_BLK_T_ZONE_EOPEN 请求时，请求成功完成，zone 仍处于 VIRTIO_BLK_ZS_EOPEN 状态。
@@ -540,11 +510,8 @@ zone 描述符的 `z_wp` 字段给出该 zone 下一次写操作应发往的扇�
 处于 VIRTIO_BLK_ZS_CLOSED（已关闭）状态的 zone 从该状态转换到：
 
 - VIRTIO_BLK_ZS_EMPTY：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_RESET 请求时；
-
 - VIRTIO_BLK_ZS_EMPTY：设备收到成功的 VIRTIO_BLK_T_ZONE_RESET_ALL 请求时；
-
 - VIRTIO_BLK_ZS_IOPEN：收到针对该 zone 的成功 VIRTIO_BLK_T_OUT 请求，或数据量非零的 VIRTIO_BLK_T_ZONE_APPEND 请求时。
-
 - VIRTIO_BLK_ZS_EOPEN：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_OPEN 请求时。
 
 对已关闭的 zone 发出 VIRTIO_BLK_T_ZONE_CLOSE 请求时，请求成功完成，zone 仍处于 VIRTIO_BLK_ZS_CLOSED 状态。
@@ -558,7 +525,6 @@ zone 描述符的 `z_wp` 字段给出该 zone 下一次写操作应发往的扇�
 当驱动发来的请求试图向 SWR zone 写入，且满足下列至少一个条件时，设备设置 VIRTIO_BLK_S_ZONE_UNALIGNED_WP：
 
 - 请求的起始扇区不等于该 zone 写指针的当前值。
-
 - 请求数据的结束扇区乘以 512 后，不是设备配置空间中 `write_granularity` 字段所报告值的整数倍。
 
 当驱动发来的 zone 操作或写请求无法在不超出设备配置空间所报告的 `max_open_zones` 上限的前提下处理时，设备设置 VIRTIO_BLK_S_ZONE_OPEN_RESOURCE。
@@ -699,7 +665,6 @@ VIRTIO_BLK_T_ZONE_APPEND 请求成功完成后，驱动**可以**从请求的 `a
 如果某个 VIRTIO_BLK_T_ZONE_APPEND 请求的数据大小超出配置空间中的 `max_append_sectors` 值，那么：
 
 - 若设备报告的 `max_append_sectors` 配置空间值为零，该请求**必须**以 VIRTIO_BLK_S_UNSUPP `status` 完成。
-
 - 若设备报告的 `max_append_sectors` 配置空间值非零，该请求**必须**以 VIRTIO_BLK_S_ZONE_INVALID_CMD `status` 完成。
 
 如果发给 SWR zone 的 VIRTIO_BLK_T_ZONE_APPEND 请求、VIRTIO_BLK_T_IN 请求或 VIRTIO_BLK_T_OUT 请求，其范围包含不止一个 zone 中的扇区，该请求**必须**以 `status` 字段中的 VIRTIO_BLK_S_ZONE_INVALID_CMD 值完成。
@@ -804,7 +769,6 @@ struct virtio_scsi_pc_req {
 使用传统接口时，未协商 VIRTIO_F_ANY_LAYOUT 的过渡驱动：
 
 - **必须**使用单个 8 字节描述符容纳 `type`、`reserved` 和 `sector`，随后是用于 `data` 的描述符，最后是用于 `status` 的单独 1 字节描述符。
-
 - 对于 SCSI 命令，还有额外的约束：`sense` **必须**位于一个单独的、大小为 96 字节的设备可写描述符中，`errors`、`data_len`、`sense_len` 和 `residual` **必须**位于一个单独的设备可写描述符中。
 
 见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing>`。

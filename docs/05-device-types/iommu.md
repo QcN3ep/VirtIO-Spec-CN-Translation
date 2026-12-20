@@ -33,11 +33,8 @@ virtio-iommu 设备管理来自一个或多个端点的直接内存访问（DMA�
 (sec:device-types-iommu-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq
-
-1
-: eventq
+- 0：requestq
+- 1：eventq
 
 (sec:device-types-iommu-device-feature-bits)=
 ## 特性位
@@ -198,7 +195,6 @@ struct virtio_iommu_req_tail {
     `page_size_mask` 中的其他位是提示，描述 IOMMU 设备能够高效处理的更大页大小。例如，设备使用页表树保存映射时，也许可以用中间层页表中的少数几个叶子表项描述大映射，而不必在树的最后一级使用大量表项。按大页大小对齐建立映射可以提升性能，因为所需的页表项和 TLB 项更少。
 
 - 如果提供了 VIRTIO_IOMMU_F_DOMAIN_RANGE 特性，`domain_range` 描述 `domain` 字段支持的取值。如果未提供该特性，任何 `domain` 取值都有效。
-
 - 如果提供了 VIRTIO_IOMMU_F_INPUT_RANGE 特性，`input_range` 给出 IOMMU 能够翻译的虚拟地址范围。任何针对该范围之外虚拟地址的映射请求都会失败。
 
     如果未提供该特性，虚拟映射可覆盖整个 64 位地址空间（`start = 0, end = 0xffffffff ffffffff`）。
@@ -264,7 +260,6 @@ struct virtio_iommu_req_attach {
 把一个端点挂接到某个域。`domain` 在 virtio-iommu 设备内唯一标识一个域。如果该域在设备中不存在，则创建该域。`endpoint` 标识符的语义与平台相关，但须遵循以下规则：
 
 - 从 virtio-iommu 的角度看，端点 ID 唯一标识一个端点。DMA 事务不由同一个 virtio-iommu 设备翻译的多个端点，可以具有相同的端点 ID；DMA 事务可能由同一个 virtio-iommu 设备翻译的端点，具有各不相同的端点 ID。
-
 - 在某些平台上，可能无法把两个端点完全隔离。例如在常规 PCI 总线上，端点可以窥探同一总线上其他端点的 DMA 事务。这类限制需要以平台相关的方式告知。
 
 多个端点可以挂接到同一个域。一个端点同一时间只能挂接到一个域。挂接到不同域的端点彼此隔离。

@@ -21,8 +21,7 @@ virtio 内存设备在客户机物理地址空间中提供并管理一块内存�
 (sec:device-types-memory-device-virtqueues)=
 ## virtqueue
 
-0
-: guest-request
+- 0：guest-request
 
 (sec:device-types-memory-device-feature-bits)=
 ## 特性位

@@ -19,17 +19,10 @@ virtio 声卡是一个虚拟音频设备，支持输入和输出 PCM 流。
 (sec:device-types-sound-device-virtqueues)=
 ## virtqueue
 
-0
-: controlq
-
-1
-: eventq
-
-2
-: txq
-
-3
-: rxq
+- 0：controlq
+- 1：eventq
+- 2：txq
+- 3：rxq
 
 控制队列用于从驱动向设备发送控制消息。
 
@@ -91,9 +84,7 @@ struct virtio_snd_config {
 ### 驱动要求：设备初始化
 
 - 若未协商 VIRTIO_SND_F_CTLS，驱动**不得**读取 `controls` 字段。
-
 - 驱动**必须**在事件队列中放入空缓冲区，每个缓冲区的大小至少为 struct virtio_snd_event 的大小。
-
 - 驱动**不得**将设备可读缓冲区放入事件队列。
 
 (sec:device-types-sound-device-device-operation)=
@@ -172,11 +163,8 @@ struct virtio_snd_event {
 状态字段可以取下列值：
 
 - VIRTIO_SND_S_OK——成功。
-
 - VIRTIO_SND_S_BAD_MSG——控制消息格式错误，或包含无效参数。
-
 - VIRTIO_SND_S_NOT_SUPP——所请求的操作或参数不受支持。
-
 - VIRTIO_SND_S_IO_ERR——发生了 I/O 错误。
 
 请求部分之后可以跟随额外的设备可读载荷，响应部分之后也可以跟随额外的设备可写载荷。
@@ -245,7 +233,6 @@ struct virtio_snd_info {
 ### 驱动要求：条目信息请求
 
 - 驱动设置 `start_id` 和 `count` 时，**不得**使 `start_id` + `count` 大于设备配置空间中给出的该类条目总数。
-
 - 驱动**必须**为响应提供大小为 sizeof(struct virtio_snd_hdr) + `count` * `size` 字节的缓冲区。
 
 (sec:device-types-sound-device-device-operation-relationships-with-hda)=
@@ -320,7 +307,6 @@ struct virtio_snd_jack_info {
 ##### 设备要求：插孔信息
 
 - 设备**不得**设置未定义的特性值。
-
 - 设备**必须**把 `padding` 各字节初始化为 0。
 
 #### VIRTIO_SND_R_JACK_REMAP
@@ -535,7 +521,6 @@ struct virtio_snd_pcm_info {
 ##### 设备要求：流信息
 
 - 设备**不得**设置未定义的特性、格式、帧率和方向值。
-
 - 设备**必须**把 `padding` 各字节初始化为 0。
 
 (sec:device-types-sound-device-device-operation-pcm-stream-parameters)=
@@ -602,17 +587,11 @@ struct virtio_snd_pcm_set_params {
 ##### 驱动要求：流参数
 
 - `period_bytes` **必须**能整除 `buffer_bytes`，即 `buffer_bytes` % `period_bytes` == 0。
-
 - 驱动**不得**设置未定义的特性、格式和帧率值。
-
 - 驱动**不得**设置流配置中未指定的特性、格式和帧率。
-
 - 驱动**不得**将 `channels` 值设为小于流配置中指定的 `channels_min` 值，或大于流配置中指定的 `channels_max` 值。
-
 - 驱动**不得**同时设置 VIRTIO_SND_PCM_F_SHMEM_HOST 和 VIRTIO_SND_PCM_F_SHMEM_GUEST 位。
-
 - 驱动**必须**将 `padding` 字节初始化为 0。
-
 - 若未选用与共享内存相关的位，驱动**必须**使用 tx 队列和 rx 队列传输数据（见 {ref}`sec:device-types-sound-device-device-operation-pcm-io-messages`）。
 
 #### VIRTIO_SND_R_PCM_PREPARE
@@ -629,7 +608,6 @@ struct virtio_snd_pcm_set_params {
 ##### 设备要求：流释放
 
 - 设备**必须**完成指定流 ID 上所有待处理的 I/O 消息。
-
 - 当指定流 ID 上仍有待处理的 I/O 消息时，设备**不得**完成该控制请求。
 
 #### VIRTIO_SND_R_PCM_START
@@ -706,7 +684,6 @@ struct virtio_snd_pcm_status {
 ##### 驱动要求：输出流
 
 - 驱动**应当**在 tx 队列中放入大小为 `period_bytes` 的缓冲区。唯一的例外是流的末尾。
-
 - 驱动**不得**将设备可写缓冲区放入 tx 队列。
 
 #### 输入流
@@ -728,7 +705,6 @@ struct virtio_snd_pcm_status {
 ##### 驱动要求：输入流
 
 - 启动流之前，驱动**应当**在 rx 队列中放入大小为 `period_bytes` 的空缓冲区。
-
 - 驱动**不得**将设备可读缓冲区放入 rx 队列。
 
 (sec:device-types-sound-device-device-operation-channel-map-control-messages)=
@@ -812,7 +788,6 @@ struct virtio_snd_chmap_info {
 ##### 设备要求：声道映射信息
 
 - 设备**不得**设置未定义的方向取值。
-
 - 设备**不得**将 channels 值设为大于 VIRTIO_SND_CHMAP_MAX_SIZE。
 
 (sec:device-types-sound-device-device-operation-control-elements)=
@@ -997,7 +972,6 @@ struct virtio_snd_ctl_enum_item {
 ##### 设备要求：控制项信息
 
 - 设备**不得**设置未定义的 `role`、`type` 和 `access` 取值。
-
 - 设备**必须**把 `count` 设为非零值。允许的最大值取决于控制项类型：
 
   BOOLEAN
@@ -1019,7 +993,6 @@ struct virtio_snd_ctl_enum_item {
   : 1
 
 - 设备**必须**把 `name` 和 `item` 字段设为非空、以 0 结尾的 ASCII 字符串。
-
 - 设备**必须**确保（`name`, `index`）组合对每个可用控制项都是唯一的。
 
 #### 取值
@@ -1078,7 +1051,6 @@ struct virtio_snd_ctl_value {
 ##### 驱动要求：控制项取值
 
 - 若控制项没有 ACCESS_READ 访问权限，驱动**不得**发送 READ 请求。
-
 - 若控制项没有 ACCESS_WRITE 访问权限，驱动**不得**发送 WRITE 请求。
 
 #### 元数据
@@ -1129,11 +1101,8 @@ struct virtio_snd_ctl_tlv {
 ##### 驱动要求：控制项元数据
 
 - 若控制项没有 ACCESS_TLV_READ 访问权限，驱动**不得**发送 TLV_READ 请求。
-
 - 若控制项没有 ACCESS_TLV_WRITE 访问权限，驱动**不得**发送 TLV_WRITE 请求。
-
 - 若控制项没有 ACCESS_TLV_COMMAND 访问权限，驱动**不得**发送 TLV_COMMAND 请求。
-
 - 驱动提交的 `value` 字段**不得**超过 65536 字节。
 
 #### 通知

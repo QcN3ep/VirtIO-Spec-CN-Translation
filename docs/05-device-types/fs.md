@@ -12,19 +12,14 @@ virtio 文件系统设备提供文件系统访问能力。设备可以直接管�
 (sec:device-types-file-system-device-device-id)=
 ## 设备 ID
 
-  26
+26
 
 (sec:device-types-file-system-device-virtqueues)=
 ## virtqueue
 
-0
-: hiprio
-
-1
-: notification queue
-
-2... n
-: request queues
+- 0：hiprio
+- 1：notification queue
+- 2... n：request queues
 
 只有设置了 VIRTIO_FS_F_NOTIFICATION，通知队列才存在。
 
@@ -91,7 +86,6 @@ FUSE 会话通过在某个请求 virtqueue 上发送一条 FUSE\_INIT 请求来�
 FUSE 请求类型分以下几种：
 
 - 普通请求由驱动放到请求队列上，由设备取用。
-
 - 高优先级请求（FUSE\_INTERRUPT、FUSE\_FORGET 和 FUSE\_BATCH\_FORGET）由驱动放到 hiprio 队列上，这样即使请求队列已满，设备也能处理它们。
 
 如果设置了 VIRTIO_FS_F_NOTIFICATION，FUSE notify 消息从通知队列上接收。

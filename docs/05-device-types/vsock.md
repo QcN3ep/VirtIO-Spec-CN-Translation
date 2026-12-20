@@ -6,19 +6,14 @@ virtio socket 设备是一种零配置的套接字通信设备。它便于在客
 (sec:device-types-socket-device-device-id)=
 ## 设备 ID
 
-  19
+19
 
 (sec:device-types-socket-device-virtqueues)=
 ## virtqueue
 
-0
-: rx
-
-1
-: tx
-
-2
-: event
+- 0：rx
+- 1：tx
+- 2：event
 
 (sec:device-types-socket-device-feature-bits)=
 ## 特性位

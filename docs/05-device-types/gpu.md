@@ -13,11 +13,8 @@ virtio-gpu 是一个基于 virtio 的图形适配器，可以工作在 2D 模式
 (sec:device-types-gpu-device-virtqueues)=
 ## virtqueue
 
-0
-: controlq——用于发送控制命令的队列
-
-1
-: cursorq——用于发送光标更新的队列
+- 0：controlq——用于发送控制命令的队列
+- 1：cursorq——用于发送光标更新的队列
 
 两个队列的格式相同。每个请求和每个响应都带有一个固定头部，其后是与具体命令相关的数据字段。独立的光标队列是光标命令（VIRTIO_GPU_CMD_UPDATE_CURSOR 和 VIRTIO_GPU_CMD_MOVE_CURSOR）的"快速通道"，使这些命令不会因控制队列中的耗时命令而延迟。
 
@@ -109,17 +106,13 @@ virtio-gpu 围绕主机私有的资源这一概念构建。除非支持共享内
 ### 设备操作：创建帧缓冲并配置扫描输出
 
 - 使用 VIRTIO_GPU_CMD_RESOURCE_CREATE_2D 创建一个主机资源。
-
 - 从客户机 RAM 中分配一块帧缓冲，并使用 VIRTIO_GPU_CMD_RESOURCE_ATTACH_BACKING 把它作为后备存储挂接到刚创建的资源上。由于支持分散列表，帧缓冲在客户机物理内存中不必连续。
-
 - 使用 VIRTIO_GPU_CMD_SET_SCANOUT 把帧缓冲关联到某个显示器的扫描输出。
 
 ### 设备操作：更新帧缓冲并扫描输出
 
 - 渲染到帧缓冲内存中。
-
 - 使用 VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D 根据客户机内存更新主机资源。
-
 - 使用 VIRTIO_GPU_CMD_RESOURCE_FLUSH 把更新后的资源刷新到显示器上。
 
 ### 设备操作：使用页面翻转
@@ -131,9 +124,7 @@ virtio-gpu 围绕主机私有的资源这一概念构建。除非支持共享内
 存在两个或更多显示器时，有以下几种不同的配置方式：
 
 - 创建一个帧缓冲，并把它关联到所有显示器（镜像）。
-
 - 为每个显示器各创建一个帧缓冲。
-
 - 创建一个大的帧缓冲，并配置各扫描输出，使每个扫描输出显示该帧缓冲中不同的矩形区域。
 
 (devicenormative:device-types-gpu-device-device-operation-device-operation-command-lifecycle-and-fencing)=

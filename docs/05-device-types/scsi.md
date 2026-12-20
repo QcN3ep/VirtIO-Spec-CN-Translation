@@ -6,7 +6,6 @@ virtio SCSI 主机设备将一个或多个虚拟逻辑单元（例如磁盘）�
 virtio SCSI 设备处理两类请求：
 
 - 针对逻辑单元的命令请求；
-
 - 与逻辑单元、目标或命令相关的任务管理功能。
 
 设备还能够发送关于逻辑单元添加和移除的通知。这些功能共同构成了一种以 virtqueue 为传输介质的 SCSI 传输协议。在该传输协议中，virtio 驱动充当发起方（initiator），virtio SCSI 主机则提供一个或多个接收并处理请求的目标（target）。
@@ -16,19 +15,14 @@ virtio SCSI 设备处理两类请求：
 (sec:device-types-scsi-host-device-device-id)=
 ## 设备 ID
 
-  8
+8
 
 (sec:device-types-scsi-host-device-virtqueues)=
 ## virtqueue
 
-0
-: controlq
-
-1
-: eventq
-
-2... n
-: 请求队列（request queues）
+- 0：controlq
+- 1：eventq
+- 2... n：请求队列（request queues）
 
 (sec:device-types-scsi-host-device-feature-bits)=
 ## 特性位

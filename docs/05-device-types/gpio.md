@@ -11,11 +11,8 @@ Virtio GPIO 设备是一种虚拟的通用输入/输出设备，支持数量可�
 (sec:device-types-gpio-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq
-
-1
-: eventq
+- 0：requestq
+- 1：eventq
 
 只有在协商了 `VIRTIO_GPIO_F_IRQ` 特性时，`eventq` virtqueue 才可用。
 
@@ -51,7 +48,6 @@ struct virtio_gpio_config {
 ## 设备初始化
 
 - 驱动配置并初始化 `requestq` virtqueue。
-
 - 如果协商了 `VIRTIO_GPIO_F_IRQ` 特性，驱动配置并初始化 `eventq` virtqueue。
 
 (sec:device-types-gpio-device-requestq-operation)=
@@ -350,15 +346,10 @@ struct virtio_gpio_response_N {
 ### requestq 操作：消息流程
 
 - 驱动按具体消息类型的定义填写 `struct virtio_gpio_request` 缓冲区的所有字段后，将 `struct virtio_gpio_request` 和 `virtio_gpio_response` 缓冲区排入 `requestq` virtqueue。
-
 - 驱动通知设备 `requestq` virtqueue 上有缓冲区。
-
 - 设备收到驱动的消息后对其进行处理，并填写（从驱动收到的）`struct virtio_gpio_response` 缓冲区的所有字段。成功时，`status` 必须设置为 `VIRTIO_GPIO_STATUS_OK`；失败时，必须设置为 `VIRTIO_GPIO_STATUS_ERR`。
-
 - 设备将缓冲区放回 `requestq` virtqueue，并就此通知驱动。
-
 - 驱动取回缓冲区，并处理在 `virtio_gpio_response` 缓冲区中收到的响应。
-
 - 驱动可以针对同一条或不同的 GPIO 线并行发送多条消息。
 
 (drivernormative:device-types-gpio-device-requestq-operation)=
@@ -367,21 +358,13 @@ struct virtio_gpio_response_N {
 ### 驱动要求：requestq 操作
 
 - 驱动**必须**在 `requestq` virtqueue 上发送消息。
-
 - 对于发送给设备的每条消息，驱动**必须**同时排入 `struct virtio_gpio_request` 和 `virtio_gpio_response`。
-
 - `struct virtio_gpio_request` 缓冲区**必须**由驱动填写，并且对设备**必须**是只读的。
-
 - `struct virtio_gpio_response` 缓冲区**必须**由设备填写，并且对设备**必须**是可写的。
-
 - 驱动**可以**针对同一条或不同的 GPIO 线并行发送多条消息。
-
 - 如果未协商 `VIRTIO_GPIO_F_IRQ` 特性，驱动**不得**发送中断消息。
-
 - 对于配置为输出的 GPIO 线，驱动**不得**发送中断消息。
-
 - 驱动用完某条配置了中断的 GPIO 线之后，**必须**将中断触发类型设置为 `VIRTIO_GPIO_IRQ_TYPE_NONE`。
-
 - 若要更改已启用中断的触发类型，驱动**必须**先禁用该中断，再以适当的触发类型重新启用。
 
 (devicenormative:device-types-gpio-device-requestq-operation)=
@@ -390,23 +373,14 @@ struct virtio_gpio_response_N {
 ### 设备要求：requestq 操作
 
 - 设备**必须**在把 `struct virtio_gpio_response` 发回驱动之前设置其所有字段。
-
 - 设备收到驱动的配置请求时，**必须**设置 `struct virtio_gpio_config` 的所有字段。
-
 - 如果设备没有为各条 GPIO 线实现名称，**必须**将 `struct virtio_gpio_config` 中的 `gpio_names_size` 字段设置为零。
-
 - 如果设备为各条 GPIO 线实现了名称，**必须**将 `struct virtio_gpio_config` 中的 `gpio_names_size` 字段设置为 gpio-names 内存块的大小（字节）。这些字符串**必须**以零结尾，并且（如果提供的话）在该 GPIO 设备内唯一。
-
 - 对于同一条 GPIO 线的多条消息，设备**必须**依次处理，并按照在 virtqueue 上收到它们的顺序作出响应。
-
 - 对于不同 GPIO 线的消息，设备**可以**乱序、并行处理，并且**可以**乱序向驱动发送消息的响应。
-
 - 一旦驱动请求将某条 GPIO 线的方向设置为 `VIRTIO_GPIO_DIRECTION_NONE`，设备**必须**丢弃与该线路对应的所有状态信息。
-
 - 如果中断已启用但仍处于屏蔽状态，设备**必须**锁存边沿中断。
-
 - 如果中断已启用但仍处于屏蔽状态，设备**不得**锁存电平中断。
-
 - 一旦某条 GPIO 线的中断被禁用，设备**必须**丢弃该线路所有已锁存的中断。
 
 (sec:device-types-gpio-device-eventq-operation)=
@@ -444,27 +418,16 @@ struct virtio_gpio_irq_response {
 ### eventq 操作：消息流程
 
 - 某个客户端驱动请求 virtio-gpio 驱动为一条 GPIO 线启用中断，并将其配置为特定的触发类型。
-
 - 驱动通过 `requestq` virtqueue 发送 `VIRTIO_GPIO_MSG_SET_IRQ_TYPE` 消息，设备按所请求的触发类型配置该 GPIO 线并启用中断。但此时中断的投递仍处于屏蔽状态。对于边沿触发类型，设备必须从此刻起锁存中断。
-
 - 驱动通过为该 GPIO 线向 `eventq` virtqueue 排入一对缓冲区来取消中断屏蔽。驱动也可以在启用中断之前执行此操作，但中断必须既已取消屏蔽又已启用，才会投递到驱动。
-
 - 驱动通知设备 `eventq` virtqueue 上有新的缓冲区。至此，中断配置完毕。
-
 - 设备检测到 GPIO 线上的活动中断后，从 `eventq` virtqueue 中找到（按 GPIO 线编号）匹配的缓冲区，将其 `struct virtio_gpio_irq_response` 缓冲区的 `status` 更新为 `VIRTIO_GPIO_IRQ_STATUS_VALID`，并将这对缓冲区返回给设备（译注：原文如此，按上下文应为“返回给驱动”）。这同时也会屏蔽该中断。
-
 - 设备通知驱动 `eventq` virtqueue 上有返回的缓冲区。
-
 - 如果该 GPIO 线配置为电平中断，设备将忽略该线上后续的任何中断信号，直到驱动通过向设备提供可用的缓冲区再次取消中断屏蔽为止。中断再次取消屏蔽后，如果该线上的中断仍处于活动状态，设备必须再次通知驱动。
-
 - 如果该 GPIO 线配置为边沿中断，设备将锁存该线上收到的中断，直到驱动通过向设备提供可用的缓冲区再次取消中断屏蔽为止。中断再次取消屏蔽后，如果此前锁存过中断，设备必须再次通知驱动。
-
 - 驱动收到设备的通知后处理该中断。在驱动再次排入缓冲区之前，该中断在设备侧一直处于屏蔽状态。
-
 - 在典型的客户机操作系统内核中，virtio-gpio 驱动会通知与该 GPIO 线关联的客户端驱动处理该事件。对于电平触发中断，客户端驱动必须在中断再次取消屏蔽之前，在事件源处完整处理并确认该事件，使线路回到非活动状态，以免产生虚假中断。
-
 - 中断处理完毕后，驱动可以为该 GPIO 线排入一对缓冲区，以再次取消中断屏蔽。
-
 - 驱动也可以通过发送触发类型为 `VIRTIO_GPIO_IRQ_TYPE_NONE` 的 `VIRTIO_GPIO_MSG_SET_IRQ_TYPE` 消息来禁用中断。在这种情况下，设备必须将 `status` 字段设置为 `VIRTIO_GPIO_IRQ_STATUS_INVALID`，然后返回该 GPIO 线未使用的缓冲区对。
 
 (drivernormative:device-types-gpio-device-eventq-operation)=
@@ -473,11 +436,8 @@ struct virtio_gpio_irq_response {
 ### 驱动要求：eventq 操作
 
 - 驱动**必须**既启用又取消屏蔽中断，才能收到该中断的通知。
-
 - 驱动**必须**先启用中断，再取消屏蔽。
-
 - 要取消中断屏蔽，驱动**必须**为每条 GPIO 线分别向 `eventq` virtqueue 排入一对缓冲区。
-
 - 驱动**不得**在 `eventq` virtqueue 上为同一条 GPIO 线加入多对缓冲区。
 
 (devicenormative:device-types-gpio-device-eventq-operation)=
@@ -486,5 +446,4 @@ struct virtio_gpio_irq_response {
 ### 设备要求：eventq 操作
 
 - 除非驱动已将某条 GPIO 线的中断既取消屏蔽又启用，否则设备**不得**向驱动发送该线的中断事件。
-
 - 收到触发类型为 `VIRTIO_GPIO_IRQ_TYPE_NONE` 的 `VIRTIO_GPIO_MSG_SET_IRQ_TYPE` 消息时，如果此前已收到缓冲区，设备**必须**将 `status` 字段设置为 `VIRTIO_GPIO_IRQ_STATUS_INVALID`，然后返回这些缓冲区。

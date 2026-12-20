@@ -11,8 +11,7 @@ virtio-rpmb 是一种基于 virtio 的 RPMB（重放保护内存块，Replay Pro
 (sec:device-types-rpmb-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq
+- 0：requestq
 
 (sec:device-types-rpmb-device-feature-bits)=
 ## 特性位

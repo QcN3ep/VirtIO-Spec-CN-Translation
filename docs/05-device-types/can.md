@@ -11,14 +11,9 @@ virtio-can 是一种基于 virtio 的 CAN（控制器局域网，Controller Area
 (sec:device-types-can-device-virtqueues)=
 ## virtqueue
 
-0
-: Txq
-
-1
-: Rxq
-
-2
-: Controlq
+- 0：Txq
+- 1：Rxq
+- 2：Controlq
 
 `Txq` 用于向 CAN 总线发送 CAN 报文。
 

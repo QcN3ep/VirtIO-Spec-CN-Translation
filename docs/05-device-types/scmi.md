@@ -17,11 +17,8 @@ Virtio SCMI 设备和驱动分别对应 SCMI 平台（platform）和 SCMI 代理
 (sec:device-types-scmi-device-virtqueues)=
 ## virtqueue
 
-0
-: cmdq
-
-1
-: eventq
+- 0：cmdq
+- 1：eventq
 
 驱动使用 cmdq 向设备发送命令。设备通过 cmdq 返回响应（而非延迟响应）。
 

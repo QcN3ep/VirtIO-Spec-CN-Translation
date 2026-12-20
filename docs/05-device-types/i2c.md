@@ -11,8 +11,7 @@ virtio-i2c 是一种虚拟 I2C 适配器设备。它使客户机能够灵活地�
 (sec:device-types-i2c-adapter-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq
+- 0：requestq
 
 (sec:device-types-i2c-adapter-device-feature-bits)=
 ## 特性位

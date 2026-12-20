@@ -6,23 +6,22 @@ virtio 熵设备向客户机提供高质量的随机数据。
 (sec:device-types-entropy-device-device-id)=
 ## 设备 ID
 
-  4
+4
 
 (sec:device-types-entropy-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq
+- 0：requestq
 
 (sec:device-types-entropy-device-feature-bits)=
 ## 特性位
 
-  目前没有定义。
+目前没有定义。
 
 (sec:device-types-entropy-device-device-configuration-layout)=
 ## 设备配置布局
 
-  目前没有定义。
+目前没有定义。
 
 (sec:device-types-entropy-device-device-initialization)=
 ## 设备初始化

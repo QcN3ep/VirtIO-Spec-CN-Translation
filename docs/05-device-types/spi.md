@@ -15,8 +15,7 @@ Virtio SPI 设备只有一个 virtqueue。驱动将 SPI 传输请求放入该 vi
 (sec:device-types-spi-controller-device-virtqueues)=
 ## virtqueue
 
-0
-: requestq
+- 0：requestq
 
 (sec:device-types-spi-controller-device-feature-bits)=
 ## 特性位
@@ -63,11 +62,8 @@ struct virtio_spi_config {
 注：常用的 SPI n 位传输方式有：
 
 - SINGLE：1 位传输
-
 - DUAL：2 位传输
-
 - QUAD：4 位传输
-
 - OCTAL：8 位传输
 
 `bits_per_word_mask` 是一个掩码，表示支持哪些 bits_per_word 取值。如果 `bits_per_word_mask` 的第 n 位置位，则支持值为 (n+1) 的 bits_per_word。如果 `bits_per_word_mask` 为 0，则 bits_per_word 不受限制。
@@ -219,9 +215,7 @@ VIRTIO_SPI_TRANS_ERR 表示传输错误，即参数全部有效，但传输过�
 virtio-spi 支持三种传输类型：
 
 - 半双工读；
-
 - 半双工写；
-
 - 全双工传输。
 
 对于半双工读和全双工传输，`rx_buf` 由 Virtio SPI 设备填充，由 Virtio SPI 驱动消费。对于半双工写和全双工传输，`tx_buf` 由 Virtio SPI 驱动填充，由 Virtio SPI 设备消费。

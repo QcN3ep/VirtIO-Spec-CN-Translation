@@ -17,11 +17,8 @@ V4L2 是一套 UAPI，允许权限较低的实体（用户态）使用由权限�
 (sec:device-types-media-device-virtqueues)=
 ## virtqueue
 
-0
-: commandq——用于驱动发出的命令，以及设备对这些命令的响应。
-
-1
-: eventq——用于设备发给驱动的事件。
+- 0：commandq——用于驱动发出的命令，以及设备对这些命令的响应。
+- 1：eventq——用于设备发给驱动的事件。
 
 (sec:device-types-media-device-feature-bits)=
 ## 特性位
@@ -219,9 +216,7 @@ struct virtio_media_resp_ioctl {
 在描述符链中，ioctl 的载荷跟在命令结构之后、响应结构之后，或者两者之后，具体取决于方向：
 
 - **_IOR** 对驱动只读，即载荷跟在描述符链设备可写部分中的响应之后。
-
 - **_IOW** 对设备只读，即载荷跟在描述符链设备可读部分中的命令之后。
-
 - **_IOWR** 对设备和驱动均可写，即载荷必须既跟在描述符链设备可读部分中的命令之后，又跟在设备可写部分中的响应之后。
 
 对于 *WR* 类 ioctl，一种可行的优化是使用两个都指向同一缓冲区的描述符来提供载荷。这模仿了 V4L2 ioctl 的行为：数据只传递一次，内核既把它用作输入，也把它用作输出。
@@ -250,7 +245,6 @@ struct virtio_media_resp_ioctl {
 少数用作 ioctl 载荷的结构体包含指针，指向该 ioctl 所需的其他数据，主要有：
 
 - [struct v4l2_buffer](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html#struct-v4l2-buffer) 的 `planes` 指针，其大小由 length 成员决定。
-
 - [struct v4l2_ext_controls](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/vidioc-g-ext-ctrls.html#c.V4L.v4l2_ext_controls) 的 `controls` 指针，其大小由 count 成员决定。
 
 如果所指区域的大小非零，则主载荷之后紧跟所指数据，顺序与它们在结构体中出现的顺序一致。
@@ -268,7 +262,6 @@ struct virtio_media_resp_ioctl {
 有几个指针（用于 *SHARED_PAGES* 内存类型，见 {numref}`{number} <sec:device-types-media-device-device-operation-shared-pages>`）比较特殊，它们在原始 V4L2 规范中指向用户态内存。这些指针是：
 
 - *struct v4l2_buffer* 和 [struct v4l2_plane](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html#struct-v4l2-plane) 的 `m.userptr` 成员（严格来说是 unsigned long 类型，但被指定为用户态地址）。
-
 - *struct v4l2_ext_ctrl* 的 `ptr` 成员。
 
 这些指针可能覆盖大片分散的内存，所需描述符的数量有可能超出 virtio 队列所能提供的数量。因此，仅针对这些指针，改用一个覆盖该指针所需内存量的 *struct virtio_media_sg_entry* 列表，而不是用描述符直接映射所指内存。
@@ -290,11 +283,8 @@ struct virtio_media_sg_entry {
 少数 ioctl 被其他更合适的机制取代。
 
 - *VIDIOC_QUERYCAP* 由读取配置区域取代（见 {numref}`{number} <sec:device-types-media-device-device-configuration-layout>`）。
-
 - *VIDIOC_DQBUF* 和 *VIDIOC_DQEVENT* 由专用事件取代（见 {numref}`{number} <sec:device-types-media-device-device-operation-event-virtqueue>`）。
-
 - *VIDIOC_G_JPEGCOMP* 和 *VIDIOC_S_JPEGCOMP* 已弃用，由 JPEG 类控制项取代。
-
 - *VIDIOC_LOG_STATUS* 是仅限驱动侧的操作，不得由设备实现。
 
 (devicenormative:device-types-media-device-device-operation-unsupported-ioctls)=

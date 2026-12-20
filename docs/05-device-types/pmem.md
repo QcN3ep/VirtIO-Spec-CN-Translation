@@ -8,13 +8,12 @@ virtio pmem 设备提供对字节可寻址持久内存的访问。持久内存�
 (sec:device-types-pmem-device-device-id)=
 ## 设备 ID
 
-  27
+27
 
 (sec:device-types-pmem-device-virtqueues)=
 ## virtqueue
 
-0
-: req_vq
+- 0：req_vq
 
 (sec:device-types-pmem-device-feature-bits)=
 ## 特性位

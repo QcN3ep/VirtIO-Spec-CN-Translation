@@ -8,31 +8,22 @@
 (sec:device-types-memory-balloon-device-device-id)=
 ## 设备 ID
 
-  5
+5
 
 (sec:device-types-memory-balloon-device-virtqueues)=
 ## virtqueue
 
-0
-: inflateq
+- 0：inflateq
+- 1：deflateq
+- 2：statsq
+- 3：free_page_vq
+- 4：reporting_vq
 
-1
-: deflateq
+只有设置了 VIRTIO_BALLOON_F_STATS_VQ，statsq 才存在。
 
-2
-: statsq
+只有设置了 VIRTIO_BALLOON_F_FREE_PAGE_HINT，free_page_vq 才存在。
 
-3
-: free_page_vq
-
-4
-: reporting_vq
-
-  只有设置了 VIRTIO_BALLOON_F_STATS_VQ，statsq 才存在。
-
-  只有设置了 VIRTIO_BALLOON_F_FREE_PAGE_HINT，free_page_vq 才存在。
-
-  只有设置了 VIRTIO_BALLOON_F_PAGE_REPORTING，reporting_vq 才存在。
+只有设置了 VIRTIO_BALLOON_F_PAGE_REPORTING，reporting_vq 才存在。
 
 (sec:device-types-memory-balloon-device-feature-bits)=
 ## 特性位

@@ -6,30 +6,19 @@ virtio 网络设备是一个虚拟网络接口控制器。它由一条虚拟以�
 (sec:device-types-network-device-device-id)=
 ## 设备 ID
 
- 1
+1
 
 (sec:device-types-network-device-virtqueues)=
 ## virtqueue
 
-0
-: receiveq1
+- 0：receiveq1
+- 1：transmitq1
+- ...
+- 2(N-1)：receiveqN
+- 2(N-1)+1：transmitqN
+- 2N：controlq
 
-1
-: transmitq1
-
-...
-: —
-
-2(N-1)
-: receiveqN
-
-2(N-1)+1
-: transmitqN
-
-2N
-: controlq
-
- 若 VIRTIO_NET_F_MQ 和 VIRTIO_NET_F_RSS 均未协商，则 N=1；否则 N 由 `max_virtqueue_pairs` 设定。
+若 VIRTIO_NET_F_MQ 和 VIRTIO_NET_F_RSS 均未协商，则 N=1；否则 N 由 `max_virtqueue_pairs` 设定。
 
 controlq 是可选的，只有在协商了 VIRTIO_NET_F_CTRL_VQ 时才存在。
 
@@ -719,7 +708,6 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 或 UFO 选项中的某一个：
 
 - 如果已协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，驱动**必须**将 `hdr_len` 设为头部长度（包括传输层头）。如果 `gso_type` 设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 包括内层传输层头。
-
 - 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE，驱动**应当**将 `hdr_len` 设为不小于头部长度（包括传输层头）的值。
 
 如果已协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**可以**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。在这种情况下：
@@ -785,9 +773,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
 - `flags` 中未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM；
-
 - `flags` 中设置了 VIRTIO_NET_HDR_F_DATA_VALID；
-
 - 除去 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，`gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
 设备**不得**接受该报文。
@@ -976,9 +962,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
 - `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位；
-
 - `flags` 中置起了 VIRTIO_NET_HDR_F_DATA_VALID 位；
-
 - 除去 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，`gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
 驱动**不得**接受该报文。
@@ -993,29 +977,23 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 设备在下列情况下尝试计算逐报文哈希：
 
 - 协商了 VIRTIO_NET_F_RSS 特性。设备使用该哈希来确定将传入报文放入哪个接收 virtqueue。
-
 - 协商了 VIRTIO_NET_F_HASH_REPORT 特性。设备随报文报告哈希值和哈希类型。
 
 如果协商了 VIRTIO_NET_F_RSS 特性：
 
 - 设备将 virtio_net_rss_config 结构的 `hash_types` 用作“已启用哈希类型”位掩码。
-
 - 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备将 virtnet_hash_tunnel 结构的 `enabled_tunnel_types` 用作“已启用内层头哈希的封装类型”位掩码。
-
 - 设备使用 virtio_net_rss_config 结构的 `hash_key_data` 和 `hash_key_length` 所定义的密钥（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>`）。
 
 如果未协商 VIRTIO_NET_F_RSS 特性：
 
 - 设备将 virtio_net_hash_config 结构的 `hash_types` 用作“已启用哈希类型”位掩码。
-
 - 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备将 virtnet_hash_tunnel 结构的 `enabled_tunnel_types` 用作“已启用内层头哈希的封装类型”位掩码。
-
 - 设备使用 virtio_net_hash_config 结构的 `hash_key_data` 和 `hash_key_length` 所定义的密钥（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>`）。
 
 注意，如果设备提供 VIRTIO_NET_F_HASH_REPORT，那么即使设备只支持一对 virtqueue，也**必须**支持 VIRTIO_NET_CTRL_MQ 类中的至少一条命令，用于配置所报告的哈希参数：
 
 - 如果设备提供 VIRTIO_NET_F_RSS，则**必须**按照 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>` 支持 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令。
-
 - 否则，设备**必须**按照 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>` 支持 VIRTIO_NET_CTRL_MQ_HASH_CONFIG 命令。
 
 逐报文哈希的计算可能取决于 IP 报文的类型。见 {ref}`[IP] <intro:ip>`、{ref}`[UDP] <intro:udp>` 和 {ref}`[TCP] <intro:tcp>`。
@@ -1199,7 +1177,6 @@ VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_
 内层头哈希的用法示例：
 
 - 对于外层头缺乏熵的早期隧道协议，可以将 RSS 与内层头哈希结合使用，把外层头相同但内层头不同的流分散到不同队列上，从而提高性能。
-
 - 识别分布在多条外层隧道上的同一条内层流。
 
 由于使用内层头哈希会完全舍弃外层头的熵，如果内层头受攻击者控制，必须谨慎对待，因为攻击者可以故意构造熵不足的配置。
@@ -1305,17 +1282,13 @@ VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-
 如果协商了 VIRTIO_NET_F_CTRL_RX 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
 - VIRTIO_NET_CTRL_RX_PROMISC 用于打开和关闭混杂模式。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。混杂模式打开时，设备**应当**接收所有传入报文。即使由 VIRTIO_NET_CTRL_RX 类命令设置的其他某种模式处于打开状态，该命令也**应当**生效。
-
 - VIRTIO_NET_CTRL_RX_ALLMULTI 用于打开和关闭全组播接收。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。全组播接收打开时，设备**应当**允许所有传入的组播报文。
 
 如果协商了 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
 - VIRTIO_NET_CTRL_RX_ALLUNI 用于打开和关闭全单播接收。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。全单播接收打开时，设备**应当**允许所有传入的单播报文。
-
 - VIRTIO_NET_CTRL_RX_NOMULTI 用于抑制组播接收。command-specific-data 为一个字节，取值 0（允许组播接收）或 1（抑制组播接收）。组播接收被抑制时，设备**不应当**向驱动发送组播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。该过滤**不应当**作用于广播报文。
-
 - VIRTIO_NET_CTRL_RX_NOUNI 用于抑制单播接收。command-specific-data 为一个字节，取值 0（允许单播接收）或 1（抑制单播接收）。单播接收被抑制时，设备**不应当**向驱动发送单播报文。即使 VIRTIO_NET_CTRL_RX_ALLUNI 处于打开状态，该命令也**应当**生效。
-
 - VIRTIO_NET_CTRL_RX_NOBCAST 用于抑制广播接收。command-specific-data 为一个字节，取值 0（允许广播接收）或 1（抑制广播接收）。广播接收被抑制时，设备**不应当**向驱动发送广播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-packet-receive-filtering)=
@@ -1455,7 +1428,6 @@ VIRTIO_NET_CTRL_VLAN_DEL 命令将指定的 VLAN 从 VLAN 过滤表中删除。
 本规范定义了以下几种模式，设备在使用多个发送/接收 virtqueue 工作时**可以**实现这些模式：
 
 - 自动接收分流，定义见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode>`。如果设备支持该模式，则提供 VIRTIO_NET_F_MQ 特性位。
-
 - 接收端缩放（RSS），定义见 {numref}`{number} <devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing>`。如果设备支持该模式，则提供 VIRTIO_NET_F_RSS 特性位。
 
 设备**可以**只支持其中一种，也可以两种都支持。驱动**可以**协商设备支持的任何一组特性。
@@ -1613,11 +1585,8 @@ struct virtio_net_rss_config {
 设备**必须**按如下方式确定网络报文的目的队列：
 
 - 按照 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 中的定义计算报文的哈希。
-
 - 如果设备没有为该报文计算哈希，则将该报文导向 virtio_net_rss_config 结构中 `unclassified_queue` 所指定的接收队列。
-
 - 将 `indirection_table_mask` 作用于计算出的哈希，并将结果用作间接表中的索引，以得到目的接收 virtqueue 的 ID。
-
 - 如果目的接收队列正在复位（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`），设备**必须**丢弃该报文。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-rss-context)=
@@ -1668,7 +1637,6 @@ struct virtnet_rss_ctx_del {
 RSS 上下文参数：
 
 - `rss_ctx_id`：具体 RSS 上下文的 ID。
-
 - `rss`：ID 为 `rss_ctx_id` 的特定 RSS 上下文的参数。
 
 `reserved` 为保留字段，设备会忽略该字段。
@@ -1777,13 +1745,9 @@ struct virtio_net_ctrl_coal_vq {
 合并参数：
 
 - `vq_index`：某个已启用的发送或接收 virtqueue 的索引。
-
 - RX 的 `max_usecs`：RX 通知最多可延迟的微秒数。
-
 - TX 的 `max_usecs`：TX 通知最多可延迟的微秒数。
-
 - RX 的 `max_packets`：发出 RX 通知之前最多接收的报文数。
-
 - TX 的 `max_packets`：发出 TX 通知之前最多发送的报文数。
 
 `reserved` 为保留字段，设备会忽略该字段。
@@ -1791,9 +1755,7 @@ struct virtio_net_ctrl_coal_vq {
 合并参数的读写属性：
 
 - 对于 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令，virtio_net_ctrl_coal 结构对驱动只写。
-
 - 对于 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 命令，virtio_net_ctrl_coal_vq 结构对驱动只写。
-
 - 对于 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，`vq_index` 和 `reserved` 对驱动只写，virtio_net_ctrl_coal 结构对驱动只读。
 
 VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
@@ -1811,15 +1773,10 @@ VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 设置合并参数时，无论使用哪条命令设置参数，设备都采用为该 virtqueue 最后设置的合并参数。以使用两对 virtqueue 的如下命令序列为例，其中每条命令都为相应 virtqueue 设置 `max_usecs` 和 `max_packets` 参数：
 
 - 命令 1：VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 为索引 0 和索引 2 的 virtqueue 设置合并参数。索引 1 和索引 3 的 virtqueue 保留原有参数。
-
 - 命令 2：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 为索引 0 的 virtqueue 设置合并参数。索引 2 的 virtqueue 保留命令 1 设置的参数。
-
 - 命令 3：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备以命令 2 为 vq_index 0 设置的合并参数作为响应。
-
 - 命令 4：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 为索引 1 的 virtqueue 设置合并参数。索引 3 的 virtqueue 保留原有参数。
-
 - 命令 5：VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 为索引 1 和索引 3 的 virtqueue 设置合并参数，覆盖命令 4 所设的值。
-
 - 命令 6：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备以命令 5 为索引 1 设置的合并参数作为响应。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-operation)=
@@ -1837,13 +1794,11 @@ VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 例如：
 
 - `max_usecs` = 10。
-
 - `max_packets` = 15。
 
 那么设备的每个接收 virtqueue 将按如下方式工作：
 
 - 设备对每个 virtqueue 上接收的报文计数，直到累计达到 15 个，或者自收到第一个报文起已经过 10 微秒。
-
 - 如果驱动没有抑制通知，设备将发送已用缓冲区通知；否则，只要通知处于抑制状态，设备就不会发送已用缓冲区通知。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-tx-example)=
@@ -1852,13 +1807,11 @@ VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 例如：
 
 - `max_usecs` = 10。
-
 - `max_packets` = 15。
 
 那么设备的每个发送 virtqueue 将按如下方式工作：
 
 - 设备对每个 virtqueue 上发送的报文计数，直到累计达到 15 个，或者自发送第一个报文起已经过 10 微秒。
-
 - 如果驱动没有抑制通知，设备将发送已用缓冲区通知；否则，只要通知处于抑制状态，设备就不会发送已用缓冲区通知。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-notifications-when-coalescing-parameters-change)=
@@ -2294,11 +2247,8 @@ tx_bytes_allowance_exceeded
 如果 `struct virtio_net_ctrl_queue_stats` 有误（例如下列情况），设备**必须**把 `ack` 置为 VIRTIO_NET_ERR。即使只有一处错误，设备也**必须**让整条命令失败。
 
 - `vq_index` 超出队列范围。
-
 - `types_bitmap` 含未知类型。
-
 - `types_bitmap` 中置起的一位或多位对指定的 virtqueue 无效。
-
 - `types_bitmap` 对应的特性未协商。
 
 设备**必须**把回复实际占用的字节数写入 `hdr` 的 `size`，并且**必须**设置统计头中的 `type` 和 `vq_index`。
@@ -2346,21 +2296,17 @@ tx_bytes_allowance_exceeded
         VIRTIO_NET_CTRL_VLAN 下发的分流配置。
 
 - 应用流过滤规则（如果有）。
-
 - 若没有应用任何过滤规则，则应用通过 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令
         下发的分流配置，或按自动接收分流处理。
 
 一些接收报文处理的例子：
 
 - 若报文被流过滤规则丢弃，则对该报文忽略 RSS 分流。
-
 - 若报文被流过滤规则导向某条接收队列，则对该报文忽略 RSS 分流。
-
 - 若报文因 VIRTIO_NET_CTRL_MAC 配置被丢弃，则对该报文既忽略流过滤规则，
         也忽略 RSS 分流。
 
 - 若报文不匹配任何流过滤规则，则用 RSS 分流为该报文选择接收队列（若已启用）。
-
 - 若有 group_A 和 group_B 两个流过滤组，组优先级分别为 4 和 5，则先应用
         优先级最高的 group_B 的规则；若有匹配，就忽略 group_A 的规则；若 group_B
         的规则都不匹配，则应用下一级 group_A 的规则。
@@ -2638,7 +2584,6 @@ struct virtio_net_resource_obj_ff_rule {
   接收 virtqueue 索引；
 
 - `priority` 大于或等于 `last_rule_priority`；
-
 - `id` 大于或等于 `rules_limit`，或者大于或等于 `rules_per_group_limit`
   （以较小者为准）；
 
@@ -2663,7 +2608,6 @@ struct virtio_net_resource_obj_ff_rule {
         VIRTIO_NET_CTRL_VLAN 下发的分流配置。
 
 - 应用流过滤规则（如果有）。
-
 - 若没有应用任何过滤规则，则应用通过 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令下发的
         分流配置，或按自动接收分流处理。
 
@@ -2691,7 +2635,6 @@ struct virtio_net_resource_obj_ff_rule {
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 的资源时，驱动**必须**设置：
 
 - `selectors[0].type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH。
-
 - `count` 大于 1 时，`selectors[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或
         VIRTIO_NET_FF_MASK_TYPE_IPV6。
 
@@ -2701,7 +2644,6 @@ struct virtio_net_resource_obj_ff_rule {
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 的资源时，驱动**必须**设置：
 
 - `count` 为 2 或更大时，`selectors[0].mask` 中 `EtherType` 对应的字节全为 1。
-
 - `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6、
         且 `count` 大于 2 时，`selectors[1].mask` 中 `Protocol` 或 `Next Header`
         对应的字节全为 1。
@@ -2776,14 +2718,12 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
 - `id` 大于或等于 `outb_sa_limit`。
-
 - 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
         VIRTIO_NET_IPSEC_SA_CAP 中不受支持。
 
 对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
 - `id` 大于或等于 `inb_sa_limit`。
-
 - 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
         VIRTIO_NET_IPSEC_SA_CAP 中不受支持。
 
@@ -2823,7 +2763,6 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 此外，使用控制 virtqueue（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>`）时，没有协商 VIRTIO_F_ANY_LAYOUT 的过渡驱动**必须**：
 
 - 对所有命令，用一个 2 字节描述符包含前两个字段 `class` 和 `command`；
-
 - 对除 VIRTIO_NET_CTRL_MAC_TABLE_SET 之外的所有命令，用一个描述符包含
   command-specific-data，不加填充。
 
