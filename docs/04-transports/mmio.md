@@ -3,7 +3,7 @@
 
 不支持 PCI 的虚拟环境（在嵌入式设备模型中很常见）可以使用简单的内存映射设备（“virtio-mmio”）来代替 PCI 设备。
 
-内存映射 virtio 设备的行为以 PCI 设备规范为基础。因此，包括设备初始化、队列配置和缓冲区传输在内的大多数操作几乎完全相同。现有差异将在以下各节中说明。
+内存映射 virtio 设备的行为以 PCI 设备规范为基础。因此，包括设备初始化、队列配置和缓冲区传输在内的大多数操作几乎完全相同。两者之间的差异在以下各节中说明。
 
 (sec:virtio-transport-options-virtio-over-mmio-mmio-device-discovery)=
 ## MMIO 设备发现
@@ -70,7 +70,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 * - `DeviceFeaturesSel`
   - `0x014`
   - W
-  - **设备（宿主机）特性字选择**
+  - **设备（主机）特性字选择**
 
         写入此寄存器可选择一组 32 个设备特性位，随后可通过读取 `DeviceFeatures` 访问这些位。
 * - `DriverFeatures`
@@ -106,7 +106,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - W
   - **virtqueue 大小**
 
-        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己将使用的队列大小通知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
+        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己要使用的队列大小告知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
     `QueueSize` 原称 `QueueNum`。
@@ -339,7 +339,11 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device)=
 ### 来自设备的通知
 
-内存映射 virtio 设备使用单一专用中断信号，当 `InterruptStatus` 说明中描述的至少一个位被置位时，该信号会置为有效。这就是设备向驱动发送已用缓冲区通知或配置变更通知的方式。
+内存映射 virtio 设备使用单一专用中断信号，当 `InterruptStatus` 说明中描述的至少一个位被置位时，该信号会置为有效。这就是设备向设备发送已用缓冲区通知或配置变更通知的方式。
+
+::::{note}
+译注：原文此处写作“to the device”（向设备），按上下文应为“向驱动”，疑为笔误，此处忠实保留。
+::::
 
 (drivernormative:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -389,7 +393,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 * - `HostFeaturesSel`
   - `0x014`
   - W
-  - **设备（宿主机）特性字选择**
+  - **设备（主机）特性字选择**
 * - `GuestFeatures`
   - `0x020`
   - W
@@ -425,7 +429,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - W
   - **virtqueue 大小**
 
-        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己将使用的队列大小通知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
+        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己要使用的队列大小告知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
     `QueueSize` 原称 `QueueNum`。
@@ -489,10 +493,10 @@ virtqueue 按以下步骤配置：
 通知机制保持不变。
 
 (sec:virtio-transport-options-virtio-over-mmio-features-reserved-for-future-use)=
-## 保留供未来使用的特性
+## 保留供将来使用的特性
 
-对于基于 MMIO 的 Virtio，其设备和驱动不支持以下特性：
+使用基于 MMIO 的 Virtio 的设备和驱动不支持以下特性：
 
 - VIRTIO_F_ADMIN_VQ
 
-这些特性保留供未来使用。
+这些特性保留供将来使用。

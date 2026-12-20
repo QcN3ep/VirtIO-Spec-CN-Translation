@@ -1,7 +1,7 @@
 (sec:conformance)=
 # 符合性
 
-本章列出了各类符合性目标及其对应的条款；这也构成了一份有用的检查清单，作者应当查阅该清单来检查自己的实现。
+本章列出了各个符合性目标及其各自对应的条款；这些条款同时也构成了一份实用的检查清单，请实现的作者对照它检查自己的实现。
 
 (sec:conformance-conformance-targets)=
 ## 符合性目标
@@ -935,9 +935,9 @@ RTC 设备**必须**符合以下规范性陈述：
 
 符合规范的实现**必须**是过渡实现或非过渡实现，参见 {numref}`{number} <intro:legacy-interface-terminology>`。
 
-实现**可以**选择为传统接口实现 OPTIONAL 支持，包括支持传统驱动或设备，条件是满足过渡设备与过渡驱动在传统接口方面的所有 MUST 或 REQUIRED 级别要求。
+实现**可以**选择为传统接口提供**可选**支持（包括支持传统驱动或设备），方法是满足传统接口中针对过渡设备和过渡驱动的全部 MUST 或 REQUIRED（即**必须**）级别要求。
 
-过渡实现在传统接口方面的要求位于以下列出的标题为“传统接口”的各节中：
+过渡实现在传统接口方面的要求位于下列名为“传统接口”的各节中：
 
 - 第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits-legacy-interface-a-note-on-feature-bits>` 节
 

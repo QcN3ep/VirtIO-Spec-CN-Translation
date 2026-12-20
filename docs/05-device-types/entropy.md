@@ -17,7 +17,7 @@ virtio 熵设备向客户机提供高质量的随机数据。
 (sec:device-types-entropy-device-feature-bits)=
 ## 特性位
 
-  目前没有定义
+  目前没有定义。
 
 (sec:device-types-entropy-device-device-configuration-layout)=
 ## 设备配置布局
@@ -32,20 +32,20 @@ virtio 熵设备向客户机提供高质量的随机数据。
 (sec:device-types-entropy-device-device-operation)=
 ## 设备操作
 
-驱动需要随机字节时，把一个或多个缓冲区的描述符放进队列。设备会用随机数据把这些缓冲区完全填满。
+当驱动需要随机字节时，它将一个或多个缓冲区的描述符放入队列。设备会用随机数据将缓冲区完全填满。
 
 (drivernormative:device-types-entropy-device-device-operation)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 ### 驱动要求：设备操作
 
-驱动**不得**把设备可读的缓冲区放进该队列。
+驱动**不得**将设备可读的缓冲区放入该队列。
 
-驱动**必须**检查设备写入的长度，据此判断收到了多少随机字节。
+驱动**必须**检查设备写入的长度，以确定收到了多少随机字节。
 
 (devicenormative:device-types-entropy-device-device-operation)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 ### 设备要求：设备操作
 
-设备**必须**向缓冲区写入一个或多个随机字节，但**可以**少于缓冲区的总长度。
+设备**必须**向缓冲区写入一个或多个随机字节，但**可以**不使用缓冲区的全部长度。

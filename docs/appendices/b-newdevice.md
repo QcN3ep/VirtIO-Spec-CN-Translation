@@ -20,7 +20,7 @@
 
 设备编号可以由 OASIS 委员会保留：请发送邮件至 virtio-comment@lists.linux.dev（需先通过 virtio-comment+subscribe@lists.linux.dev 订阅）以获得唯一编号。
 
-与此同时，对于实验性驱动，可以使用 65535 并向前递减。
+与此同时，实验性驱动可以从 65535 开始倒序选用编号。
 
 (sec:creating-new-device-types-how-many-msi-x-vectors-for-pci)=
 ## 需要多少个 MSI-X 向量？（适用于 PCI）
@@ -37,7 +37,7 @@
 (sec:creating-new-device-types-or-extending-the-device-how-to-define-a-new-device-part)=
 ## 如何定义新的设备部件？
 
-在创建新的设备部件或扩展设备部件结构时，需要考虑少量因素。如果新字段对全部或大多数设备类型都通用，则应当声明一个新的 `type` 值，将该新设备部件定义为通用设备部件。如果新字段是某个设备类型所独有的，则应当添加一个该设备类型专属的设备部件。
+在创建新的设备部件或扩展设备部件结构时，需要考虑以下几点。如果新字段对全部或大多数设备类型都通用，则应当申请一个新的 `type` 值，将新设备部件定义为通用设备部件。如果新字段是某个设备类型所独有的，则应当添加一个该设备类型专属的设备部件。
 
 (sec:creating-new-device-types-or-extending-the-device-when-to-define-a-new-device-part)=
 ## 何时定义新的设备部件？

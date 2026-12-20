@@ -1,7 +1,7 @@
 (sec:device-types-network-device)=
 # 网络设备
 
-virtio 网络设备是一个虚拟网络接口控制器。它由一条虚拟以太网链路构成，把设备接到以太网上。设备有发送队列和接收队列。驱动向接收 virtqueue 中加入空缓冲区，设备从链路上收到报文后，把这些报文放进接收 virtqueue 的缓冲区。驱动把待发出的报文加入发送 virtqueue，设备从发送 virtqueue 取出这些报文发到链路上。设备可以有一条控制 virtqueue，驱动用它动态调整已初始化设备的各种特性。
+virtio 网络设备是一个虚拟网络接口控制器。它由一条虚拟以太网链路构成，把设备接到以太网上。设备具有发送队列和接收队列。驱动向接收 virtqueue 中加入空缓冲区。设备从链路接收传入的报文，并将这些报文放入接收 virtqueue 的缓冲区。驱动将待发送的报文加入发送 virtqueue，设备从发送 virtqueue 中取出这些报文并发送到链路上。设备可以有一个控制 virtqueue，驱动使用控制 virtqueue 动态调整已初始化设备的各项特性。
 
 (sec:device-types-network-device-device-id)=
 ## 设备 ID
@@ -29,8 +29,7 @@ virtio 网络设备是一个虚拟网络接口控制器。它由一条虚拟以�
 2N
 : controlq
 
- VIRTIO_NET_F_MQ 和 VIRTIO_NET_F_RSS 都没有协商时 N=1，否则 N 由
- `max_virtqueue_pairs` 决定。
+ 若 VIRTIO_NET_F_MQ 和 VIRTIO_NET_F_RSS 均未协商，则 N=1；否则 N 由 `max_virtqueue_pairs` 设定。
 
 controlq 是可选的，只有在协商了 VIRTIO_NET_F_CTRL_VQ 时才存在。
 
@@ -47,11 +46,10 @@ VIRTIO_NET_F_CTRL_GUEST_OFFLOADS (2)
 : 支持通过控制通道重新配置卸载。
 
 VIRTIO_NET_F_MTU(3)
-: 支持报告设备最大 MTU。如果设备提供该特性，它会把最大 MTU
-      告知驱动。如果协商了该特性，驱动就把 `mtu` 当作最大 MTU 值。
+: 支持报告设备的最大 MTU。若设备提供该特性，设备会将其最大 MTU 的值告知驱动。若已协商该特性，驱动将 `mtu` 用作最大 MTU 值。
 
 VIRTIO_NET_F_MAC (5)
-: 设备已给出 MAC 地址。
+: 设备具有给定的 MAC 地址。
 
 VIRTIO_NET_F_GUEST_TSO4 (7)
 : 驱动能接收 TSOv4。
@@ -81,7 +79,7 @@ VIRTIO_NET_F_MRG_RXBUF (15)
 : 驱动可以合并接收缓冲区。
 
 VIRTIO_NET_F_STATUS (16)
-: 配置中的 status 字段可用。
+: 配置空间中的状态字段可用。
 
 VIRTIO_NET_F_CTRL_VQ (17)
 : 控制通道可用。
@@ -108,7 +106,7 @@ VIRTIO_NET_F_DEVICE_STATS(50)
 : 设备可以通过控制 virtqueue 向驱动提供设备级统计信息。
 
 VIRTIO_NET_F_HASH_TUNNEL(51)
-: 设备支持对封装报文做内层头哈希。
+: 设备支持对封装报文计算内层头哈希。
 
 VIRTIO_NET_F_VQ_NOTF_COAL(52)
 : 设备支持 virtqueue 通知合并。
@@ -123,21 +121,19 @@ VIRTIO_NET_F_GUEST_USO6 (55)
 : 驱动能接收 USOv6 报文。
 
 VIRTIO_NET_F_HOST_USO (56)
-: 设备能接收 USO 报文。与 UFO（把报文分片）不同，
-   USO 把大的 UDP 报文切成若干段，每一小段都带 UDP 头。
+: 设备能接收 USO 报文。与 UFO（对报文进行分片）不同，USO 将大的 UDP 报文拆分为若干段，其中每个较小的报文都带有 UDP 头。
 
 VIRTIO_NET_F_HASH_REPORT(57)
-: 设备可以按报文报告哈希值以及所算哈希的类型。
+: 设备可以报告每个报文的哈希值以及所计算哈希的类型。
 
 VIRTIO_NET_F_GUEST_HDRLEN(59)
-: 驱动可以提供准确的 `hdr_len` 值。设备知道准确的头部长度是有好处的。
+: 驱动可以提供准确的 `hdr_len` 值。设备可因获知准确的头部长度而受益。
 
 VIRTIO_NET_F_RSS(60)
-: 设备支持 RSS（接收端缩放），用 Toeplitz 哈希计算，并可为接收分流
-      配置哈希参数。
+: 设备支持 RSS（接收端缩放），采用 Toeplitz 哈希计算，并可为接收分流配置哈希参数。
 
 VIRTIO_NET_F_RSC_EXT(61)
-: 设备能处理重复 ACK，并报告合并的分段数和重复 ACK 数。
+: 设备能处理重复 ACK，并报告已合并的分段数和重复 ACK 数。
 
 VIRTIO_NET_F_STANDBY(62)
 : 设备可以作为同 MAC 地址主设备的备用设备。
@@ -161,14 +157,10 @@ VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM (68)
 : 设备能处理由 UDP 隧道承载、且外层头带部分校验和的报文。
 
 VIRTIO_NET_F_OUT_NET_HEADER(69)
-: 驱动可以提供 `outer_nh_offset` 值。这样设备不必读报文就能算出
-   外层网络头偏移。
+: 驱动可以提供 `outer_nh_offset` 值（外层网络头的起始位置）。设备因此无需读取报文来计算外层网络头偏移，从而获益。
 
 VIRTIO_NET_F_IPSEC(70)
-: 设备支持内联 IPsec 处理。协商 VIRTIO_NET_F_IPSEC 后，
-   `struct virtio_net_hdr` 的大小会扩展到包含 `sturct ipsec_resource_hdr`
-   字段。设备提供 IPsec 特性时，**应当**同时提供
-   VIRTIO_NET_F_OUT_NET_HEADER 特性。
+: 设备支持内联 IPsec 处理。协商 VIRTIO_NET_F_IPSEC 后，`struct virtio_net_hdr` 的大小会扩展到 `sturct ipsec_resource_hdr` 字段为止。设备提供 IPsec 特性时，**应当**同时提供 VIRTIO_NET_F_OUT_NET_HEADER 特性。
 
 (sec:device-types-network-device-feature-bits-feature-bit-requirements)=
 ### 特性位之间的依赖
@@ -194,8 +186,7 @@ VIRTIO_NET_F_GUEST_USO6
 : 依赖 VIRTIO_NET_F_GUEST_CSUM。
 
 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO
-: 依赖 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、
-     VIRTIO_NET_F_GUEST_USO4 和 VIRTIO_NET_F_GUEST_USO6。
+: 依赖 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、VIRTIO_NET_F_GUEST_USO4 和 VIRTIO_NET_F_GUEST_USO6。
 
 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM
 : 依赖 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO。
@@ -216,8 +207,7 @@ VIRTIO_NET_F_HOST_USO
 : 依赖 VIRTIO_NET_F_CSUM。
 
 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO
-: 依赖 VIRTIO_NET_F_HOST_TSO4、VIRTIO_NET_F_HOST_TSO6
-     和 VIRTIO_NET_F_HOST_USO。
+: 依赖 VIRTIO_NET_F_HOST_TSO4、VIRTIO_NET_F_HOST_TSO6 和 VIRTIO_NET_F_HOST_USO。
 
 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM
 : 依赖 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO。
@@ -250,28 +240,23 @@ VIRTIO_NET_F_VQ_NOTF_COAL
 : 依赖 VIRTIO_NET_F_CTRL_VQ。
 
 VIRTIO_NET_F_HASH_TUNNEL
-: 依赖 VIRTIO_NET_F_CTRL_VQ，同时还需要 VIRTIO_NET_F_RSS 或
-     VIRTIO_NET_F_HASH_REPORT。
+: 依赖 VIRTIO_NET_F_CTRL_VQ，同时还依赖 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT。
 
 VIRTIO_NET_F_RSS_CONTEXT
 : 依赖 VIRTIO_NET_F_CTRL_VQ 和 VIRTIO_NET_F_RSS。
 
 ::::{note}
-UDP_TUNNEL_GSO_CSUM 与 UDP_TUNNEL_GSO 之间的依赖方向，故意与普通 GSO
-特性同普通校验和卸载之间的关系相反。原因是 UDP 隧道校验和卸载对非 GSO
-报文几乎没有收益，而在硬件里实现起来又相当复杂。
+UDP_TUNNEL_GSO_CSUM 与 UDP_TUNNEL_GSO 之间的依赖方向，有意与普通 GSO 特性和普通校验和卸载之间的依赖方向相反，原因是 UDP 隧道校验和卸载对非 GSO 报文收益甚微，而在硬件中实现又相当复杂。
 ::::
 
 (sec:device-types-network-device-feature-bits-legacy-interface-feature-bits)=
 ### 传统接口：特性位
 
 VIRTIO_NET_F_GSO (6)
-: 设备能处理任何 GSO 类型的报文。这个位本来是想表示分段卸载支持，
-  但后来的研究表明需要多个位才能表达清楚。
+: 设备能处理任何 GSO 类型的报文。该位原本用于表示支持分段卸载，但进一步研究后发现需要多个位才能表达。
 
 VIRTIO_NET_F_GUEST_RSC4 (41)
-: 设备合并 TCP/IP v4 报文。这是某个 hypervisor 补丁为认证目的实现的，
-  目前的 Windows 驱动依赖它。如果 virtio-net 设备报告该特性，它反而不工作。
+: 设备合并 TCP/IP v4 报文。该特性由虚拟机监控器（hypervisor）的一个补丁为认证目的而实现，当前的 Windows 驱动依赖于它。如果 virtio-net 设备报告该特性，它将无法正常工作。
 
 VIRTIO_NET_F_GUEST_RSC6 (42)
 : 设备合并 TCP/IP v6 报文。与 VIRTIO_NET_F_GUEST_RSC4 类似。
@@ -280,7 +265,7 @@ VIRTIO_NET_F_GUEST_RSC6 (42)
 (sec:device-types-block-device-feature-bits-device-configuration-layout)=
 ## 设备配置布局
 
-网络设备使用下面的设备配置布局。所有设备配置字段对驱动都是只读的。
+网络设备的设备配置布局如下。所有设备配置字段对驱动都是只读的。
 
 ```c
 struct virtio_net_config {
@@ -299,28 +284,28 @@ struct virtio_net_config {
 
 `mac` 地址字段总是存在（不过只有设置了 VIRTIO_NET_F_MAC 时才有效）。
 
-只有设置了 VIRTIO_NET_F_STATUS，`status` 才存在。目前为 status 字段定义了两个位：VIRTIO_NET_S_LINK_UP 和 VIRTIO_NET_S_ANNOUNCE。
+只有设置了 VIRTIO_NET_F_STATUS，`status` 才存在。目前为状态字段定义了两个位：VIRTIO_NET_S_LINK_UP 和 VIRTIO_NET_S_ANNOUNCE。
 
 ```c
 #define VIRTIO_NET_S_LINK_UP     1
 #define VIRTIO_NET_S_ANNOUNCE    2
 ```
 
-下一个字段 `max_virtqueue_pairs` 只在设置了 VIRTIO_NET_F_MQ 或 VIRTIO_NET_F_RSS 时存在。只要协商了其中至少一个特性，该字段就给出可配置的发送 virtqueue 和接收 virtqueue 各自的个数上限（分别是 receiveq1……receiveqN 和 transmitq1……transmitqN）。
+下一个字段 `max_virtqueue_pairs` 只在设置了 VIRTIO_NET_F_MQ 或 VIRTIO_NET_F_RSS 时存在。该字段指定在协商了其中至少一个特性后，可配置的发送 virtqueue 和接收 virtqueue 各自的最大数量（分别为 receiveq1……receiveqN 和 transmitq1……transmitqN）。
 
-再下一个字段 `mtu` 只在设置了 VIRTIO_NET_F_MTU 时存在，给出驱动可使用的最大 MTU。
+再下一个字段 `mtu` 只在设置了 VIRTIO_NET_F_MTU 时存在，它指定驱动可使用的最大 MTU。
 
 接下来两个字段 `speed` 和 `duplex` 只在设置了 VIRTIO_NET_F_SPEED_DUPLEX 时存在。
 
-`speed` 是设备速率，单位 1 Mbit/s，取值 0 到 0x7fffffff；速率未知时为 0xffffffff。
+`speed` 为设备速率，以 1 Mbit/s 为单位，取值范围为 0 到 0x7fffffff；速率未知时为 0xffffffff。
 
 `duplex` 取值 0x01 表示全双工，0x00 表示半双工，0xff 表示双工状态未知。
 
-`speed` 和 `duplex` 都可能变化，因此驱动收到配置变更通知后应当重新读取这两个值。
+`speed` 和 `duplex` 都可能变化，因此驱动在收到配置变更通知后应重新读取这两个值。
 
-下一个字段 `rss_max_key_size` 只在设置了 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT 时存在，给出支持的 RSS 密钥最大长度（字节）。
+下一个字段 `rss_max_key_size` 只在设置了 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT 时存在，它指定所支持的 RSS 密钥的最大长度（以字节为单位）。
 
-下一个字段 `rss_max_indirection_table_length` 只在设置了 VIRTIO_NET_F_RSS 时存在，给出 RSS 间接表最多可以有多少个 16 位表项。
+下一个字段 `rss_max_indirection_table_length` 只在设置了 VIRTIO_NET_F_RSS 时存在，它指定 RSS 间接表中 16 位表项的最大数量。
 
 再下一个字段 `supported_hash_types` 只在设备支持哈希计算时存在，即设置了 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT 时。
 
@@ -328,7 +313,7 @@ struct virtio_net_config {
 
 字段 `supported_tunnel_types` 只在设备支持内层头哈希时存在，即设置了 VIRTIO_NET_F_HASH_TUNNEL 时。
 
-`supported_tunnel_types` 字段包含设备支持做内层头哈希的封装类型的位掩码。封装类型见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`。
+`supported_tunnel_types` 字段是一个位掩码，表示设备支持对哪些封装类型计算内层头哈希。封装类型见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`。
 
 (devicenormative:device-types-network-device-device-configuration-layout)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -345,7 +330,7 @@ struct virtio_net_config {
 
 VIRTIO_NET_F_MTU 成功协商之后，设备**不得**把 `gso_type` 为 NONE 或 ECN、且大小超过 `mtu`（加上底层以太网头长度）的接收报文交给驱动。
 
-VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE 或 ECN、大小不超过 `mtu`（加上底层以太网头长度）的发送报文，且不得分片。
+VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE 或 ECN、大小不超过 `mtu`（加上底层以太网头长度）的发送报文，且不进行分片。
 
 如果设备提供 VIRTIO_NET_F_RSS 或 VIRTIO_NET_F_HASH_REPORT，**必须**把 `rss_max_key_size` 设为至少 40。
 
@@ -353,11 +338,11 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
 
 如果驱动协商了 VIRTIO_NET_F_STANDBY 特性，设备**可以**充当同 MAC 地址主设备的备用设备。
 
-如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`speed` **必须**是设备速率，单位 1 Mbit/s，取值 0 到 0x7ffffffff；未知时为 0xfffffffff。
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`speed` **必须**为设备速率，以 1 Mbit/s 为单位，取值范围为 0 到 0x7ffffffff；未知时为 0xfffffffff。
 
 如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`duplex` **必须**取 0x00 表示全双工、0x01 表示半双工、0xff 表示未知。
 
-如果 VIRTIO_NET_F_SPEED_DUPLEX 和 VIRTIO_NET_F_STATUS 都已协商，那么只要 `status` 中置着 VIRTIO_NET_S_LINK_UP，设备**不应当**改变 `speed` 和 `duplex` 字段。
+如果 VIRTIO_NET_F_SPEED_DUPLEX 和 VIRTIO_NET_F_STATUS 都已协商，那么只要 `status` 中的 VIRTIO_NET_S_LINK_UP 处于置位状态，设备就**不应当**改变 `speed` 和 `duplex` 字段。
 
 如果设备不提供 VIRTIO_NET_F_CTRL_VQ，**不应当**提供 VIRTIO_NET_F_HASH_REPORT。
 
@@ -368,11 +353,11 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
 ```
 ### 驱动要求：设备配置布局
 
-驱动**不得**写任何设备配置字段。
+驱动**不得**写入任何设备配置字段。
 
 如果设备提供 VIRTIO_NET_F_MAC，驱动**应当**协商它。协商了 VIRTIO_NET_F_MAC 特性后，驱动**必须**把网卡的物理地址设为 `mac`；否则**应当**使用本地管理（locally-administered）的 MAC 地址（见 {ref}`IEEE 802 <intro:ieee-802>` 的“9.2 48-bit universal LAN MAC addresses”）。
 
-如果驱动没有协商 VIRTIO_NET_F_STATUS 特性，**应当**认为链路是通的；否则**应当**从 `status` 的最低位读取链路状态。
+如果驱动没有协商 VIRTIO_NET_F_STATUS 特性，**应当**认为链路处于活动状态；否则**应当**从 `status` 的最低位读取链路状态。
 
 如果设备提供 VIRTIO_NET_F_MTU，驱动**应当**协商它。
 
@@ -380,7 +365,7 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
 
 如果驱动协商了 VIRTIO_NET_F_MTU，**不得**发送大小超过 `mtu`（加上底层以太网头长度）、`gso_type` 为 NONE 或 ECN 的报文。
 
-如果设备提供 VIRTIO_NET_F_STANDBY 特性，驱动**应当**协商。
+如果设备提供 VIRTIO_NET_F_STANDBY 特性，驱动**应当**协商该特性。
 
 如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，驱动**必须**把大于 0x7fffffff 的任何 `speed` 取值，以及不匹配 0x00 或 0x01 的任何 `duplex` 取值，都视为未知值。
 
@@ -396,66 +381,42 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
 
 使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_net_config 中的 `status` 和 `max_virtqueue_pairs`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-使用传统接口时，`mac` 对驱动可写，这给驱动提供了一种不协商 VIRTIO_NET_F_CTRL_MAC_ADDR 就能更新 MAC 的途径。
+使用传统接口时，`mac` 对驱动可写，这为驱动提供了一种无需协商 VIRTIO_NET_F_CTRL_MAC_ADDR 即可更新 MAC 地址的途径。
 
 (sec:device-types-network-device-device-initialization)=
 ## 设备初始化
 
-驱动一般会这样完成初始化：
+驱动通常按如下方式完成初始化：
 
-1. 发现并初始化接收、发送 virtqueue，每种最多 N 条。如果协商了
-     VIRTIO_NET_F_MQ 特性位，N=`max_virtqueue_pairs`，否则 N=1。
+1. 识别并初始化接收 virtqueue 和发送 virtqueue，每种最多 N 个。如果协商了 VIRTIO_NET_F_MQ 特性位，则 N=`max_virtqueue_pairs`，否则 N=1。
 
-2. 如果协商了 VIRTIO_NET_F_CTRL_VQ 特性位，发现控制 virtqueue。
+2. 如果协商了 VIRTIO_NET_F_CTRL_VQ 特性位，则识别控制 virtqueue。
 
-3. 在接收队列中放入缓冲区：见 {numref}`{number} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>`。
+3. 向接收队列填充缓冲区：见 {numref}`{number} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>`。
 
-4. 即使有 VIRTIO_NET_F_MQ，默认也只用到 receiveq1、transmitq1 和
-     controlq。驱动要发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令，
-     指明要使用多少对发送、接收队列。
+4. 即使协商了 VIRTIO_NET_F_MQ，默认也只使用 receiveq1、transmitq1 和 controlq。驱动会发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令，指定要使用的发送队列和接收队列的数量。
 
-5. 如果设置了 VIRTIO_NET_F_MAC 特性位，配置空间的 `mac` 项给出
-     设备的“物理”地址，否则驱动通常会生成一个随机的本地 MAC 地址。
+5. 如果设置了 VIRTIO_NET_F_MAC 特性位，配置空间中的 `mac` 项给出设备的“物理”地址；否则驱动通常会生成一个随机的本地 MAC 地址。
 
-6. 如果协商了 VIRTIO_NET_F_STATUS 特性位，链路状态取自 `status`
-     的最低位；否则驱动认为链路是通的。
+6. 如果协商了 VIRTIO_NET_F_STATUS 特性位，链路状态取自 `status` 的最低位；否则驱动认为链路处于活动状态。
 
-7. 注重性能的驱动会协商 VIRTIO_NET_F_CSUM 特性，表示它可以发送
-     不带校验和的报文。
+7. 注重性能的驱动会协商 VIRTIO_NET_F_CSUM 特性，表明它将生成不带校验和的报文。
 
-8. 如果协商了该特性，驱动还可以协商 VIRTIO_NET_F_HOST_TSO4（IPv4
-     TCP）、VIRTIO_NET_F_HOST_TSO6（IPv6 TCP）、VIRTIO_NET_F_HOST_UFO
-     （UDP 分片）和 VIRTIO_NET_F_HOST_USO（UDP 分段）特性，使用
-     TCP 分段或 UDP 分段/分片卸载。
+8. 如果协商了该特性，驱动可以通过协商 VIRTIO_NET_F_HOST_TSO4（IPv4 TCP）、VIRTIO_NET_F_HOST_TSO6（IPv6 TCP）、VIRTIO_NET_F_HOST_UFO（UDP 分片）和 VIRTIO_NET_F_HOST_USO（UDP 分段）特性，使用 TCP 分段卸载或 UDP 分段/分片卸载。
 
-9. 如果协商了 VIRTIO_NET_F_HOST_TSO6、VIRTIO_NET_F_HOST_TSO4 和
-     VIRTIO_NET_F_HOST_USO 这几个分段特性，驱动还可以在 UDP 封装之上
-     使用 TCP 分段或 UDP 分段卸载——前提是外层头不需要校验和，例如外层
-     UDP 校验和为零——办法是协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 特性。
-     UDP 隧道上的 GSO 报文带两套头部：外层一套，内层一套。外层传输协议
-     是 UDP，内层可以是 TCP 也可以是 UDP。只支持一层封装卸载。
+9. 如果协商了 VIRTIO_NET_F_HOST_TSO6、VIRTIO_NET_F_HOST_TSO4 和 VIRTIO_NET_F_HOST_USO 这几个分段特性，那么在外层头不需要计算校验和时（例如外层 UDP 校验和为零），驱动可以通过协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 特性，在 UDP 封装卸载之上使用 TCP 分段或 UDP 分段。UDP 隧道 GSO 报文带有两组头部：外层头部和内层头部。外层传输协议为 UDP，内层可以是 TCP 或 UDP。仅支持单层封装卸载。
 
-10. 如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO，驱动还可以在
-      外层头需要校验和卸载的 UDP 封装之上使用 TCP 或 UDP 分段，
-      办法是协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性。
+10. 如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO，驱动还可以通过协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，在外层头需要校验和卸载的 UDP 封装之上使用 TCP 分段或 UDP 分段。
 
-11. 反向的特性也有：驱动可以通过协商这些特性来减轻虚拟设备的工作量。
-    例如同一系统上两台客户机之间传输的网络报文，如果双方都接受，
-    根本就不需要校验和，也不需要分段。
-     VIRTIO_NET_F_GUEST_CSUM 特性表示可以接收带部分校验和的报文；
-    如果可以，那么 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、
-     VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_ECN、VIRTIO_NET_F_GUEST_USO4、
-     VIRTIO_NET_F_GUEST_USO6、VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 和
-     VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 就是上述各特性的输入侧对应项。
-     见下文 {numref}`{number} {name} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>` 和
-    {numref}`{number} {name} <sec:device-types-network-device-device-operation-processing-of-incoming-packets>`。
+11. 也有相反方向的对应特性：驱动可以通过协商这些特性，为虚拟设备减少一些工作。例如，在同一系统上的两台客户机之间传输的网络报文，如果双方客户机都允许，可能根本不需要计算校验和，也不需要分段。
+     VIRTIO_NET_F_GUEST_CSUM 特性表示可以接收带部分校验和的报文；在此基础上，VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_ECN、VIRTIO_NET_F_GUEST_USO4、VIRTIO_NET_F_GUEST_USO6、VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 和 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 是上述各特性在接收方向上的对应特性。见下文 {numref}`{number} {name} <sec:device-types-network-device-device-operation-setting-up-receive-buffers>` 和 {numref}`{number} {name} <sec:device-types-network-device-device-operation-processing-of-incoming-packets>`。
 
-真正最简的驱动只会接受 VIRTIO_NET_F_MAC，其余一概不管。
+真正最精简的驱动只会接受 VIRTIO_NET_F_MAC，而忽略其他所有特性。
 
 (sec:device-types-network-device-device-and-driver-capabilities)=
-## 设备与驱动的 capabilities
+## 设备与驱动能力
 
-网络设备有以下 capabilities。
+网络设备具有以下能力。
 
 ::::{list-table}
 :header-rows: 1
@@ -524,7 +485,7 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
   - 表示通过控制 virtqueue 命令完成的设备配置，见 {numref}`{number} <sec:device-types-network-device-device-parts-virtio-net-dev-part-cvq-cfg-part>`
 * - 0x201 - 0x5FF
   - -
-  - 保留备将来使用
+  - 保留供将来使用
 ::::
 
 (sec:device-types-network-device-device-parts-virtio-net-dev-part-cvq-cfg-part)=
@@ -540,11 +501,11 @@ struct virtio_net_dev_part_cvq_selector {
 };
 ```
 
-每一项具体配置都对应一个 VIRTIO_NET_DEV_PART_CVQ_CFG_PART 类型的设备部件，每个部件由唯一的选择器值标识。选择器 `device_type_raw` 的格式为 `struct virtio_net_dev_part_cvq_selector`。
+每一项单独的配置都对应一个 VIRTIO_NET_DEV_PART_CVQ_CFG_PART 类型的设备部件，每个部件由唯一的选择器值标识。选择器 `device_type_raw` 的格式为 `struct virtio_net_dev_part_cvq_selector`。
 
 选择器由 `class` 和 `command` 两个字段组成，分别对应 `struct virtio_net_ctrl` 中定义的 `class` 和 `command`，详见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>` 的相关各节。
 
-每个部件选择器对应的取值，格式与该节所述相应的 `command-specific-data` 相同。
+每个部件的选择器所对应的值，其格式与 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>` 相关各节中所述的相应 `command-specific-data` 相同。
 
 例如 `class` 为 VIRTIO_NET_CTRL_MAC 时，`command` 可以是 VIRTIO_NET_CTRL_MAC_TABLE_SET 或 VIRTIO_NET_CTRL_MAC_ADDR_SET；当 `command` 为 VIRTIO_NET_CTRL_MAC_TABLE_SET 时，`value` 的格式为 `struct virtio_net_ctrl_mac`。
 
@@ -583,14 +544,14 @@ struct virtio_net_dev_part_cvq_selector {
   - VIRTIO_NET_CTRL_MQ_HASH_CONFIG
 ::::
 
-对于命令选择器 VIRTIO_NET_CTRL_VLAN_ADD，设备部件是一整张 VLAN 表。
+对于命令选择器 VIRTIO_NET_CTRL_VLAN_ADD，设备部件由整个 VLAN 表构成。
 
 `reserved` 为保留字段，置为零。
 
 (sec:device-types-network-device-device-operation)=
 ## 设备操作
 
-报文通过放入 transmitq1……transmitqN 来发送，接收报文用的缓冲区则放入 receiveq1……receiveqN。无论哪种情况，报文本身前面都有一个头部：
+发送报文时，将报文放入 transmitq1……transmitqN；用于接收报文的缓冲区则放入 receiveq1……receiveqN。无论哪种情况，报文本身之前都有一个头部：
 
 ```c
 struct virtio_net_hdr {
@@ -633,289 +594,223 @@ struct virtio_net_hdr {
 };
 ```
 
-controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>` 节。
+controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue>` 节中进一步描述。
 
 (sec:device-types-network-device-device-operation-legacy-interface-device-operation)=
 ### 传统接口：设备操作
 
 使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 `struct virtio_net_hdr` 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-传统驱动只在协商了 VIRTIO_NET_F_MRG_RXBUF 时，才在 `struct virtio_net_hdr` 中给出 `num_buffers`；没有该特性时，结构要短 2 字节。
+传统驱动只在协商了 VIRTIO_NET_F_MRG_RXBUF 时，才在 `struct virtio_net_hdr` 中给出 `num_buffers`；未协商该特性时，该结构短 2 个字节。
 
 使用传统接口时，驱动**应当**忽略发送队列和 controlq 的已用长度值。
 
 ::::{note}
-过去有些设备会把描述符总长度写在那里，哪怕实际上并没有写入数据。
+历史上，有些设备会在此处填入描述符的总长度，即使实际上并没有写入任何数据。
 ::::
 
 (sec:device-types-network-device-device-operation-packet-transmission)=
 ### 报文发送
 
-发送单个报文很简单，但会因驱动协商的特性不同而不同。
+发送单个报文很简单，但具体做法因驱动所协商的特性而异。
 
-1. 驱动可以发送校验和完整的报文。这种情况下 `flags` 为零，
-     `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE。
+1. 驱动可以发送已完整计算校验和的报文。这种情况下，`flags` 为零，`gso_type` 为 VIRTIO_NET_HDR_GSO_NONE。
 
-2. 协商了 VIRTIO_NET_F_OUT_NET_HEADER 时，驱动**可以**视情况给出
-      `outer_nh_offset` 值。`outer_nh_offset` 非零表示报文中有一个合法的
-      外层网络头，并给出它相对报文起始处的字节偏移；否则**不得**使用
-      `outer_nh_offset`。
+2. 协商了 VIRTIO_NET_F_OUT_NET_HEADER 时，驱动**可以**提供 `outer_nh_offset` 值。`outer_nh_offset` 为非零值时，表示报文中存在有效的外层网络头，并指定该头相对于报文起始处的字节偏移；否则**不得**使用 `outer_nh_offset`。
 
 3. 如果驱动协商了 VIRTIO_NET_F_CSUM，它可以跳过报文校验和的计算：
 
-   - `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM；
+   - `flags` 中设置了 VIRTIO_NET_HDR_F_NEEDS_CSUM；
 
    - `csum_start` 设为报文中开始计算校验和的偏移；
 
-   - `csum_offset` 表示从 csum_start 起多少字节之后，由设备放入新的
-         （16 位反码）校验和；
+   - `csum_offset` 表示设备将新的（16 位反码）校验和放在 csum_start 之后多少字节处；
 
-   - 报文中的 TCP 校验和字段设为 TCP 伪头的和，这样把它替换成
-         TCP 头与正文的反码校验和之后，就能得到正确结果。
+   - 报文中的 TCP 校验和字段设为 TCP 伪头的和，这样将其替换为 TCP 头和正文的反码校验和之后，即可得到正确结果。
 
    ::::{note}
-   例如一个带部分校验和的 TCP（IPv4）报文：它有一个 14 字节的以太网头、
-   20 字节的 IP 头，随后是 TCP 头（TCP 校验和字段位于该头内偏移 16 字节处）。
-   `csum_start` 为 14+20 = 34（TCP 校验和包含 TCP 头自身），`csum_offset`
-   为 16。如果该报文置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则上述校验和字段指的是内层头的
-   校验和，见下面的例子。
+   例如，考虑一个带部分校验和的 TCP（IPv4）报文。它有 14 字节的以太网头和 20 字节的 IP 头，其后是 TCP 头（TCP 校验和字段位于该头内偏移 16 字节处）。`csum_start` 为 14+20 = 34（TCP 校验和包含 TCP 头），`csum_offset` 为 16。如果该报文设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则上述校验和字段指的是内层头的校验和，见下面的示例。
    ::::
 
-4. 如果驱动协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 或 UFO，而报文需要
-     TCP 分段、UDP 分段或分片，则 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4、
-     TCPV6、UDP_L4 或 UDP（否则置为 VIRTIO_NET_HDR_GSO_NONE）。这种情况下
-     可以发送大于 1514 字节的报文：元数据说明了如何复制报文头，把报文切成
-     更小的报文。其余 gso 字段的设置如下：
+4. 如果驱动协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 或 UFO，且报文需要进行 TCP 分段、UDP 分段或分片，则 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV4、TCPV6、UDP_L4 或 UDP（否则设为 VIRTIO_NET_HDR_GSO_NONE）。这种情况下，可以发送大于 1514 字节的报文：元数据指明如何复制报文头，以便将其切分为更小的报文。其他 gso 字段的设置如下：
 
-   - 如果协商了 VIRTIO_NET_F_GUEST_HDRLEN 特性，`hdr_len` 表示每个报文
-         需要复制的头部长度，即从报文起始处到传输层载荷起始处的字节数。
-         若 `gso_type` 置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
-         VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 涵盖一直到内层
-         传输层（含）的所有头部。否则，如果未协商 VIRTIO_NET_F_GUEST_HDRLEN
-         特性，`hdr_len` 只是给设备的提示，说明需要保留多少字节的头部复制到
-         每个报文中，通常取包含传输层头在内的头部长度[^fn1]。
+   - 如果已协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，`hdr_len` 表示每个报文需要复制的头部长度，即从报文起始处到传输层载荷起始处的字节数。如果 `gso_type` 设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 涵盖直到内层传输层头（含）为止的所有头部。否则，如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，`hdr_len` 是给设备的提示，说明需要保留多少字节的头部以复制到每个报文中，通常设为包括传输层头在内的头部长度[^fn1]。
 
      ::::{note}
-     有些设备知道准确的头部长度会更好。
+     有些设备可因获知准确的头部长度而受益。
      ::::
 
-   - `gso_size` 是每个报文在该头部之后的最大长度（也就是 MSS）。
+   - `gso_size` 是每个报文在该头部之后的最大长度（即 MSS）。
 
-   - 如果驱动协商了 VIRTIO_NET_F_HOST_ECN 特性，`gso_type` 中的
-         VIRTIO_NET_HDR_GSO_ECN 位表示该 TCP 报文置起了 ECN 位[^fn2]。
+   - 如果驱动协商了 VIRTIO_NET_F_HOST_ECN 特性，`gso_type` 中的 VIRTIO_NET_HDR_GSO_ECN 位表示该 TCP 报文设置了 ECN 位[^fn2]。
 
-5. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 特性，且 `gso_type`
-     置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
-     VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 GSO 协议封装在 UDP 隧道中。
-     如果外层 UDP 头需要校验和，驱动必须额外协商
-     VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性并相应卸载外层校验和；
-     否则外层 UDP 头不得要求校验和校验，即外层 UDP 校验和必须是 UDP RFC 768
-     定义的 0（0x0）。其余与隧道相关的字段说明如何复制报文头、把报文切成
-     更小的报文：
+5. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 特性，且 `gso_type` 设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 GSO 协议封装在 UDP 隧道中。如果外层 UDP 头需要计算校验和，驱动必须已额外协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，并相应地卸载外层校验和；否则，外层 UDP 头必须不要求校验和验证，即外层 UDP 校验和必须为 UDP RFC 768 所定义的正零（0x0）。其他与隧道相关的字段指明如何复制报文头，以便将其切分为更小的报文：
 
-   - `outer_th_offset` 字段表示报文中的外层传输头。它不同于 `csum_start`，
-         后者指向报文中的内层传输头。
+   - `outer_th_offset` 字段指明报文中外层传输层头的位置。该字段与 `csum_start` 不同，后者指向报文中的内层传输层头。
 
-   - `inner_nh_offset` 字段表示报文中的内层网络头。
+   - `inner_nh_offset` 字段指明报文中内层网络头的位置。
 
    ::::{note}
-   例如一个带部分校验和的 TCP（IPv4）报文，走 Geneve UDP 隧道（外层也是
-   IPv4），没有隧道选项。与隧道类型相关的唯一变量就是隧道头长度。该报文有
-   14 字节外层以太网头、20 字节外层 IP 头、8 字节 UDP 头（校验和为 0）、
-   8 字节 Geneve 头、14 字节内层以太网头、20 字节内层 IP 头，然后是 TCP 头
-   （TCP 校验和字段位于该头内偏移 16 字节处）。`csum_start` 为
-   14+20+8+8+14+20 = 84（TCP 校验和包含 TCP 头），`csum_offset` 为 16。
-   `inner_nh_offset` 为 14+20+8+8+14 = 62，`outer_th_offset` 为 14+20+8 = 42，
-   `gso_type` 为 VIRTIO_NET_HDR_GSO_TCPV4 | VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 = 0x21。
+   例如，考虑一个经由 Geneve UDP 隧道（同样为 IPv4）承载、不带隧道选项、带部分校验和的 TCP（IPv4）报文。与隧道类型相关的唯一变量是隧道头长度。该报文有 14 字节的外层以太网头、20 字节的外层 IP 头，其后是 8 字节的 UDP 头（校验和值为 0）、8 字节的 Geneve 头、14 字节的内层以太网头、20 字节的内层 IP 头，以及 TCP 头（TCP 校验和字段位于该头内偏移 16 字节处）。`csum_start` 为 14+20+8+8+14+20 = 84（TCP 校验和包含 TCP 头），`csum_offset` 为 16。`inner_nh_offset` 为 14+20+8+8+14 = 62，`outer_th_offset` 为 14+20+8 = 42，`gso_type` 为 VIRTIO_NET_HDR_GSO_TCPV4 | VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 = 0x21。
    ::::
 
-6. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，所发报文是
-     封装在 UDP 隧道中的 GSO 报文，且外层 UDP 头需要校验和，驱动可以跳过
-     外层头的校验和计算：
+6. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，所发送的报文是封装在 UDP 隧道中的 GSO 报文，且外层 UDP 头需要计算校验和，则驱动可以跳过外层头校验和的计算：
 
-   - `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM；
+   - `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM；
 
-   - 报文中的外层 UDP 校验和字段设为 UDP 伪头的和，这样把它替换成外层
-         UDP 头与载荷的反码校验和之后，就能得到正确结果。
+   - 报文中的外层 UDP 校验和字段设为 UDP 伪头的和，这样将其替换为外层 UDP 头和载荷的反码校验和之后，即可得到正确结果。
 
-7. `num_buffers` 设为零。发送的报文中不使用该字段。
+7. `num_buffers` 设为零。发送的报文不使用该字段。
 
-8. 头部和报文作为一个输出描述符加入 transmitq，并通知设备有新表项
-     （见 {numref}`{number} {name} <sec:device-types-network-device-device-initialization>`）。
-
+8. 头部和报文作为一个输出描述符加入 transmitq，并通知设备有新的表项（见 {numref}`{number} {name} <sec:device-types-network-device-device-initialization>`）。
 (drivernormative:device-types-network-device-device-operation-packet-transmission)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 #### 驱动要求：报文发送
 
-对于发送报文缓冲区，驱动使用的 `struct virtio_net_hdr` 大小**必须**与接收报文缓冲区一致。
+对于发送报文缓冲区，驱动使用的 `struct virtio_net_hdr` 结构大小**必须**与接收报文缓冲区相同。
 
-驱动**必须**把 `num_buffers` 置为零。
+驱动**必须**将 `num_buffers` 置为零。
 
-如果未协商 VIRTIO_NET_F_CSUM，驱动**必须**把 `flags` 置为零，并**应当**向设备提供校验和完整的报文。
+如果未协商 VIRTIO_NET_F_CSUM，驱动**必须**将 `flags` 置为零，并且**应当**向设备提供已完整计算校验和的报文。
 
-如果协商了 VIRTIO_NET_F_OUT_NET_HEADER 特性，且报文中含有合法的网络头，驱动**可以**把 `outer_nh_offset` 设为非零值，以指出现外层网络头的偏移；否则不使用 `outer_nh_offset`。
+如果已协商 VIRTIO_NET_F_OUT_NET_HEADER 特性，且报文中含有有效的网络头，驱动**可以**将 `outer_nh_offset` 设为非零值，以指明外层网络头的起始偏移；否则不使用 `outer_nh_offset`。
 
-如果协商了 VIRTIO_NET_F_HOST_TSO4，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4，请求做 TCPv4 分段；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4。
+如果协商了 VIRTIO_NET_F_HOST_TSO4，驱动**可以**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV4，以请求 TCPv4 分段；否则驱动**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV4。
 
-如果协商了 VIRTIO_NET_F_HOST_TSO6，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV6，请求做 TCPv6 分段；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV6。
+如果协商了 VIRTIO_NET_F_HOST_TSO6，驱动**可以**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV6，以请求 TCPv6 分段；否则驱动**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV6。
 
-如果协商了 VIRTIO_NET_F_HOST_UFO，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP，请求做 UDP 分片；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP。
+如果协商了 VIRTIO_NET_F_HOST_UFO，驱动**可以**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP，以请求 UDP 分片；否则驱动**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP。
 
-如果协商了 VIRTIO_NET_F_HOST_USO，驱动**可以**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP_L4，请求做 UDP 分段；否则驱动**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP_L4。
+如果协商了 VIRTIO_NET_F_HOST_USO，驱动**可以**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP_L4，以请求 UDP 分段；否则驱动**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP_L4。
 
-除非协商了 VIRTIO_NET_F_HOST_ECN 特性，驱动**不应当**向设备发送置起显式拥塞通知位、且需要分段卸载的 TCP 报文；若协商了该特性，驱动**必须**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_ECN 位。
+驱动**不应当**向设备发送设置了显式拥塞通知（ECN）位且需要分段卸载的 TCP 报文，除非已协商 VIRTIO_NET_F_HOST_ECN 特性；在已协商该特性的情况下，驱动**必须**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_ECN 位。
 
-如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO，驱动**可以**按内层网络头的协议类型，在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，请求在 UDPv4 或 UDPv6 隧道上做 GSO 分段；否则驱动**不得**在 `gso_type` 中置起这两位中的任何一位。
+如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO，驱动**可以**根据内层网络头的协议类型，在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，以请求对 UDPv4 或 UDPv6 隧道上的 GSO 报文进行分段；否则驱动**不得**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位中的任何一位。
 
-请求在 UDP 隧道上做 GSO 分段时，如果内层网络头是 IPv4（即报文是 TCPv4 GSO 报文），驱动**必须**置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位；否则，如果内层网络头是 IPv6，驱动**必须**置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
+请求对 UDP 隧道上的 GSO 报文进行分段时，如果内层网络头是 IPv4（即该报文是 TCPv4 GSO 报文），驱动**必须**设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位；否则，如果内层网络头是 IPv6，驱动**必须**设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
 
-除非 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 和 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 两个特性都已协商，驱动**不得**向设备发送需要分段且需要外层 UDP 校验和卸载的 UDP 隧道 GSO 报文；若都已协商，驱动**必须**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，并在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
+驱动**不得**向设备发送需要分段且需要外层 UDP 校验和卸载的 UDP 隧道 GSO 报文，除非 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 和 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 两个特性均已协商；在均已协商的情况下，驱动**必须**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，并在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM，驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，也**不得**向设备发送需要分段且需要外层 UDP 校验和卸载的 UDP 隧道 GSO 报文。
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM，驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，并且**不得**向设备发送需要分段且需要外层 UDP 校验和卸载的 UDP 隧道 GSO 报文。
 
-驱动**不得**把 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位与 VIRTIO_NET_HDR_GSO_UDP 一起置起，因为后者已被 UDP_L4 取代，将来也不会有新特性支持它。
+驱动**不得**将 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位与 VIRTIO_NET_HDR_GSO_UDP 同时设置，因为后者已被弃用、由 UDP_L4 取代，任何新特性都不会再支持它。
 
-驱动**不得**同时置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
+驱动**不得**同时设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
 
-驱动**不得**在 `gso_type` 中既不置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位、也不置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位的情况下，在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
+如果没有在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动就**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-如果协商了 VIRTIO_NET_F_CSUM 特性，驱动**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位。若如此：
+如果已协商 VIRTIO_NET_F_CSUM 特性，驱动**可以**在 `flags` 中设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位。在这种情况下：
 
-1. 驱动**必须**校验报文中从 `csum_start` 起、偏移 `csum_offset` 处的校验和，
-    以及它之前的所有偏移；
+1. 驱动**必须**校验报文中从 `csum_start` 起偏移 `csum_offset` 处的校验和，以及此前所有偏移处的校验和；
 
    ::::{note}
-   若 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，且 `gso_type` 中没有置起
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，
-   则 `csum_offset` 指向报文中唯一的传输层头，也不存在由
-   VIRTIO_NET_HDR_F_NEEDS_CSUM 校验的其他前置校验和。
+   如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，且 `gso_type` 中未设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 `csum_offset` 指向报文中唯一的传输层头，并且不存在由 VIRTIO_NET_HDR_F_NEEDS_CSUM 校验的其他前置校验和。
    ::::
 
-2. 驱动**必须**把缓冲区中存放的报文校验和设为 TCP/UDP 伪头；
+2. 驱动**必须**将缓冲区中存放的报文校验和设为 TCP/UDP 伪头的校验和；
 
-3. 驱动**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start`
-    	一直算到报文末尾、把结果存到从 `csum_start` 起偏移 `csum_offset`
-    	处之后，得到的是一个校验和完整的报文；
+3. 驱动**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start` 开始直到报文末尾计算反码校验和，并将结果存放在从 `csum_start` 起偏移 `csum_offset` 处之后，可以得到校验和完整的报文；
 
-如果 VIRTIO_NET_F_HOST_TSO4、TSO6、USO、UFO 这些选项一个都没协商，驱动**必须**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_NONE。
+如果 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 和 UFO 选项均未协商，驱动**必须**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_NONE。
 
-如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，驱动还**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，并**必须**把 `gso_size` 设为期望的 MSS。
+如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，驱动还**必须**在 `flags` 中设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，并且**必须**将 `gso_size` 设为期望的 MSS。
 
-如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO、UFO 中的某一个：
+如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 或 UFO 选项中的某一个：
 
-- 如果协商了 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是
-  	VIRTIO_NET_HDR_GSO_NONE，驱动**必须**把 `hdr_len` 设为等于头部长度
-  	（含传输层头）。若 `gso_type` 置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4
-  	位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 要包含内层
-  	传输层头。
+- 如果已协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，驱动**必须**将 `hdr_len` 设为头部长度（包括传输层头）。如果 `gso_type` 设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，`hdr_len` 包括内层传输层头。
 
-- 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为
-  	VIRTIO_NET_HDR_GSO_NONE，驱动**应当**把 `hdr_len` 设为不小于头部长度
-  	（含传输层头）的值。
+- 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE，驱动**应当**将 `hdr_len` 设为不小于头部长度（包括传输层头）的值。
 
-如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**可以**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。若如此：
+如果已协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**可以**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。在这种情况下：
 
-- 驱动**必须**把 `outer_th_offset` 设为外层 UDP 头偏移，把
-    `inner_nh_offset` 设为内层网络头偏移。`csum_start` 和 `csum_offset`
-    分别指向内层传输层头和内层传输层校验和字段。
+- 驱动**必须**将 `outer_th_offset` 设为外层 UDP 头的偏移，将 `inner_nh_offset` 设为内层网络头的偏移。`csum_start` 和 `csum_offset` 字段分别指向内层传输层头和内层传输层校验和字段。
 
-如果协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；若如此，驱动**必须**把报文外层 UDP 头的校验和设为外层 UDP 伪头校验和。
+如果已协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动**可以**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；在这种情况下，驱动**必须**将报文外层 UDP 头的校验和设为外层 UDP 伪头的校验和。
 
 ::::{note}
-从 `outer_th_offset` 一直算到报文末尾，把结果存到从 `outer_th_offset`
-起偏移 6 处，就得到外层 UDP 报文完整的校验和；
+从 `outer_th_offset` 开始直到报文末尾计算反码校验和，并将结果存放在从 `outer_th_offset` 起偏移 6 处之后，即可得到外层 UDP 校验和完整的报文；
 ::::
 
-如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，而 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性未协商，则外层 UDP 头**不得**要求校验和校验；也就是说外层 UDP 校验和**必须**为 0，或者为该头部经校验的完整校验和。
+如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，而未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，则外层 UDP 头**不得**要求校验和验证。也就是说，外层 UDP 校验和的值**必须**为 0，或者为该头部经过验证的完整校验和。
 
 ::::{note}
-只有当 GSO 报文大小是 `gso_size` 的整数倍时，驱动才能在分段之前算出各段
-外层 UDP 头的有效完整校验和，因为此时所有分段都一样大，落入外层 UDP 校验和
-的数据对每段都相同。这些预先算出的分段长度和校验和字段与 GSO 报文的对应字段
-是不同的。这种情形下，GSO 报文的外层 UDP 头必须携带分段后 UDP 报文的长度。
+只有当 GSO 报文的大小是 `gso_size` 的整数倍时，驱动才能在分段之前计算出各个分段外层 UDP 头的有效完整校验和，因为此时所有分段大小相同，外层 UDP 校验和所覆盖的全部数据对每个分段都相同。这些预先计算出的分段长度字段和校验和字段与 GSO 报文中的相应字段不同。在这种情况下，GSO 报文的外层 UDP 头必须携带分段后的 UDP 报文长度。
 ::::
 
-如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**不得**在 `gso_type` 中置起 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**不得**在 `gso_type` 中设置 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
 
-如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 选项，驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 选项，驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-如果设备提供了 VIRTIO_NET_F_GUEST_HDRLEN 特性、且驱动能给出准确的头部长度，驱动**应当**接受。
+如果设备提供了 VIRTIO_NET_F_GUEST_HDRLEN 特性，且驱动能够提供准确的头部长度，驱动**应当**接受该特性。
 
-驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 和 VIRTIO_NET_HDR_F_RSC_INFO 位。
+驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位和 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-驱动**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 位的同时，又在 `gso_type` 中置起 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
+驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位的同时，在 `gso_type` 中设置 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
 
-如果设备支持 {ref}`IPsec 操作 <sec:device-types-network-device-device-operation-ipsec-operation>`，驱动**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY 位。若如此：
+如果设备支持 {ref}`IPsec 操作 <sec:device-types-network-device-device-operation-ipsec-operation>`，驱动可以在 `flags` 中设置 VIRTIO_NET_HDR_F_SECURITY 位。在这种情况下：
 
-1. 驱动**必须**创建 IPsec 出方向资源对象
-   {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`；
+1. 驱动**必须**创建 IPsec 出方向资源对象 {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`；
 
-2. 驱动**必须**把 `resource_id` 设为有效的 IPsec 出方向资源对象 ID。
-
+2. 驱动**必须**将 `resource_id` 设为有效的 IPsec 出方向资源对象 ID。
 (devicenormative:device-types-network-device-device-operation-packet-transmission)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 #### 设备要求：报文发送
 
-对于不认识的 `flag` 位，设备**必须**忽略。
+设备**必须**忽略自己无法识别的 `flag` 位。
 
-如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，设备**不得**使用 `csum_start` 和 `csum_offset`。
+如果 `flags` 中未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，设备**不得**使用 `csum_start` 和 `csum_offset`。
 
-如果协商了 VIRTIO_NET_F_OUT_NET_HEADER 特性，且 `outer_nh_offset` 非零，设备**可以**把 `outer_nh_offset` 当作外层网络头偏移使用；否则设备**不得**使用 `outer_nh_offset`。
+如果已协商 VIRTIO_NET_F_OUT_NET_HEADER 特性，且 `outer_nh_offset` 非零，设备**可以**将 `outer_nh_offset` 用作外层网络头的偏移；否则设备**不得**使用 `outer_nh_offset`。
 
-如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO、UFO 中的某一个：
+如果协商了 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 或 UFO 选项中的某一个：
 
-- 如果协商了 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是
-  	VIRTIO_NET_HDR_GSO_NONE，设备**可以**把 `hdr_len` 当作传输层头长度使用。
-
-  ::::{note}
-  实现方要注意防范：恶意驱动可能通过设置错误的 hdr_len 攻击设备。
-  ::::
-
-- 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为
-  	VIRTIO_NET_HDR_GSO_NONE，设备只能把 `hdr_len` 当作关于传输层头长度的
-  	提示，**不得**依赖 `hdr_len` 的正确性。
+- 如果已协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，且 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，设备**可以**将 `hdr_len` 用作传输层头的长度。
 
   ::::{note}
-  这是因为各种实现中存在的缺陷。
+  实现应当谨慎，防止恶意驱动通过设置错误的 hdr_len 来攻击设备。
   ::::
 
-如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位都被置起，设备**不得**接受该报文。
+- 如果未协商 VIRTIO_NET_F_GUEST_HDRLEN 特性，或者 `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE，设备**可以**仅将 `hdr_len` 用作关于传输层头长度的提示。设备**不得**依赖 `hdr_len` 的正确性。
 
-如果 `gso_type` 中没有置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
+  ::::{note}
+  这是由于各种实现中存在缺陷。
+  ::::
 
-如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
+如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均已设置，设备**不得**接受该报文。
 
-- `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位；
+如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均未设置，设备**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
 
-- `flags` 中置起了 VIRTIO_NET_HDR_F_DATA_VALID 位；
+如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
-- 去掉 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，
-  `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
+- `flags` 中未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM；
+
+- `flags` 中设置了 VIRTIO_NET_HDR_F_DATA_VALID；
+
+- 除去 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，`gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
 设备**不得**接受该报文。
 
-如果 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，而 `gso_type` 中的 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 两位都没有置起，设备**不得**接受该报文。
+如果 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，而 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均未设置，设备**不得**接受该报文。
 
-如果未置起 VIRTIO_NET_HDR_F_NEEDS_CSUM，设备**不得**依赖报文校验和的正确性。
+如果未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM，设备**不得**依赖报文校验和的正确性。
 
-如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_SECURITY 位，设备**不得**使用 `resource_id` 和 `resource_type`。
+如果 `flags` 中未设置 VIRTIO_NET_HDR_F_SECURITY 位，设备**不得**使用 `resource_id` 和 `resource_type`。
 
 (sec:device-types-network-device-device-operation-packet-transmission-packet-transmission-interrupt)=
 #### 报文发送中断
 
-驱动常常会屏蔽发送 virtqueue 的中断，改为在发送后续报文的过程中顺带检查已用的报文。
+驱动通常会抑制发送 virtqueue 的中断，而在后续报文的发送路径中检查已用的报文。
 
-这个中断处理程序的常规做法是从 virtqueue 取回已用缓冲区，释放相应的头部和报文。
+该中断处理程序的常规行为是从 virtqueue 中取回已用缓冲区，并释放相应的头部和报文。
 
 (sec:device-types-network-device-device-operation-setting-up-receive-buffers)=
 ### 设置接收缓冲区
 
-一般最好让接收 virtqueue 尽量保持填满：一旦它空了，网络性能就会下降。
+通常应尽可能让接收 virtqueue 保持填满：一旦缓冲区耗尽，网络性能就会下降。
 
-如果用到 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_USO4、VIRTIO_NET_F_GUEST_USO6 特性，最大的接收报文为 65589 字节（14 字节以太网头，加 40 字节 IPv6 头，加 65535 字节最大 IPv6 载荷，含各扩展头）；否则为 1514 字节。未协商 VIRTIO_NET_F_HASH_REPORT 时，所需接收缓冲区大小为 65601 或 1526 字节，即 12 字节 `struct virtio_net_hdr` 加上接收报文。协商了 VIRTIO_NET_F_HASH_REPORT 时，所需大小为 65609 或 1534 字节，即 20 字节 `struct virtio_net_hdr` 加上接收报文。
+如果使用了 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_USO4 或 VIRTIO_NET_F_GUEST_USO6 特性，最大的传入报文长度为 65589 字节（14 字节以太网头，加 40 字节 IPv6 头，再加 65535 字节最大 IPv6 载荷，载荷包括所有扩展头）；否则为 1514 字节。未协商 VIRTIO_NET_F_HASH_REPORT 时，所需的接收缓冲区大小为 65601 或 1526 字节，即 12 字节的 `struct virtio_net_hdr` 加上其后的接收报文。协商了 VIRTIO_NET_F_HASH_REPORT 时，所需的接收缓冲区大小为 65609 或 1534 字节，即 20 字节的 `struct virtio_net_hdr` 加上其后的接收报文。
 
 (drivernormative:device-types-network-device-device-operation-setting-up-receive-buffers)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -924,112 +819,71 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 
 - 如果未协商 VIRTIO_NET_F_MRG_RXBUF：
 
-  - 如果协商了 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、
-    	VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_USO4 或 VIRTIO_NET_F_GUEST_USO6，
-         那么协商了 VIRTIO_NET_F_HASH_REPORT 时，驱动**应当**在接收队列中放入
-         至少 65609 字节的缓冲区，未协商时至少 65601 字节。
+  - 如果协商了 VIRTIO_NET_F_GUEST_TSO4、VIRTIO_NET_F_GUEST_TSO6、VIRTIO_NET_F_GUEST_UFO、VIRTIO_NET_F_GUEST_USO4 或 VIRTIO_NET_F_GUEST_USO6，则在协商了 VIRTIO_NET_F_HASH_REPORT 时，驱动**应当**向接收队列填充至少 65609 字节的缓冲区，未协商时则至少为 65601 字节。
 
-  - 否则，协商了 VIRTIO_NET_F_HASH_REPORT 时，驱动**应当**在接收队列中
-         放入至少 1534 字节的缓冲区，未协商时至少 1526 字节。
+  - 否则，在协商了 VIRTIO_NET_F_HASH_REPORT 时，驱动**应当**向接收队列填充至少 1534 字节的缓冲区，未协商时则至少为 1526 字节。
 
-- 如果协商了 VIRTIO_NET_F_MRG_RXBUF，每个缓冲区**必须**至少有
-  `struct virtio_net_hdr` 那么大，即协商了 VIRTIO_NET_F_HASH_REPORT 时
-  20 字节，未协商时 12 字节。
+- 如果协商了 VIRTIO_NET_F_MRG_RXBUF，每个缓冲区的大小**必须**至少为 `struct virtio_net_hdr` 的大小，即协商了 VIRTIO_NET_F_HASH_REPORT 时为 20 字节，未协商时为 12 字节。
 
 ::::{note}
-显然，每个缓冲区都可以拆到多个描述符元素上。
+显然，每个缓冲区都可以拆分到多个描述符元素中。
 ::::
 
-计算 `struct virtio_net_hdr` 的大小时，驱动**必须**把到 `padding_reserved_2` 为止的所有字段都算进来，即协商了 VIRTIO_NET_F_OUT_NET_HEADER 或 VIRTIO_NET_F_IPSEC 时是 32 字节；或者算到 `inner_nh_offset` 为止，即协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 时是 24 字节；或者算到 `padding_reserved` 为止，即协商了 VIRTIO_NET_F_HASH_REPORT 时是 20 字节，未协商时 12 字节。
+计算 `struct virtio_net_hdr` 的大小时，驱动**必须**计入直到 `padding_reserved_2`（含）为止的所有字段，即协商了 VIRTIO_NET_F_OUT_NET_HEADER 或 VIRTIO_NET_F_IPSEC 时为 32 字节；或者计入直到 `inner_nh_offset` 为止的所有字段，即协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 时为 24 字节；或者计入直到 `padding_reserved` 为止的所有字段，即协商了 VIRTIO_NET_F_HASH_REPORT 时为 20 字节，未协商时为 12 字节。
 
-如果协商了 VIRTIO_NET_F_MQ，那么会用到的每条接收队列 receiveq1……receiveqN 都**应当**放入接收缓冲区。
+如果协商了 VIRTIO_NET_F_MQ，receiveq1……receiveqN 中将会使用的每个接收队列都**应当**填充接收缓冲区。
 
 (devicenormative:device-types-network-device-device-operation-setting-up-receive-buffers)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 #### 设备要求：设置接收缓冲区
 
-设备**必须**把 `num_buffers` 设为承载该接收报文所用的描述符数量。
+设备**必须**将 `num_buffers` 设为容纳该传入报文所使用的描述符数量。
 
-如果未协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**只用一个描述符。
+如果未协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**只使用一个描述符。
 
 ::::{note}
-这意味着未协商 VIRTIO_NET_F_MRG_RXBUF 时，`num_buffers` 总是 1。
+这意味着未协商 VIRTIO_NET_F_MRG_RXBUF 时，`num_buffers` 始终为 1。
 ::::
-
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets)=
 (sec:device-types-network-device-device-operation-processing-of-packets)=
 ### 接收报文的处理
 
-报文被复制到接收队列的缓冲区之后，最优的处理方式是：先屏蔽该接收队列后续的已用缓冲区通知，一直处理到再也找不到报文，然后再重新开启。
+当报文被复制到接收队列的缓冲区中时，最佳处理方式是：先禁用该接收队列后续的已用缓冲区通知，持续处理报文直到再也找不到报文为止，然后重新启用这些通知。
 
-处理接收报文包括：
+处理传入报文包括以下内容：
 
-1. `num_buffers` 表示该报文跨了多少个描述符（含当前这个）：未协商
-     VIRTIO_NET_F_MRG_RXBUF 时总是 1。这样就不必分配大缓冲区也能接收
-     大报文：一个缓冲区放不下的报文可以溢出到下一个缓冲区，依此类推。
-     这种情况下，virtqueue 中至少有 `num_buffers` 个已用缓冲区，设备把它们
-     串起来，形成一个报文，方式类似于把报文存进一个跨多个描述符的缓冲区。
-     其余缓冲区不会以 `struct virtio_net_hdr` 开头。
+1. `num_buffers` 表示该报文分布在多少个描述符上（包括当前描述符）：如果未协商 VIRTIO_NET_F_MRG_RXBUF，该值始终为 1。这样无需分配大缓冲区也能接收大报文：单个缓冲区放不下的报文可以延续到下一个缓冲区，依此类推。这种情况下，virtqueue 中至少会有 `num_buffers` 个已用缓冲区，设备将它们链接在一起构成一个报文，其方式类似于将报文存放在一个分布于多个描述符上的缓冲区中。其余缓冲区不以 `struct virtio_net_hdr` 开头。
 
-2. 如果 `num_buffers` 为 1，整个报文都在这个缓冲区里，紧跟在
-     struct virtio_net_hdr 之后。
+2. 如果 `num_buffers` 为 1，则整个报文都包含在该缓冲区中，紧跟在 struct virtio_net_hdr 之后。
 
-3. 如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，`flags` 中的
-     VIRTIO_NET_HDR_F_DATA_VALID 位可以被置起，表示设备已校验报文校验和。
-     如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性、且 `flags` 中
-     置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则外层 UDP 校验和内层
-     传输层校验都已校验过；否则只校验了一层校验和（隧道场景下是外层那一层）。
+3. 如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，则 `flags` 中的 VIRTIO_NET_HDR_F_DATA_VALID 位可以被设置：此时表示设备已校验报文校验和。如果已协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则外层 UDP 校验和与内层传输层校验和均已校验；否则只校验了一层校验和（隧道场景下为外层校验和）。
 
-4. 如果协商了 VIRTIO_NET_F_OUT_NET_HEADER，且报文中含有合法的网络头，
-     `outer_nh_offset` **可以**设为非零值，指出报文中外层网络头的偏移。
+4. 如果已协商 VIRTIO_NET_F_OUT_NET_HEADER，且报文中含有有效的网络头，则 `outer_nh_offset` **可以**设为非零值，以指明报文中外层网络头的偏移。
 
-此外，VIRTIO_NET_F_GUEST_CSUM、TSO4、TSO6、UDP、UDP_TUNNEL 和 ECN 这些特性启用了接收校验和、大接收卸载和 ECN 支持，它们是发送校验和、发送分段卸载和 ECN 特性的输入侧对应项，见 {numref}`{number} <sec:device-types-network-device-device-operation-packet-transmission>`：
+此外，VIRTIO_NET_F_GUEST_CSUM、TSO4、TSO6、UDP、UDP_TUNNEL 和 ECN 特性启用了接收校验和、大接收卸载和 ECN 支持，它们是 {numref}`{number} <sec:device-types-network-device-device-operation-packet-transmission>` 中所述的发送校验和、发送分段卸载和 ECN 特性在接收方向上的对应特性：
 
-1. 如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 这些选项，
-     `gso_type` 可以是 VIRTIO_NET_HDR_GSO_NONE 之外的值，`gso_size` 字段
-     给出期望的 MSS（见“报文发送”第 2 点）。
+1. 如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4 或 USO6 选项，则 `gso_type` **可以**是 VIRTIO_NET_HDR_GSO_NONE 以外的值，`gso_size` 字段表示期望的 MSS（见“报文发送”第 2 点）。
 
-2. 如果协商了 VIRTIO_NET_F_RSC_EXT 选项（这意味着协商了
-     VIRTIO_NET_F_GUEST_TSO4、TSO6 之一），设备还会处理重复 ACK 分段，
-     在 `csum_start` 字段中报告合并的 TCP 分段数，在 `csum_offset` 字段中
-     报告重复 ACK 分段数，并在 `flags` 中置起 VIRTIO_NET_HDR_F_RSC_INFO 位。
+2. 如果协商了 VIRTIO_NET_F_RSC_EXT 选项（这意味着协商了 VIRTIO_NET_F_GUEST_TSO4 或 TSO6 之一），设备还会处理重复的 ACK 分段，在 `csum_start` 字段中报告已合并的 TCP 分段数，在 `csum_offset` 字段中报告重复 ACK 分段数，并在 `flags` 中设置 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-3. 如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，`flags` 中的
-     VIRTIO_NET_HDR_F_NEEDS_CSUM 位可以被置起，表示报文中从 `csum_start`
-     起偏移 `csum_offset` 处的校验和以及此前的各校验和都已校验过。此时报文
-     上的校验和是不完整的；如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_RSC_INFO
-     位，则由 `csum_start` 和 `csum_offset` 说明如何计算它（见“报文发送”第 1 点）。
+3. 如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，则 `flags` 中的 VIRTIO_NET_HDR_F_NEEDS_CSUM 位可以被设置：此时表示报文中从 `csum_start` 起偏移 `csum_offset` 处的校验和以及此前的所有校验和均已校验。报文上的校验和是不完整的；如果 `flags` 中未设置 VIRTIO_NET_HDR_F_RSC_INFO 位，则 `csum_start` 和 `csum_offset` 指明如何计算该校验和（见“报文发送”第 1 点）。
 
    ::::{note}
-   若 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，且没有置起
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，
-   则 `csum_offset` 指向报文中唯一的传输层头，也不存在由
-   VIRTIO_NET_HDR_F_NEEDS_CSUM 校验的其他前置校验和。
+   如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，且未设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 `csum_offset` 指向报文中唯一的传输层头，并且不存在由 VIRTIO_NET_HDR_F_NEEDS_CSUM 校验的其他前置校验和。
    ::::
 
-4. 如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 选项，且 `gso_type` 不是
-     VIRTIO_NET_HDR_GSO_NONE，则可以置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位
-     或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。这时 `outer_th_offset` 和
-     `inner_nh_offset` 字段分别给出相应头部信息。
+4. 如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 选项，且 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，则**可以**设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。在这种情况下，`outer_th_offset` 和 `inner_nh_offset` 字段给出相应头部的信息。
 
-5. 如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中
-     置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，
-     那么 `flags` 中的 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位可以被置起，表示
-     外层 UDP 校验和已经校验过，并且从 `outer_th_offset` 起偏移 6 处的 UDP 头
-     校验和已设为外层 UDP 伪头校验和。
+5. 如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 `flags` 中的 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位可以被设置：此时表示外层 UDP 校验和已校验，并且从 `outer_th_offset` 起偏移 6 处的 UDP 头校验和已设为外层 UDP 伪头的校验和。
 
    ::::{note}
-   若 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或
-   VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 `csum_start` 指内层传输层头偏移
-   （见“报文发送”第 1 点）。若 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，
-   则内层和外层头的校验和都已由 VIRTIO_NET_HDR_F_NEEDS_CSUM 校验过；否则只校验了
-   内层传输层头的校验和。
+   如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，则 `csum_start` 字段指的是内层传输层头的偏移（见“报文发送”第 1 点）。如果 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则内层和外层头的校验和均已由 VIRTIO_NET_HDR_F_NEEDS_CSUM 校验；否则只校验了内层传输层头的校验和。
    ::::
 
-如果适用，设备按 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 所述为接收报文计算逐报文哈希。
+如果适用，设备按照 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 中的定义，为传入报文逐个计算哈希。
 
-如果适用，设备按 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-reporting-for-incoming-packets>` 所述为接收报文报告哈希信息。
+如果适用，设备按照 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-reporting-for-incoming-packets>` 中的定义，报告传入报文的哈希信息。
 
 (devicenormative:device-types-network-device-device-operation-processing-of-incoming-packets)=
 (devicenormative:device-types-network-device-device-operation-processing-of-packets)=
@@ -1037,92 +891,87 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 ```
 #### 设备要求：接收报文的处理
 
-如果未协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**把 `num_buffers` 置为 1。
+如果未协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**将 `num_buffers` 置为 1。
 
-如果协商了 VIRTIO_NET_F_MRG_RXBUF，设备**必须**把 `num_buffers` 置为该报文（含头部）跨了多少个缓冲区。
+如果已协商 VIRTIO_NET_F_MRG_RXBUF，设备**必须**设置 `num_buffers`，以指明该报文（包括头部）分布在多少个缓冲区上。
 
-如果一个接收报文跨多个缓冲区，除最后一个之外（即前 `num_buffers` - 1 个），设备**必须**把每个缓冲区都用满到驱动所给缓冲区的全部长度。
+如果一个接收报文分布在多个缓冲区上，设备**必须**将除最后一个以外的所有缓冲区（即前 `num_buffers` - 1 个缓冲区）完全用满，直至驱动所提供的每个缓冲区的全部长度。
 
-设备**必须**把同一个接收报文用到的缓冲区一起使用，使驱动至少能看到 `num_buffers` 个缓冲区被标记为已用。
+设备**必须**将单个接收报文所用的全部缓冲区一起使用，使驱动观察到至少 `num_buffers` 个缓冲区已被使用。
 
-如果未协商 VIRTIO_NET_F_GUEST_CSUM，设备**必须**把 `flags` 置为零，并**应当**向驱动提供校验和完整的报文。
+如果未协商 VIRTIO_NET_F_GUEST_CSUM，设备**必须**将 `flags` 置为零，并且**应当**向驱动提供已完整计算校验和的报文。
 
-如果未协商 VIRTIO_NET_F_GUEST_TSO4，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV4。
+如果未协商 VIRTIO_NET_F_GUEST_TSO4，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV4。
 
-如果未协商 VIRTIO_NET_F_GUEST_UDP，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP。
+如果未协商 VIRTIO_NET_F_GUEST_UDP，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP。
 
-如果未协商 VIRTIO_NET_F_GUEST_TSO6，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_TCPV6。
+如果未协商 VIRTIO_NET_F_GUEST_TSO6，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV6。
 
-如果 VIRTIO_NET_F_GUEST_USO4 和 VIRTIO_NET_F_GUEST_USO6 都没有协商，设备**不得**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_UDP_L4。
+如果 VIRTIO_NET_F_GUEST_USO4 和 VIRTIO_NET_F_GUEST_USO6 均未协商，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP_L4。
 
-如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO，设备**不得**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
+如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO，设备**不得**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位。
 
-如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM，设备**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
+如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM，设备**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
-除非协商了 VIRTIO_NET_F_GUEST_ECN 特性，设备**不应当**向驱动发送置起显式拥塞通知位、且需要分段卸载的 TCP 报文；若协商了该特性，设备**必须**在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_ECN 位。
+设备**不应当**向驱动发送设置了显式拥塞通知（ECN）位且需要分段卸载的 TCP 报文，除非已协商 VIRTIO_NET_F_GUEST_ECN 特性；在已协商该特性的情况下，设备**必须**在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_ECN 位。
 
-如果协商了 VIRTIO_NET_F_OUT_NET_HEADER，且报文中含有合法的网络头，设备**可以**把 `outer_nh_offset` 设为非零值，指出外层网络头偏移；否则设备**不得**使用 `outer_nh_offset`。
+如果已协商 VIRTIO_NET_F_OUT_NET_HEADER，且报文中含有有效的网络头，设备**可以**将 `outer_nh_offset` 设为非零值，以指明外层网络头的偏移；否则设备**不得**使用 `outer_nh_offset`。
 
-如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，设备**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位。若如此：
+如果已协商 VIRTIO_NET_F_GUEST_CSUM 特性，设备**可以**在 `flags` 中设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位。在这种情况下：
 
-1. 设备**必须**校验报文中从 `csum_start` 起、偏移 `csum_offset` 处的校验和，
-   以及它之前的所有偏移；
+1. 设备**必须**校验报文中从 `csum_start` 起偏移 `csum_offset` 处的校验和，以及此前所有偏移处的校验和；
 
-2. 设备**必须**把接收缓冲区中存放的报文校验和设为 TCP/UDP 伪头；
+2. 设备**必须**将接收缓冲区中存放的报文校验和设为 TCP/UDP 伪头的校验和；
 
-3. 设备**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start`
-   一直算到报文末尾、把结果存到从 `csum_start` 起偏移 `csum_offset` 处之后，
-   得到的是一个校验和完整的报文；
+3. 设备**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start` 开始直到报文末尾计算反码校验和，并将结果存放在从 `csum_start` 起偏移 `csum_offset` 处之后，可以得到校验和完整的报文；
 
-除非协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO，设备**不得**向驱动发送封装在 UDP 隧道中、需要分段卸载的 GSO 报文；若协商了该特性，设备**必须**按内层网络头的协议类型在 `gso_type` 中置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，**必须**把 `outer_th_offset` 和 `inner_nh_offset` 字段设为相应的头部信息，且外层 UDP 头**不得**要求校验和卸载。
+设备**不得**向驱动发送封装在 UDP 隧道中且需要分段卸载的 GSO 报文，除非已协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO；在已协商该特性的情况下，设备**必须**根据内层网络头的协议类型，在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，**必须**将 `outer_th_offset` 和 `inner_nh_offset` 字段设为相应的头部信息，并且外层 UDP 头**不得**要求校验和卸载。
 
 如果未协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，设备**不得**向驱动发送封装在 UDP 隧道中、需要分段且需要外层校验和卸载的 GSO 报文。
 
-如果 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 这些选项一个都没协商，设备**必须**把 `gso_type` 置为 VIRTIO_NET_HDR_GSO_NONE。
+如果 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4 和 USO6 选项均未协商，设备**必须**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_NONE。
 
-如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，设备还**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，**必须**把 `gso_size` 设为期望的 MSS。
-如果协商了 VIRTIO_NET_F_RSC_EXT，设备还**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_RSC_INFO 位，把 `csum_start` 设为合并的 TCP 分段数，把 `csum_offset` 设为收到的重复 ACK 分段数。
+如果 `gso_type` 不是 VIRTIO_NET_HDR_GSO_NONE，设备还**必须**在 `flags` 中设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，并且**必须**将 `gso_size` 设为期望的 MSS。如果协商了 VIRTIO_NET_F_RSC_EXT，设备还**必须**在 `flags` 中设置 VIRTIO_NET_HDR_F_RSC_INFO 位，将 `csum_start` 设为已合并的 TCP 分段数，并将 `csum_offset` 设为收到的重复 ACK 分段数。
 
-如果未协商 VIRTIO_NET_F_RSC_EXT，设备**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_RSC_INFO 位。
+如果未协商 VIRTIO_NET_F_RSC_EXT，设备**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 中的某一个，设备**应当**把 `hdr_len` 设为不小于头部长度（含传输层头）的值。若 `gso_type` 置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，所指的传输层头是内层那个。
+如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4 或 USO6 选项中的某一个，设备**应当**将 `hdr_len` 设为不小于头部长度（包括传输层头）的值。如果 `gso_type` 设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，此处所说的传输层头是指内层传输层头。
 
-如果协商了 VIRTIO_NET_F_GUEST_CSUM 特性，设备**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 位；若如此，设备**必须**已校验报文校验和。如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性、且 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则外层 UDP 校验和内层传输层校验都已校验过；否则只校验了一层校验和：在多层封装的协议中，就是最外层那一层。
+如果已协商 VIRTIO_NET_F_GUEST_CSUM 特性，设备**可以**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位；在这种情况下，设备**必须**校验报文校验和。如果已协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则外层 UDP 校验和与内层传输层校验和均已校验；否则只校验了一层校验和：在存在多层封装协议时，为最外层的校验和。
 
-如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**不得**在 `flags` 中置起 VIRTIO_NET_HDR_F_DATA_VALID 位。
+如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位。
 
-如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**可以**在 `flags` 中置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；若如此，设备**必须**把接收缓冲区中存放的报文外层 UDP 校验和设为外层 UDP 伪头。
+如果已协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，设备**可以**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；在这种情况下，设备**必须**将接收缓冲区中存放的报文外层 UDP 校验和设为外层 UDP 伪头的校验和。
 
-反之，如果协商了 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性、`gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，但 `flags` 中没有置起 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，设备**必须**给出外层 UDP 头校验和为 0，或者给出校验和完整的外层 UDP 头。
+否则，如果已协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM 特性，`gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，但 `flags` 中未设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，则设备**必须**提供值为零的外层 UDP 头校验和，或者提供校验和完整的外层 UDP 头。
 
-如果报文经过了 IPsec 处理，设备**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY 位；否则必须清掉该位。无论是否置起 VIRTIO_NET_HDR_F_SECURITY_ERR 或 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位，设备都必须设置或清除这一位。
+如果报文经过了 IPsec 处理，设备**必须**在 `flags` 中设置 VIRTIO_NET_HDR_F_SECURITY 位；否则**必须**清除该位。无论是否设置 VIRTIO_NET_HDR_F_SECURITY_ERR 位或 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位，设备都**必须**设置或清除该位。
 
-如果 IPsec 处理过程中遇到任何错误，设备**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY_ERR 位；否则必须清掉该位。无论是否置起 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位，设备都必须设置或清除这一位。
+如果在 IPsec 处理过程中遇到任何错误，设备**必须**在 `flags` 中设置 VIRTIO_NET_HDR_F_SECURITY_ERR 位；否则**必须**清除该位。无论是否设置 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位，设备都**必须**设置或清除该位。
 
-如果与 `resource_id` 关联的 SA 达到了 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期软上限，设备**必须**在 `flags` 中置起 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位。见 {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`。
-
+如果与 `resource_id` 关联的 SA 达到了 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期软限制，设备**必须**在 `flags` 中设置 VIRTIO_NET_HDR_F_SECURITY_SA_SOFT_EXPIRY_WARN 位。见 {ref}`VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>`。
 (drivernormative:device-types-network-device-device-operation-processing-of-incoming-packets)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 #### 驱动要求：接收报文的处理
 
-对于不认识的 `flag` 位，驱动**必须**忽略。
+驱动**必须**忽略自己无法识别的 `flag` 位。
 
-如果协商了 VIRTIO_NET_F_OUT_NET_HEADER，且 `outer_nh_offset` 非零，驱动**可以**把 `outer_nh_offset` 当作外层网络头偏移使用；否则驱动**不得**使用 `outer_nh_offset`。
+如果已协商 VIRTIO_NET_F_OUT_NET_HEADER，且 `outer_nh_offset` 非零，驱动**可以**将 `outer_nh_offset` 用作外层网络头的偏移；否则驱动**不得**使用 `outer_nh_offset`。
 
 如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，或者 `flags` 中置起了 VIRTIO_NET_HDR_F_RSC_INFO 位，驱动**不得**使用 `csum_start` 和 `csum_offset`。
 
-如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4、USO6 中的某一个，驱动只能把 `hdr_len` 当作关于传输层头长度的提示，**不得**依赖其正确性。
+如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4 或 USO6 选项中的某一个，驱动**可以**仅将 `hdr_len` 用作关于传输层头长度的提示。驱动**不得**依赖 `hdr_len` 的正确性。
 
 ::::{note}
-这是因为各种实现中存在的缺陷。
+这是由于各种实现中存在缺陷。
 ::::
 
 如果 VIRTIO_NET_HDR_F_NEEDS_CSUM 和 VIRTIO_NET_HDR_F_DATA_VALID 都没有置起，驱动**不得**依赖报文校验和的正确性。
 
 如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位都被置起，驱动**不得**接受该报文。
 
-如果 `gso_type` 中没有置起 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
+如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均未设置，驱动**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
 
 如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
@@ -1130,55 +979,46 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 
 - `flags` 中置起了 VIRTIO_NET_HDR_F_DATA_VALID 位；
 
-- 去掉 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，
-  `gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
+- 除去 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，`gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
 驱动**不得**接受该报文。
 
 如果 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位和 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，而 `gso_type` 中的 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 两位都没有置起，驱动**不得**接受该报文。
 
-`flags` 中同时置起 VIRTIO_NET_HDR_F_SECURITY 和 VIRTIO_NET_HDR_F_SECURITY_ERR 位，表示设备在处理该 IPsec 报文时遇到了错误。它未必是“错误报文”：例如某个 SA 没有被卸载，或者该 SA 已达到 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期硬上限。所以 vnet_hdr 中这两位都会置起。
+`flags` 中同时置起 VIRTIO_NET_HDR_F_SECURITY 和 VIRTIO_NET_HDR_F_SECURITY_ERR 位，表示设备在处理该 IPsec 报文时遇到了处理错误。该报文未必是“错误报文”，例如某个 SA 未被卸载，或者 SA 已达到 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期硬限制。因此 vnet_hdr 中这两个位都会被设置。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets)=
 #### 接收报文的哈希计算
 
 设备在下列情况下尝试计算逐报文哈希：
 
-- 协商了 VIRTIO_NET_F_RSS 特性。设备用该哈希决定把接收报文放进哪条接收 virtqueue。
+- 协商了 VIRTIO_NET_F_RSS 特性。设备使用该哈希来确定将传入报文放入哪个接收 virtqueue。
 
 - 协商了 VIRTIO_NET_F_HASH_REPORT 特性。设备随报文报告哈希值和哈希类型。
 
 如果协商了 VIRTIO_NET_F_RSS 特性：
 
-- 设备把 virtio_net_rss_config 结构的 `hash_types` 当作“已启用哈希类型”位掩码。
+- 设备将 virtio_net_rss_config 结构的 `hash_types` 用作“已启用哈希类型”位掩码。
 
-- 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备把 virtnet_hash_tunnel
-        结构的 `enabled_tunnel_types` 当作“已启用内层头哈希的封装类型”位掩码。
+- 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备将 virtnet_hash_tunnel 结构的 `enabled_tunnel_types` 用作“已启用内层头哈希的封装类型”位掩码。
 
-- 设备使用 virtio_net_rss_config 结构 `hash_key_data` 和 `hash_key_length`
-  中定义的密钥（见
-  {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>`）。
+- 设备使用 virtio_net_rss_config 结构的 `hash_key_data` 和 `hash_key_length` 所定义的密钥（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>`）。
 
 如果未协商 VIRTIO_NET_F_RSS 特性：
 
-- 设备把 virtio_net_hash_config 结构的 `hash_types` 当作“已启用哈希类型”位掩码。
+- 设备将 virtio_net_hash_config 结构的 `hash_types` 用作“已启用哈希类型”位掩码。
 
-- 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备把 virtnet_hash_tunnel
-        结构的 `enabled_tunnel_types` 当作“已启用内层头哈希的封装类型”位掩码。
+- 如果还协商了 VIRTIO_NET_F_HASH_TUNNEL 特性，设备将 virtnet_hash_tunnel 结构的 `enabled_tunnel_types` 用作“已启用内层头哈希的封装类型”位掩码。
 
-- 设备使用 virtio_net_hash_config 结构 `hash_key_data` 和 `hash_key_length`
-  中定义的密钥（见
-  {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>`）。
+- 设备使用 virtio_net_hash_config 结构的 `hash_key_data` 和 `hash_key_length` 所定义的密钥（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>`）。
 
-注意，如果设备提供 VIRTIO_NET_F_HASH_REPORT，那么即使只支持一对 virtqueue，也**必须**支持 VIRTIO_NET_CTRL_MQ 类中至少一条命令，用来配置所报告的哈希参数：
+注意，如果设备提供 VIRTIO_NET_F_HASH_REPORT，那么即使设备只支持一对 virtqueue，也**必须**支持 VIRTIO_NET_CTRL_MQ 类中的至少一条命令，用于配置所报告的哈希参数：
 
-- 如果设备提供 VIRTIO_NET_F_RSS，**必须**按
-   {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>` 支持 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令。
+- 如果设备提供 VIRTIO_NET_F_RSS，则**必须**按照 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters>` 支持 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令。
 
-- 否则，设备**必须**按
-   {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>` 支持 VIRTIO_NET_CTRL_MQ_HASH_CONFIG 命令。
+- 否则，设备**必须**按照 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-hash-calculation>` 支持 VIRTIO_NET_CTRL_MQ_HASH_CONFIG 命令。
 
-逐报文哈希的计算可能与 IP 报文类型有关。见 {ref}`[IP] <intro:ip>`、{ref}`[UDP] <intro:udp>` 和 {ref}`[TCP] <intro:tcp>`。
+逐报文哈希的计算可能取决于 IP 报文的类型。见 {ref}`[IP] <intro:ip>`、{ref}`[UDP] <intro:udp>` 和 {ref}`[TCP] <intro:tcp>`。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types)=
 ##### 支持/启用的哈希类型
@@ -1210,7 +1050,7 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv4-packets)=
 ##### IPv4 报文
 
-设备按“已启用哈希类型”位掩码，对 IPv4 报文这样计算哈希：
+设备根据“已启用哈希类型”位掩码，按如下方式计算 IPv4 报文的哈希：
 
 - 若置起了 VIRTIO_NET_HASH_TYPE_TCPv4，且报文有 TCP 头，哈希对下列字段计算：
 
@@ -1243,7 +1083,7 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-without-extension-header)=
 ##### 不带扩展头的 IPv6 报文
 
-设备按“已启用哈希类型”位掩码，对不带扩展头的 IPv6 报文这样计算哈希：
+设备根据“已启用哈希类型”位掩码，按如下方式计算不带扩展头的 IPv6 报文的哈希：
 
 - 若置起了 VIRTIO_NET_HASH_TYPE_TCPv6，且报文有 TCPv6 头，哈希对下列字段计算：
 
@@ -1276,13 +1116,13 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-with-extension-header)=
 ##### 带扩展头的 IPv6 报文
 
-设备按“已启用哈希类型”位掩码，对带扩展头的 IPv6 报文这样计算哈希：
+设备根据“已启用哈希类型”位掩码，按如下方式计算带扩展头的 IPv6 报文的哈希：
 
 - 若置起了 VIRTIO_NET_HASH_TYPE_TCP_EX，且报文有 TCPv6 头，哈希对下列字段计算：
 
-  - IPv6 目的选项头中家乡地址选项给出家乡地址；若没有该扩展头，则用源 IPv6 地址。
+  - IPv6 目的选项头中家乡地址选项所含的家乡地址；若不存在该扩展头，则使用源 IPv6 地址。
 
-  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若没有该扩展头，则用目的 IPv6 地址。
+  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若不存在该扩展头，则使用目的 IPv6 地址。
 
   - 源 TCP 端口
 
@@ -1290,9 +1130,9 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 
 - 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDP_EX，且报文有 UDPv6 头，哈希对下列字段计算：
 
-  - IPv6 目的选项头中家乡地址选项给出家乡地址；若没有该扩展头，则用源 IPv6 地址。
+  - IPv6 目的选项头中家乡地址选项所含的家乡地址；若不存在该扩展头，则使用源 IPv6 地址。
 
-  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若没有该扩展头，则用目的 IPv6 地址。
+  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若不存在该扩展头，则使用目的 IPv6 地址。
 
   - 源 UDP 端口
 
@@ -1300,12 +1140,11 @@ controlq 用于控制设备的各项特性，详见 {numref}`{number} <sec:devic
 
 - 否则，若置起了 VIRTIO_NET_HASH_TYPE_IP_EX，哈希对下列字段计算：
 
-  - IPv6 目的选项头中家乡地址选项给出家乡地址；若没有该扩展头，则用源 IPv6 地址。
+  - IPv6 目的选项头中家乡地址选项所含的家乡地址；若不存在该扩展头，则使用源 IPv6 地址。
 
-  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若没有该扩展头，则用目的 IPv6 地址。
+  - 相关扩展头中 Routing-Header-Type-2 所含的 IPv6 地址；若不存在该扩展头，则使用目的 IPv6 地址。
 
-- 否则，跳过 IPv6 扩展头，按不带扩展头的 IPv6 报文那样计算哈希
-  （见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-without-extension-header>`）。
+- 否则，跳过 IPv6 扩展头，按照不带扩展头的 IPv6 报文的定义计算哈希（见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-ipv6-packets-without-extension-header>`）。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-inner-header-hash)=
 #### 内层头哈希
@@ -1321,22 +1160,22 @@ struct virtnet_hash_tunnel {
  #define VIRTIO_NET_CTRL_HASH_TUNNEL_SET 0
 ```
 
-`enabled_tunnel_types` 字段包含已启用内层头哈希的封装类型的位掩码。见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`。
+`enabled_tunnel_types` 字段是一个位掩码，表示已对哪些封装类型启用内层头哈希。见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash>`。
 
-VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_SET 用 virtnet_hash_tunnel 结构（对设备只读）为设备设置 `enabled_tunnel_types`。
+VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_SET，它使用 virtnet_hash_tunnel 结构为设备设置 `enabled_tunnel_types`，该结构对设备只读。
 
-`enabled_tunnel_types` 设为 0 的 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 会禁用内层头哈希。
+通过将 `enabled_tunnel_types` 设为 0 的 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令，可以禁用内层头哈希。
 
 初始时（驱动发出任何 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令之前），所有封装类型的内层头哈希都是禁用的。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulated-packet)=
 ##### 封装报文
 
-多种隧道协议都允许把内层载荷报文封装进外层封装报文。这样封装报文就同时含有外层头和内层头，设备对其中任意一个计算哈希。
+多种隧道协议允许将内层的载荷报文封装在外层的封装报文中。因此，封装报文同时包含外层头和内层头，设备基于内层头或外层头计算哈希。
 
-如果协商了 VIRTIO_NET_F_HASH_TUNNEL，而收到的封装报文外层头匹配 `enabled_tunnel_types` 中启用的某个封装类型，设备就用内层头计算哈希（目前只支持一层封装）。
+如果已协商 VIRTIO_NET_F_HASH_TUNNEL，且收到的封装报文的外层头与 `enabled_tunnel_types` 中启用的某个封装类型匹配，则设备使用内层头计算哈希（目前仅支持单层封装）。
 
-如果协商了 VIRTIO_NET_F_HASH_TUNNEL，而收到的报文（外层）头不匹配 `enabled_tunnel_types` 中启用的任何封装类型，设备就用外层头计算哈希。
+如果已协商 VIRTIO_NET_F_HASH_TUNNEL，且收到的报文的（外层）头与 `enabled_tunnel_types` 中启用的任何封装类型都不匹配，则设备使用外层头计算哈希。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-encapsulation-types-supported-enabled-for-inner-header-hash)=
 ##### 内层头哈希支持/启用的封装类型
@@ -1359,12 +1198,11 @@ VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_
 
 内层头哈希的用法示例：
 
-- 外层头没有熵的老式隧道协议，可以用带内层头哈希的 RSS，把外层相同、内层不同的
-        流分散到各条队列上，从而提升性能。
+- 对于外层头缺乏熵的早期隧道协议，可以将 RSS 与内层头哈希结合使用，把外层头相同但内层头不同的流分散到不同队列上，从而提高性能。
 
-- 用来识别同一条内层流分散在多条外层隧道上的情况。
+- 识别分布在多条外层隧道上的同一条内层流。
 
-由于使用内层头哈希会完全丢弃外层头的熵，如果内层头受攻击者控制，就要格外小心：攻击者可以故意构造出熵不足的配置。
+由于使用内层头哈希会完全舍弃外层头的熵，如果内层头受攻击者控制，必须谨慎对待，因为攻击者可以故意构造熵不足的配置。
 
 除了禁用内层头哈希之外，缓解措施还取决于哈希的用途。当哈希只用于 RSS 队列选择时，内层头哈希可能带来服务质量（QoS）方面的限制。
 
@@ -1375,9 +1213,9 @@ VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_
 
 如果收到的报文（外层）头不匹配 `enabled_tunnel_types` 中启用的任何封装类型，设备**必须**对外层头计算哈希。
 
-如果设备在 `enabled_tunnel_types` 中收到任何未在 `supported_tunnel_types` 中置起的位，**应当**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令。
+如果设备在 `enabled_tunnel_types` 中收到任何未在 `supported_tunnel_types` 中设置的位，则**应当**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令。
 
-如果驱动通过 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 把 `enabled_tunnel_types` 设为 0，或者设备复位，设备**必须**对所有封装类型禁用内层头哈希。
+如果驱动通过 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 将 `enabled_tunnel_types` 设为 0，或者在设备复位时，设备**必须**对所有封装类型禁用内层头哈希。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-inner-header-hash)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -1386,19 +1224,18 @@ VIRTIO_NET_CTRL_HASH_TUNNEL 类只有一条命令：VIRTIO_NET_CTRL_HASH_TUNNEL_
 
 驱动在发出 VIRTIO_NET_CTRL_HASH_TUNNEL_SET 命令时，**必须**已协商 VIRTIO_NET_F_HASH_TUNNEL 特性。
 
-驱动**不得**在 `enabled_tunnel_types` 中置起任何未在 `supported_tunnel_types` 中置起的位。
+驱动**不得**在 `enabled_tunnel_types` 中设置任何未在 `supported_tunnel_types` 中设置的位。
 
-对于 `supported_tunnel_types` 中本规范未说明的位，驱动**必须**忽略。
+驱动**必须**忽略 `supported_tunnel_types` 中本规范未说明的位。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-reporting-for-incoming-packets)=
 #### 接收报文的哈希上报
 
-如果协商了 VIRTIO_NET_F_HASH_REPORT，且设备已为该报文算出哈希，设备就把 `hash_report` 填为所算哈希的上报类型，把 `hash_value` 填为所算哈希值。
+如果已协商 VIRTIO_NET_F_HASH_REPORT，且设备已为该报文计算出哈希，则设备将所计算哈希的报告类型填入 `hash_report`，并将所计算的哈希值填入 `hash_value`。
 
-如果协商了 VIRTIO_NET_F_HASH_REPORT，但因某种原因没有计算哈希，设备就把 `hash_report` 置为 VIRTIO_NET_HASH_REPORT_NONE。
+如果已协商 VIRTIO_NET_F_HASH_REPORT，但由于某种原因未计算哈希，则设备将 `hash_report` 设为 VIRTIO_NET_HASH_REPORT_NONE。
 
-设备可以在 `hash_report` 中报告的可能取值如下。它们与
-{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>` 中定义的受支持哈希类型按如下关系对应：
+设备可以在 `hash_report` 中报告的可能取值定义如下。它们与 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>` 中定义的受支持哈希类型按如下关系对应：
 
 VIRTIO_NET_HASH_TYPE_XXX = 1 << (VIRTIO_NET_HASH_REPORT_XXX - 1)
 
@@ -1418,7 +1255,7 @@ VIRTIO_NET_HASH_TYPE_XXX = 1 << (VIRTIO_NET_HASH_REPORT_XXX - 1)
 (sec:device-types-network-device-device-operation-control-virtqueue)=
 ### 控制 virtqueue
 
-驱动用控制 virtqueue（如果协商了 VIRTIO_NET_F_CTRL_VQ）向设备发送命令，操作设备中那些不容易放进配置空间的各种特性。
+驱动使用控制 virtqueue（如果已协商 VIRTIO_NET_F_CTRL_VQ）发送命令，以操作设备中那些不易映射到配置空间的各项特性。
 
 所有命令的形式如下：
 
@@ -1436,7 +1273,7 @@ struct virtio_net_ctrl {
 #define VIRTIO_NET_ERR    1
 ```
 
-`class`、`command` 和 command-specific-data 由驱动设置，`ack` 字节和可选的 `command-specific-result` 由设备设置。如果 `ack` 不是 VIRTIO_NET_OK，驱动除了发一条诊断信息之外几乎做不了什么。
+`class`、`command` 和 command-specific-data 由驱动设置，`ack` 字节和可选的 `command-specific-result` 由设备设置。如果 `ack` 不是 VIRTIO_NET_OK，驱动除了发出诊断信息之外几乎无能为力。
 
 VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-specific-result`。
 
@@ -1444,10 +1281,10 @@ VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-
 (sec:device-types-network-device-device-operation-control-virtqueue-setting-promiscuous-mode)=
 #### 报文接收过滤
 
-如果协商了 VIRTIO_NET_F_CTRL_RX 和 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，驱动可以发送控制命令，设置混杂模式、组播、单播和广播接收。
+如果协商了 VIRTIO_NET_F_CTRL_RX 和 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，驱动可以发送用于混杂模式、组播接收、单播接收和广播接收的控制命令。
 
 ::::{note}
-一般说来这些命令都是尽力而为：不想要的报文仍可能到来。
+一般而言，这些命令只是尽力而为：不需要的报文仍可能到达。
 ::::
 
 ```c
@@ -1467,33 +1304,19 @@ VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-
 
 如果协商了 VIRTIO_NET_F_CTRL_RX 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
-- VIRTIO_NET_CTRL_RX_PROMISC 打开和关闭混杂模式。command-specific-data
-  为一个字节，0 表示关，1 表示开。混杂模式打开时，设备**应当**接收所有
-  接收报文。即使 VIRTIO_NET_CTRL_RX 类的其他命令设置了某种模式，这条也
-  **应当**生效。
+- VIRTIO_NET_CTRL_RX_PROMISC 用于打开和关闭混杂模式。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。混杂模式打开时，设备**应当**接收所有传入报文。即使由 VIRTIO_NET_CTRL_RX 类命令设置的其他某种模式处于打开状态，该命令也**应当**生效。
 
-- VIRTIO_NET_CTRL_RX_ALLMULTI 打开和关闭全组播接收。command-specific-data
-  为一个字节，0 表示关，1 表示开。全组播接收打开时，设备**应当**允许所有
-  接收组播报文通过。
+- VIRTIO_NET_CTRL_RX_ALLMULTI 用于打开和关闭全组播接收。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。全组播接收打开时，设备**应当**允许所有传入的组播报文。
 
 如果协商了 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
-- VIRTIO_NET_CTRL_RX_ALLUNI 打开和关闭全单播接收。command-specific-data
-  为一个字节，0 表示关，1 表示开。全单播接收打开时，设备**应当**允许所有
-  接收单播报文通过。
+- VIRTIO_NET_CTRL_RX_ALLUNI 用于打开和关闭全单播接收。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。全单播接收打开时，设备**应当**允许所有传入的单播报文。
 
-- VIRTIO_NET_CTRL_RX_NOMULTI 抑制组播接收。command-specific-data 为一个
-  字节，0 表示允许组播接收，1 表示抑制。组播接收被抑制时，设备**不应当**
-  把组播报文发给驱动。即使置起了 VIRTIO_NET_CTRL_RX_ALLMULTI，这条也
-  **应当**生效。该过滤**不应当**作用于广播报文。
+- VIRTIO_NET_CTRL_RX_NOMULTI 用于抑制组播接收。command-specific-data 为一个字节，取值 0（允许组播接收）或 1（抑制组播接收）。组播接收被抑制时，设备**不应当**向驱动发送组播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。该过滤**不应当**作用于广播报文。
 
-- VIRTIO_NET_CTRL_RX_NOUNI 抑制单播接收。command-specific-data 为一个字节，
-  0 表示允许单播接收，1 表示抑制。单播接收被抑制时，设备**不应当**把单播
-  报文发给驱动。即使置起了 VIRTIO_NET_CTRL_RX_ALLUNI，这条也**应当**生效。
+- VIRTIO_NET_CTRL_RX_NOUNI 用于抑制单播接收。command-specific-data 为一个字节，取值 0（允许单播接收）或 1（抑制单播接收）。单播接收被抑制时，设备**不应当**向驱动发送单播报文。即使 VIRTIO_NET_CTRL_RX_ALLUNI 处于打开状态，该命令也**应当**生效。
 
-- VIRTIO_NET_CTRL_RX_NOBCAST 抑制广播接收。command-specific-data 为一个字节，
-  0 表示允许广播接收，1 表示抑制。广播接收被抑制时，设备**不应当**把广播
-  报文发给驱动。即使置起了 VIRTIO_NET_CTRL_RX_ALLMULTI，这条也**应当**生效。
+- VIRTIO_NET_CTRL_RX_NOBCAST 用于抑制广播接收。command-specific-data 为一个字节，取值 0（允许广播接收）或 1（抑制广播接收）。广播接收被抑制时，设备**不应当**向驱动发送广播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-packet-receive-filtering)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -1520,7 +1343,7 @@ struct virtio_net_ctrl_mac {
  #define VIRTIO_NET_CTRL_MAC_ADDR_SET         1
 ```
 
-设备可以按任意多个目的 MAC 地址过滤接收报文[^fn3]。这张表用 VIRTIO_NET_CTRL_MAC 类的 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令设置。command-specific-data 是两张变长的 6 字节 MAC 地址表（格式如 struct virtio_net_ctrl_mac 所述）：第一张是单播地址，第二张是组播地址。
+设备可以按任意数量的目的 MAC 地址过滤传入报文[^fn3]。该表通过 VIRTIO_NET_CTRL_MAC 类的 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令设置。command-specific-data 是两个由 6 字节 MAC 地址组成的变长表（格式如 struct virtio_net_ctrl_mac 所述）：第一个表包含单播地址，第二个表包含组播地址。
 
 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令用于设置接收过滤所接受的默认 MAC 地址（如果协商了 VIRTIO_NET_F_MAC，该值会反映到配置空间的 `mac` 中）。
 
@@ -1531,13 +1354,13 @@ VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址�
 ```
 ##### 设备要求：设置 MAC 地址过滤
 
-复位时设备**必须**有一张空的 MAC 过滤表。
+复位时，设备的 MAC 过滤表**必须**为空。
 
 设备**必须**在处理 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之前更新 MAC 过滤表。
 
 如果协商了 VIRTIO_NET_F_MAC，设备**必须**在处理 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令之前更新配置空间中的 `mac`。
 
-设备**应当**丢弃目的 MAC 既不匹配 `mac`（或 VIRTIO_NET_CTRL_MAC_ADDR_SET 所设的值）、也不在 MAC 过滤表中的接收报文。
+如果传入报文的目的 MAC 既不匹配 `mac`（或通过 VIRTIO_NET_CTRL_MAC_ADDR_SET 设置的地址），也不匹配 MAC 过滤表，设备**应当**丢弃该报文。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -1546,26 +1369,26 @@ VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址�
 
 如果未协商 VIRTIO_NET_F_CTRL_RX，驱动**不得**发出 VIRTIO_NET_CTRL_MAC 类命令。
 
-如果协商了 VIRTIO_NET_F_CTRL_RX，驱动**应当**在默认 MAC 与 `mac` 不同时发出 VIRTIO_NET_CTRL_MAC_ADDR_SET 来设置它。
+如果协商了 VIRTIO_NET_F_CTRL_RX，如果默认 MAC 地址与 `mac` 不同，驱动**应当**发出 VIRTIO_NET_CTRL_MAC_ADDR_SET 来设置默认 MAC 地址。
 
-VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之后，驱动**必须**跟一个 le32 数量，再跟该数量个非组播 MAC 地址，再跟另一个 le32 数量，再跟该数量个组播地址。两个数量都**可以**为 0。
+驱动**必须**在 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之后依次给出：一个 le32 数值、该数值个非组播 MAC 地址、另一个 le32 数值、该数值个组播地址。两个数值都**可以**为 0。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering-legacy-interface-setting-mac-address-filtering)=
 ##### 传统接口：设置 MAC 地址过滤
 
 使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_net_ctrl_mac 中的 `entries`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-没有协商 VIRTIO_NET_F_CTRL_MAC_ADDR 的传统驱动，会在网卡接收报文时修改配置空间中的 `mac`。这些驱动总是从第一个字节到最后一个字节依次写入 mac 值，因此过渡设备检测到这类驱动后，**可以**推迟 MAC 更新，或者推迟处理接收报文，直到驱动写完配置空间中 `mac` 的最后一个字节。
+未协商 VIRTIO_NET_F_CTRL_MAC_ADDR 的传统驱动，会在网卡正在接收传入报文时修改配置空间中的 `mac`。这些驱动总是从第一个字节到最后一个字节依次写入 mac 值，因此过渡设备检测到这类驱动后，**可以**推迟 MAC 更新，或者推迟处理接收报文，直到驱动写完配置空间中 `mac` 的最后一个字节。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-vlan-filtering)=
 #### VLAN 过滤
 
-如果驱动协商了 VIRTIO_NET_F_CTRL_VLAN 特性，它可以控制设备中的 VLAN 过滤表。VLAN 过滤表只作用于带 VLAN 标记的报文。
+如果驱动协商了 VIRTIO_NET_F_CTRL_VLAN 特性，驱动可以控制设备中的 VLAN 过滤表。VLAN 过滤表只作用于带 VLAN 标记的报文。
 
-协商 VIRTIO_NET_F_CTRL_VLAN 时，设备从一张空的 VLAN 过滤表开始。
+协商了 VIRTIO_NET_F_CTRL_VLAN 时，设备的 VLAN 过滤表初始为空。
 
 ::::{note}
-与基于 MAC 地址的过滤类似，VLAN 过滤也是尽力而为：不想要的报文仍可能到来。
+与基于 MAC 地址的过滤类似，VLAN 过滤也只是尽力而为：不需要的报文仍可能到达。
 ::::
 
 ```c
@@ -1574,11 +1397,11 @@ VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之后，驱动**必须**跟一个 le32 数�
  #define VIRTIO_NET_CTRL_VLAN_DEL             1
 ```
 
-VIRTIO_NET_CTRL_VLAN_ADD 和 VIRTIO_NET_CTRL_VLAN_DEL 两条命令的 command-specific-data 都是一个小端 16 位 VLAN ID。
+VIRTIO_NET_CTRL_VLAN_ADD 和 VIRTIO_NET_CTRL_VLAN_DEL 两条命令都以一个小端 16 位 VLAN ID 作为 command-specific-data。
 
-VIRTIO_NET_CTRL_VLAN_ADD 命令把指定 VLAN 加入 VLAN 过滤表。
+VIRTIO_NET_CTRL_VLAN_ADD 命令将指定的 VLAN 加入 VLAN 过滤表。
 
-VIRTIO_NET_CTRL_VLAN_DEL 命令把指定 VLAN 从 VLAN 过滤表中删除。
+VIRTIO_NET_CTRL_VLAN_DEL 命令将指定的 VLAN 从 VLAN 过滤表中删除。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-vlan-filtering)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -1587,7 +1410,7 @@ VIRTIO_NET_CTRL_VLAN_DEL 命令把指定 VLAN 从 VLAN 过滤表中删除。
 
 未协商 VIRTIO_NET_F_CTRL_VLAN 时，设备**必须**接受所有带 VLAN 标记的报文。
 
-协商了 VIRTIO_NET_F_CTRL_VLAN 时，对于 VLAN 标记出现在 VLAN 过滤表中的报文，设备**必须**接受；对于 VLAN 标记不在过滤表中的报文，设备**应当**丢弃。
+协商了 VIRTIO_NET_F_CTRL_VLAN 时，对于 VLAN 标记存在于 VLAN 过滤表中的所有带 VLAN 标记的报文，设备**必须**接受；对于 VLAN 标记不在 VLAN 过滤表中的所有带 VLAN 标记的报文，设备**应当**丢弃。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-vlan-filtering-legacy-interface-vlan-filtering)=
 ##### 传统接口：VLAN 过滤
@@ -1597,19 +1420,18 @@ VIRTIO_NET_CTRL_VLAN_DEL 命令把指定 VLAN 从 VLAN 过滤表中删除。
 (sec:device-types-network-device-device-operation-control-virtqueue-gratuitous-packet-sending)=
 #### 免费（gratuitous）报文发送
 
-如果驱动协商了 VIRTIO_NET_F_GUEST_ANNOUNCE（依赖 VIRTIO_NET_F_CTRL_VQ），设备可以要求驱动发送免费报文；这一般用在客户机被物理迁移、需要在新的网络链路上声明自己存在的时候。（hypervisor 并不了解客户机的网络配置，例如带标记的 VLAN，所以用这种方式提示客户机是最简单的。）
+如果驱动协商了 VIRTIO_NET_F_GUEST_ANNOUNCE（依赖 VIRTIO_NET_F_CTRL_VQ），设备可以要求驱动发送免费报文；这通常发生在客户机被物理迁移之后，此时客户机需要在新的网络链路上宣告自己的存在。（由于虚拟机监控器不了解客户机的网络配置（例如带标记的 VLAN），以这种方式提示客户机是最简单的做法。）
 
 ```c
 #define VIRTIO_NET_CTRL_ANNOUNCE       3
  #define VIRTIO_NET_CTRL_ANNOUNCE_ACK             0
 ```
 
-驱动注意到设备配置发生变化时，会检查设备配置 `status` 字段中的 VIRTIO_NET_S_ANNOUNCE 位。VIRTIO_NET_CTRL_ANNOUNCE_ACK 命令用于表示驱动已收到该通知，随后设备清掉 `status` 中的 VIRTIO_NET_S_ANNOUNCE 位。
+驱动注意到设备配置发生变化时，会检查设备配置 `status` 字段中的 VIRTIO_NET_S_ANNOUNCE 位。VIRTIO_NET_CTRL_ANNOUNCE_ACK 命令用于表示驱动已收到该通知，设备随即清除 `status` 中的 VIRTIO_NET_S_ANNOUNCE 位。
 
 处理该通知包括：
 
-1. 发送免费报文（例如 ARP），或者标记出还有待发送的免费报文，
-     由延迟例程去发。
+1. 发送免费报文（例如 ARP），或者标记存在待发送的免费报文，交由延迟例程发送。
 
 2. 通过控制 vq 发送 VIRTIO_NET_CTRL_ANNOUNCE_ACK 命令。
 
@@ -1625,24 +1447,22 @@ VIRTIO_NET_CTRL_VLAN_DEL 命令把指定 VLAN 从 VLAN 过滤表中删除。
 ```
 ##### 设备要求：免费报文发送
 
-如果协商了 VIRTIO_NET_F_GUEST_ANNOUNCE，设备在收到 class 为 VIRTIO_NET_CTRL_ANNOUNCE、command 为 VIRTIO_NET_CTRL_ANNOUNCE_ACK 的命令缓冲区后，**必须**在把该缓冲区标记为已用之前，清掉 `status` 中的 VIRTIO_NET_S_ANNOUNCE 位。
+如果协商了 VIRTIO_NET_F_GUEST_ANNOUNCE，设备在收到 class 为 VIRTIO_NET_CTRL_ANNOUNCE、command 为 VIRTIO_NET_CTRL_ANNOUNCE_ACK 的命令缓冲区后，**必须**在将该缓冲区标记为已用之前，清除 `status` 中的 VIRTIO_NET_S_ANNOUNCE 位。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-operation-in-multiqueue-mode)=
 #### 多队列模式下的设备操作
 
-本规范定义了设备在多发送/接收 virtqueue 下**可以**实现的以下模式：
+本规范定义了以下几种模式，设备在使用多个发送/接收 virtqueue 工作时**可以**实现这些模式：
 
-- 自动接收分流，定义见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode>`。
-   设备支持该模式时提供 VIRTIO_NET_F_MQ 特性位。
+- 自动接收分流，定义见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode>`。如果设备支持该模式，则提供 VIRTIO_NET_F_MQ 特性位。
 
-- 接收端缩放（RSS），定义见 {numref}`{number} <devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing>`。
-   设备支持该模式时提供 VIRTIO_NET_F_RSS 特性位。
+- 接收端缩放（RSS），定义见 {numref}`{number} <devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing>`。如果设备支持该模式，则提供 VIRTIO_NET_F_RSS 特性位。
 
 设备**可以**只支持其中一种，也可以两种都支持。驱动**可以**协商设备支持的任何一组特性。
 
 多队列默认关闭。
 
-驱动通过发送 class 为 VIRTIO_NET_CTRL_MQ 的命令来启用多队列，`command` 选择多队列工作的模式：
+驱动通过发送 `class` 为 VIRTIO_NET_CTRL_MQ 的命令来启用多队列。`command` 用于选择多队列的工作模式，如下所示：
 
 ```c
 #define VIRTIO_NET_CTRL_MQ    4
@@ -1651,14 +1471,14 @@ VIRTIO_NET_CTRL_VLAN_DEL 命令把指定 VLAN 从 VLAN 过滤表中删除。
  #define VIRTIO_NET_CTRL_MQ_HASH_CONFIG         2 (for configurable hash calculation)
 ```
 
-如果协商了不止一种多队列模式，最终的设备配置由驱动最后发送的那条命令决定。
+如果协商了多种多队列模式，最终的设备配置由驱动最后发送的命令决定。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode)=
 #### 多队列模式下的自动接收分流
 
-如果驱动协商了 VIRTIO_NET_F_MQ 特性位（依赖 VIRTIO_NET_F_CTRL_VQ），它**可以**在多条 transmitq1……transmitqN 中的某一条上发送报文，并要求设备按报文流把接收报文排入多条 receiveq1……receiveqN 中的某一条。
+如果驱动协商了 VIRTIO_NET_F_MQ 特性位（依赖 VIRTIO_NET_F_CTRL_VQ），驱动**可以**在多个 transmitq1……transmitqN 中的某一个上发送传出报文，并要求设备根据报文流将传入报文放入多个 receiveq1……receiveqN 中的某一个。
 
-驱动通过发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用多队列，命令中给出要使用的发送、接收队列数量（不超过 `max_virtqueue_pairs`）；此后可以使用 transmitq1……transmitqn 和 receiveq1……receiveqn，其中 n=`virtqueue_pairs`。
+驱动通过发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用多队列，该命令指定要使用的发送队列和接收队列的数量（最多为 `max_virtqueue_pairs`）；此后**可以**使用 transmitq1……transmitqn 和 receiveq1……receiveqn，其中 n=`virtqueue_pairs`。
 
 ```c
 struct virtio_net_ctrl_mq_pairs_set {
@@ -1668,33 +1488,33 @@ struct virtio_net_ctrl_mq_pairs_set {
 #define VIRTIO_NET_CTRL_MQ_VQ_PAIRS_MAX        0x8000
 ```
 
-用 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用多队列后，设备**必须**基于报文流做自动接收分流。分流分类器的配置是隐式的：驱动在 transmitqX 上发过某条流的报文之后，设备**应当**把该流的接收报文分流到 receiveqX。对于单向协议，或者尚无报文发出时，设备**可以**把报文分到 receiveq1……receiveqn 中的随机一条队列。
+通过 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用多队列后，设备**必须**基于报文流进行自动接收分流。接收分流分类器的配置是隐式的：驱动在 transmitqX 上发送了某个流的报文之后，设备**应当**将该流的传入报文分流到 receiveqX。对于单向协议，或者尚未发送任何报文时，设备**可以**将报文分流到指定的 receiveq1……receiveqn 中随机的一个队列。
 
-把 `virtqueue_pairs` 设为 1（这是默认值）并等待设备用掉命令缓冲区，即可关闭多队列。
+发送 `virtqueue_pairs` 为 1（这是默认值）的 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令，并等待设备使用该命令缓冲区，即可禁用多队列。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 ##### 驱动要求：多队列模式下的自动接收分流
 
-驱动在用 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用各 virtqueue 之前，**必须**先把它们配置好。
+驱动**必须**先配置好各 virtqueue，然后再通过 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令启用它们。
 
-设备配置空间中的 `max_virtqueue_pairs`，驱动请求的值**不得**为 0，也**不得**大于它。
+驱动请求的 `virtqueue_pairs` **不得**为 0，也**不得**大于设备配置空间中的 `max_virtqueue_pairs`。
 
-在发出 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令之前，驱动**必须**只把报文排在 transmitq1 上。
+在发出 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令之前，驱动**必须**只将报文放入 transmitq1。
 
-一旦把 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令放进可用环，驱动**不得**再把报文排到索引大于 `virtqueue_pairs` 的发送队列上。
+一旦将 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令放入可用环，驱动**不得**再将报文放入编号大于 `virtqueue_pairs` 的发送队列。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 ##### 设备要求：多队列模式下的自动接收分流
 
-复位初始化之后，设备**必须**只把报文排入 receiveq1。
+复位初始化之后，设备**必须**只将报文放入 receiveq1。
 
-设备一旦把 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令放进已用缓冲区，就**不得**再把报文排到索引大于 `virtqueue_pairs` 的接收队列上。
+设备一旦将 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令放入已用缓冲区，就**不得**再将报文放入编号大于 `virtqueue_pairs` 的接收队列。
 
-如果目的接收队列正在复位（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`），设备**应当**重新选一条随机队列。如果所有接收队列都在复位，设备**必须**丢弃该报文。
+如果目的接收队列正在复位（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`），设备**应当**重新随机选择另一个队列。如果所有接收队列都在复位，设备**必须**丢弃该报文。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-automatic-receive-steering-in-multiqueue-mode-legacy-interface-automatic-receive-steering-in-multiqueue-mode)=
 ##### 传统接口：多队列模式下的自动接收分流
@@ -1706,7 +1526,7 @@ struct virtio_net_ctrl_mq_pairs_set {
 
 如果协商了 VIRTIO_NET_F_HASH_REPORT，且设备使用自动接收分流，设备**必须**支持一条用于配置哈希计算参数的命令。
 
-驱动这样提供哈希计算参数：
+驱动按如下方式提供哈希计算参数：
 
 `class` 为 VIRTIO_NET_CTRL_MQ，`command` 为 VIRTIO_NET_CTRL_MQ_HASH_CONFIG。
 
@@ -1721,25 +1541,23 @@ struct virtio_net_hash_config {
 };
 ```
 
-`hash_types` 字段包含允许的哈希类型的位掩码，定义见
-{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。
-初始时设备禁用了所有哈希类型，只报告 VIRTIO_NET_HASH_REPORT_NONE。
+`hash_types` 字段包含允许的哈希类型的位掩码，定义见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。初始时，设备禁用所有哈希类型，只报告 VIRTIO_NET_HASH_REPORT_NONE。
 
-`reserved` 字段**必须**全为零。设置它是为了让该结构布局与 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss>` 中定义的 virtio_net_rss_config 结构一致。
+`reserved` 字段**必须**全为零。定义该字段是为了使该结构的布局与 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss>` 中定义的 virtio_net_rss_config 结构一致。
 
 `hash_key_length` 和 `hash_key_data` 字段定义哈希计算所用的密钥。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss)=
 #### 接收端缩放（RSS）
 
-如果设备支持用 Toeplitz 哈希做 RSS 接收分流、且参数可配置，它就提供 VIRTIO_NET_F_RSS 特性。
+如果设备支持采用 Toeplitz 哈希计算且参数可配置的 RSS 接收分流，则设备提供 VIRTIO_NET_F_RSS 特性。
 
 驱动按 {numref}`{number} <sec:device-types-network-device-device-configuration-layout>` 所述读取设备配置，以查询设备的 RSS 能力。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-setting-rss-parameters)=
 ##### 设置 RSS 参数
 
-驱动发送 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令，`command-specific-data` 使用下面的格式：
+驱动发送 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令，其 `command-specific-data` 采用如下格式：
 
 ```c
 struct rss_rq_id {
@@ -1758,18 +1576,17 @@ struct virtio_net_rss_config {
 };
 ```
 
-`hash_types` 字段包含允许的哈希类型的位掩码，定义见
-{numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。
+`hash_types` 字段包含允许的哈希类型的位掩码，定义见 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets-supported-enabled-hash-types>`。
 
-`indirection_table_mask` 字段是一个掩码，与算出的哈希相与，得到 `indirection_table` 数组中的索引。`indirection_table` 的表项数为（`indirection_table_mask` + 1）。
+`indirection_table_mask` 字段是一个掩码，作用于计算出的哈希，以得到 `indirection_table` 数组中的索引。`indirection_table` 的表项数为（`indirection_table_mask` + 1）。
 
-`rss_rq_id` 是接收 virtqueue 的 ID。`vq_index_1_16` 由 virtqueue 索引的第 1 到 16 位组成。例如 `vq_index_1_16` 为 3 对应 virtqueue 索引 6，也就是 receiveq4。
+`rss_rq_id` 是接收 virtqueue 的 ID。`vq_index_1_16` 由 virtqueue 索引的第 1 到 16 位组成。例如，`vq_index_1_16` 的值为 3 时对应 virtqueue 索引 6，即 receiveq4。
 
-`unclassified_queue` 字段指明把未分类报文放进哪条接收 virtqueue。
+`unclassified_queue` 字段指定用于放置未分类报文的接收 virtqueue 的 ID。
 
 `indirection_table` 字段是一个接收 virtqueue ID 数组。
 
-驱动设置 `max_tx_vq`，告知设备它可以使用多少条发送 virtqueue（transmitq1……transmitq`max_tx_vq`）。
+驱动设置 `max_tx_vq`，告知设备驱动可以使用多少个发送 virtqueue（transmitq1……transmitq`max_tx_vq`）。
 
 `hash_key_length` 和 `hash_key_data` 字段定义哈希计算所用的密钥。
 
@@ -1780,27 +1597,26 @@ struct virtio_net_rss_config {
 
 如果未协商 VIRTIO_NET_F_RSS 特性，驱动**不得**发送 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令。
 
-驱动填 `indirection_table` 数组时，**必须**只填已启用的接收 virtqueue ID。
+驱动**必须**只使用已启用的接收 virtqueue ID 填充 `indirection_table` 数组。
 
 `indirection_table` 的表项数（`indirection_table_mask` + 1）**必须**是 2 的幂。
 
 驱动使用的 `indirection_table_mask` 值**必须**小于设备报告的 `rss_max_indirection_table_length`。
 
-设备不支持的 VIRTIO_NET_HASH_TYPE_ 标志，驱动**不得**置起。
+驱动**不得**设置设备不支持的任何 VIRTIO_NET_HASH_TYPE_ 标志。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-receive-side-scaling-rss-rss-processing)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 ##### 设备要求：RSS 处理
 
-设备**必须**按下面的方式确定网络报文的目的队列：
+设备**必须**按如下方式确定网络报文的目的队列：
 
-- 按 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 所述计算报文哈希。
+- 按照 {numref}`{number} <sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets>` 中的定义计算报文的哈希。
 
-- 如果设备没有为某个具体报文算出哈希，就把该报文送往 virtio_net_rss_config 结构中 `unclassified_queue` 指定的接收队列。
+- 如果设备没有为该报文计算哈希，则将该报文导向 virtio_net_rss_config 结构中 `unclassified_queue` 所指定的接收队列。
 
-- 把 `indirection_table_mask` 与算出的哈希相与，用结果作为间接表中的索引，
-  取得目的接收 virtqueue ID。
+- 将 `indirection_table_mask` 作用于计算出的哈希，并将结果用作间接表中的索引，以得到目的接收 virtqueue 的 ID。
 
 - 如果目的接收队列正在复位（见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`），设备**必须**丢弃该报文。
 
@@ -1811,7 +1627,7 @@ struct virtio_net_rss_config {
 
 VIRTIO_NET_F_RSS 所支持的 RSS 配置视为默认的 RSS 配置。
 
-如果设备支持一个或多个 RSS 上下文（不含默认 RSS 配置）及其可配置参数，它就提供 VIRTIO_NET_F_RSS_CONTEXT 特性。
+如果设备支持一个或多个 RSS 上下文（不含默认 RSS 配置）及可配置参数，则设备提供 VIRTIO_NET_F_RSS_CONTEXT 特性。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-rss-context-querying-rss-context-capability)=
 ##### 查询 RSS 上下文能力
@@ -1828,7 +1644,7 @@ struct virtnet_rss_ctx_cap {
 }
 ```
 
-`max_rss_contexts` 字段给出设备支持的 RSS 上下文数量上限（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-rss-context>`）。
+`max_rss_contexts` 字段指定设备支持的 RSS 上下文的最大数量（见 {numref}`{number} <sec:device-types-network-device-device-operation-control-virtqueue-rss-context>`）。
 
 驱动通过发送带 virtnet_rss_ctx_cap 结构的 VIRTNET_RSS_CTX_CTRL_CAP_GET 命令，查询设备的 RSS 上下文能力。
 
@@ -1853,20 +1669,17 @@ RSS 上下文参数：
 
 - `rss_ctx_id`：具体 RSS 上下文的 ID。
 
-- `rss`：ID 为 `rss_ctx_id` 的那个 RSS 上下文的参数。
+- `rss`：ID 为 `rss_ctx_id` 的特定 RSS 上下文的参数。
 
-`reserved` 为保留字段，设备会忽略。
+`reserved` 为保留字段，设备会忽略该字段。
 
 如果协商了 VIRTIO_NET_F_RSS_CONTEXT 特性，驱动可以发送以下 VIRTNET_RSS_CTX_CTRL 类命令：
 
-1. VIRTNET_RSS_CTX_CTRL_ADD：用 virtnet_rss_ctx_add_modify 结构，
-          为设备添加一个配置为 `rss`、ID 为 `rss_ctx_id` 的 RSS 上下文。
+1. VIRTNET_RSS_CTX_CTRL_ADD：使用 virtnet_rss_ctx_add_modify 结构，为设备添加一个按 `rss` 配置、ID 为 `rss_ctx_id` 的 RSS 上下文。
 
-2. VIRTNET_RSS_CTX_CTRL_MOD：用 virtnet_rss_ctx_add_modify 结构，
-          把 ID 为 `rss_ctx_id` 的 RSS 上下文的参数配置为 `rss`。
+2. VIRTNET_RSS_CTX_CTRL_MOD：使用 virtnet_rss_ctx_add_modify 结构，将设备中 ID 为 `rss_ctx_id` 的 RSS 上下文的参数配置为 `rss`。
 
-3. VIRTNET_RSS_CTX_CTRL_DEL：用 virtnet_rss_ctx_del 结构，
-          删除设备中 ID 为 `rss_ctx_id` 的 RSS 上下文。
+3. VIRTNET_RSS_CTX_CTRL_DEL：使用 virtnet_rss_ctx_del 结构，删除设备中 ID 为 `rss_ctx_id` 的 RSS 上下文。
 
 对于 VIRTNET_RSS_CTX_CTRL_ADD 和 VIRTNET_RSS_CTX_CTRL_MOD 命令，virtnet_rss_ctx_add_modify 结构对设备只读。对于 VIRTNET_RSS_CTX_CTRL_DEL 命令，virtnet_rss_ctx_del 结构对设备只读。
 
@@ -1875,7 +1688,7 @@ RSS 上下文参数：
 ```
 ##### 设备要求：RSS 上下文
 
-如果设备提供 VIRTIO_NET_F_RSS_CONTEXT，**必须**把 `max_rss_contexts` 设为至少 1。
+如果设备提供 VIRTIO_NET_F_RSS_CONTEXT，则**必须**将 `max_rss_contexts` 设为至少 1。
 
 复位时，设备**必须**清除此前配置的所有 RSS 上下文。
 
@@ -1886,19 +1699,19 @@ RSS 上下文参数：
 
 驱动在发出 VIRTNET_RSS_CTX_CTRL 类命令时，**必须**已协商 VIRTIO_NET_F_RSS_CONTEXT 特性。
 
-驱动**必须**把 `rss_ctx_id` 设为 1 到 `max_rss_contexts` 之间（含两端）。
+驱动**必须**将 `rss_ctx_id` 设为 1 到 `max_rss_contexts` 之间的值（含两端）。
 
 设备成功配置了至少一个 RSS 上下文之后，驱动**不得**再发送 VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET 命令。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration)=
 #### 卸载状态配置
 
-如果协商了 VIRTIO_NET_F_CTRL_GUEST_OFFLOADS 特性，驱动可以发送控制命令，动态配置卸载状态。
+如果协商了 VIRTIO_NET_F_CTRL_GUEST_OFFLOADS 特性，驱动可以发送用于动态配置卸载状态的控制命令。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration-setting-offloads-state)=
 ##### 设置卸载状态
 
-要配置卸载，使用下面的布局结构和定义：
+配置卸载时，使用如下布局结构和定义：
 
 ```c
 le64 offloads;
@@ -1919,16 +1732,16 @@ le64 offloads;
 
 VIRTIO_NET_CTRL_GUEST_OFFLOADS 类只有一条命令：VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET 应用新的卸载配置。
 
-作为命令数据传入的 le64 值是一个位掩码：置起的位表示要启用的卸载，清掉的位表示要禁用的卸载。
+作为命令数据传入的 le64 值是一个位掩码：已设置的位表示要启用的卸载，已清除的位表示要禁用的卸载。
 
-每种卸载都有对应的设备特性。特性协商时，相应的卸载即被启用，以保持向后兼容。
+每种卸载都有对应的设备特性。特性协商完成后，相应的卸载即被启用，以保持向后兼容。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration-setting-offloads-state)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 ##### 驱动要求：设置卸载状态
 
-对于尚未协商相应特性的卸载，驱动**不得**启用。
+驱动**不得**启用尚未协商相应特性的卸载。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-offloads-state-configuration-setting-offloads-state-legacy-interface-setting-offloads-state)=
 ##### 传统接口：设置卸载状态
@@ -1938,9 +1751,9 @@ VIRTIO_NET_CTRL_GUEST_OFFLOADS 类只有一条命令：VIRTIO_NET_CTRL_GUEST_OFF
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing)=
 #### 通知合并
 
-如果协商了 VIRTIO_NET_F_NOTF_COAL 特性，驱动可以发送 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令来做通知合并。
+如果协商了 VIRTIO_NET_F_NOTF_COAL 特性，驱动可以发送 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令，用于通知合并。
 
-如果协商了 VIRTIO_NET_F_VQ_NOTF_COAL 特性，驱动可以发送 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，针对单个 virtqueue 做通知合并。
+如果协商了 VIRTIO_NET_F_VQ_NOTF_COAL 特性，驱动可以发送 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，用于 virtqueue 通知合并。
 
 ```c
 struct virtio_net_ctrl_coal {
@@ -1963,62 +1776,58 @@ struct virtio_net_ctrl_coal_vq {
 
 合并参数：
 
-- `vq_index`：某条已启用的发送或接收 virtqueue 的索引。
+- `vq_index`：某个已启用的发送或接收 virtqueue 的索引。
 
-- RX 的 `max_usecs`：延迟一次 RX 通知的最长微秒数。
+- RX 的 `max_usecs`：RX 通知最多可延迟的微秒数。
 
-- TX 的 `max_usecs`：延迟一次 TX 通知的最长微秒数。
+- TX 的 `max_usecs`：TX 通知最多可延迟的微秒数。
 
-- RX 的 `max_packets`：发出一次 RX 通知前最多接收多少报文。
+- RX 的 `max_packets`：发出 RX 通知之前最多接收的报文数。
 
-- TX 的 `max_packets`：发出一次 TX 通知前最多发送多少报文。
+- TX 的 `max_packets`：发出 TX 通知之前最多发送的报文数。
 
-`reserved` 为保留字段，设备会忽略。
+`reserved` 为保留字段，设备会忽略该字段。
 
 合并参数的读写属性：
 
-- 对 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令，
-  virtio_net_ctrl_coal 结构对驱动只写。
+- 对于 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令，virtio_net_ctrl_coal 结构对驱动只写。
 
-- 对 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 命令，virtio_net_ctrl_coal_vq 结构对驱动只写。
+- 对于 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 命令，virtio_net_ctrl_coal_vq 结构对驱动只写。
 
-- 对 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，`vq_index` 和 `reserved` 对驱动只写，
-        virtio_net_ctrl_coal 结构对驱动只读。
+- 对于 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令，`vq_index` 和 `reserved` 对驱动只写，virtio_net_ctrl_coal 结构对驱动只读。
 
 VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 
-1. VIRTIO_NET_CTRL_NOTF_COAL_TX_SET：用 virtio_net_ctrl_coal 结构为所有发送 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
+1. VIRTIO_NET_CTRL_NOTF_COAL_TX_SET：使用 virtio_net_ctrl_coal 结构，为所有发送 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
 
-2. VIRTIO_NET_CTRL_NOTF_COAL_RX_SET：用 virtio_net_ctrl_coal 结构为所有接收 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
+2. VIRTIO_NET_CTRL_NOTF_COAL_RX_SET：使用 virtio_net_ctrl_coal 结构，为所有接收 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
 
-3. VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET：用 virtio_net_ctrl_coal_vq 结构，为索引为 `vq_index` 的已启用发送/接收 virtqueue
-                                           设置 `max_usecs` 和 `max_packets` 参数。
+3. VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET：使用 virtio_net_ctrl_coal_vq 结构，为索引为 `vq_index` 的已启用发送/接收 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
 
-4. VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET：用 virtio_net_ctrl_coal_vq 结构，取得索引为 `vq_index` 的已启用发送/接收 virtqueue
-                                           的 `max_usecs` 和 `max_packets` 参数。
+4. VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET：使用 virtio_net_ctrl_coal_vq 结构，获取索引为 `vq_index` 的已启用发送/接收 virtqueue 的 `max_usecs` 和 `max_packets` 参数。
 
-设备生成通知的频率可能高于或低于 VIRTIO_NET_CTRL_NOTF_COAL 类各设置命令所规定的频率。
+设备生成通知的频率可能高于或低于 VIRTIO_NET_CTRL_NOTF_COAL 类的设置命令所指定的频率。
 
-设置合并参数时，不论用的是哪条命令，设备都采用对该 virtqueue 最后一次设置的合并参数。以两对 virtqueue 为例，看下面的命令序列：其中每条命令都为相应的 virtqueue 设置 `max_usecs` 和 `max_packets` 参数。
+设置合并参数时，无论使用哪条命令设置参数，设备都采用为该 virtqueue 最后设置的合并参数。以使用两对 virtqueue 的如下命令序列为例，其中每条命令都为相应 virtqueue 设置 `max_usecs` 和 `max_packets` 参数：
 
 - 命令 1：VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 为索引 0 和索引 2 的 virtqueue 设置合并参数。索引 1 和索引 3 的 virtqueue 保留原有参数。
 
 - 命令 2：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 为索引 0 的 virtqueue 设置合并参数。索引 2 的 virtqueue 保留命令 1 设置的参数。
 
-- 命令 3：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备回应命令 2 为 0 号 vq 设置的合并参数。
+- 命令 3：`vq_index` = 0 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备以命令 2 为 vq_index 0 设置的合并参数作为响应。
 
 - 命令 4：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 为索引 1 的 virtqueue 设置合并参数。索引 3 的 virtqueue 保留原有参数。
 
 - 命令 5：VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 为索引 1 和索引 3 的 virtqueue 设置合并参数，覆盖命令 4 所设的值。
 
-- 命令 6：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备回应命令 5 为索引 1 设置的合并参数。
+- 命令 6：`vq_index` = 1 的 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET，设备以命令 5 为索引 1 设置的合并参数作为响应。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-operation)=
 ##### 工作方式
 
-通知条件满足、且通知没有被抑制（抑制机制见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>`）时，设备发出已用缓冲区通知。
+一旦满足通知条件，并且通知未按 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 所述被抑制，设备就发送已用缓冲区通知。
 
-当 `max_usecs` 和 `max_packets` 都非零时，设备在收/发一个报文时开始计微秒数和报文数。每条接收 virtqueue 和发送 virtqueue 的计数是分开的。这种情况下，通知条件在经过 `max_usecs` 微秒、或收/发满 `max_packets` 个报文时满足，以先到者为准。之后设备等待下一个报文，重新开始计数。
+当 `max_usecs` 和 `max_packets` 均非零时，设备在接收/发送一个报文时开始对微秒数和报文数计数。设备对每个接收 virtqueue 和发送 virtqueue 分别计数。在这种情况下，经过 `max_usecs` 微秒或发送/接收了 `max_packets` 个报文时（以先发生者为准），即满足通知条件。之后，设备等待下一个报文，并重新开始对报文数和微秒数计数。
 
 当 `max_usecs` = 0 或 `max_packets` = 0 时，每收到/发出一个报文，通知条件即满足。
 
@@ -2031,11 +1840,11 @@ VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 
 - `max_packets` = 15。
 
-那么设备的每条接收 virtqueue 都这样工作：
+那么设备的每个接收 virtqueue 将按如下方式工作：
 
-- 设备统计每条 virtqueue 上收到的报文，直到累计 15 个，或者从收到第一个起已过 10 微秒。
+- 设备对每个 virtqueue 上接收的报文计数，直到累计达到 15 个，或者自收到第一个报文起已经过 10 微秒。
 
-- 如果通知没有被驱动抑制，设备就发一次已用缓冲区通知；否则只要通知处于抑制状态，设备就不发。
+- 如果驱动没有抑制通知，设备将发送已用缓冲区通知；否则，只要通知处于抑制状态，设备就不会发送已用缓冲区通知。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-tx-example)=
 ##### TX 示例
@@ -2046,25 +1855,25 @@ VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 
 - `max_packets` = 15。
 
-那么设备的每条发送 virtqueue 都这样工作：
+那么设备的每个发送 virtqueue 将按如下方式工作：
 
-- 设备统计每条 virtqueue 上发出的报文，直到累计 15 个，或者从发出第一个起已过 10 微秒。
+- 设备对每个 virtqueue 上发送的报文计数，直到累计达到 15 个，或者自发送第一个报文起已经过 10 微秒。
 
-- 如果通知没有被驱动抑制，设备就发一次已用缓冲区通知；否则只要通知处于抑制状态，设备就不发。
+- 如果驱动没有抑制通知，设备将发送已用缓冲区通知；否则，只要通知处于抑制状态，设备就不会发送已用缓冲区通知。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing-notifications-when-coalescing-parameters-change)=
 ##### 合并参数变化时的通知
 
-设备的合并参数变化时，需要检查新的通知条件是否已满足，若满足就发一次已用缓冲区通知。
+设备的合并参数发生变化时，设备需要检查新的通知条件是否已满足，若已满足则发送已用缓冲区通知。
 
-例如某设备只有一条发送 virtqueue，`max_packets` = 15：设备已发出 10 个报文，之后收到一条 `max_packets` = 8 的 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 命令，那么通知条件立即视为满足；只要通知没有被驱动抑制，设备需要立刻发一次已用缓冲区通知。
+例如，某设备只有一个发送 virtqueue，且 `max_packets` = 15：如果设备发送了 10 个报文，之后收到一条 `max_packets` = 8 的 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 命令，则通知条件立即被视为已满足；如果驱动没有抑制通知，设备需要立即发送已用缓冲区通知。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-notifications-coalescing)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 ##### 驱动要求：通知合并
 
-驱动**必须**把 `vq_index` 设为某条已启用的发送或接收 virtqueue 的索引。
+驱动**必须**将 `vq_index` 设为某个已启用的发送或接收 virtqueue 的索引。
 
 驱动在发出 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令时，**必须**已协商 VIRTIO_NET_F_NOTF_COAL 特性。
 
@@ -2085,26 +1894,26 @@ VIRTIO_NET_CTRL_NOTF_COAL 类有以下命令：
 
 如果指定的 virtqueue 不是已启用的发送或接收 virtqueue，设备**必须**以 VIRTIO_NET_ERR 回应 VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET 和 VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET 命令。
 
-禁用再重新启用某条发送 virtqueue 之后，设备**必须**把该队列的合并参数设为通过 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 命令配置的值；若驱动没有设置过任何 TX 合并参数，则设为 0。
+禁用并重新启用某个发送 virtqueue 时，设备**必须**将该 virtqueue 的合并参数设为通过 VIRTIO_NET_CTRL_NOTF_COAL_TX_SET 命令配置的值；若驱动没有设置过任何 TX 合并参数，则设为 0。
 
-禁用再重新启用某条接收 virtqueue 之后，设备**必须**把该队列的合并参数设为通过 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令配置的值；若驱动没有设置过任何 RX 合并参数，则设为 0。
+禁用并重新启用某个接收 virtqueue 时，设备**必须**将该 virtqueue 的合并参数设为通过 VIRTIO_NET_CTRL_NOTF_COAL_RX_SET 命令配置的值；若驱动没有设置过任何 RX 合并参数，则设为 0。
 
-设备对 VIRTIO_NET_CTRL_NOTF_COAL 类各设置命令的响应是尽力而为：设备生成通知的频率可能高于或低于规定值。
+设备对 VIRTIO_NET_CTRL_NOTF_COAL 类设置命令的响应行为是尽力而为的：设备**可以**以高于或低于指定值的频率生成通知。
 
 如果通知处于抑制状态，即使通知条件已满足，设备也**不应当**向驱动发送已用缓冲区通知。
 
-复位时，设备**必须**把所有合并参数初始化为 0。
+复位时，设备**必须**将所有合并参数初始化为 0。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics)=
 #### 设备统计
 
-如果协商了 VIRTIO_NET_F_DEVICE_STATS 特性，驱动可以用下面的命令从设备取得设备统计信息。
+如果协商了 VIRTIO_NET_F_DEVICE_STATS 特性，驱动可以使用下面的命令从设备获取设备统计信息。
 
-不同类型的 virtqueue 有不同的统计项，接收队列的统计项与发送队列不同。
+不同类型的 virtqueue 具有不同的统计信息。receiveq 的统计信息与 transmitq 的不同。
 
-同一类型 virtqueue 的统计项还按类型分为多组，因为不同类型所需的特性不同。这样便于将来扩展新的统计项。
+某一类型 virtqueue 的统计信息还会进一步分为多种类型，因为不同类型需要不同的特性。这样便于扩展新的统计信息。
 
-一条命令中，驱动可以取得一条或多条 virtqueue 的统计信息；此外，对每条 virtqueue 还可以取得多种类型的统计。
+驱动可以在一条命令中获取一个或多个 virtqueue 的统计信息。此外，驱动还可以获取每个 virtqueue 的多种类型的统计信息。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-query-statistic-capabilities)=
 ##### 查询统计能力
@@ -2132,10 +1941,10 @@ struct virtio_net_stats_capabilities {
 }
 ```
 
-要取得设备统计能力，使用 VIRTIO_NET_CTRL_STATS_QUERY 命令。命令成功完成时，`command-specific-result` 的格式为 `struct virtio_net_stats_capabilities`。
+要获取设备统计能力，使用 VIRTIO_NET_CTRL_STATS_QUERY 命令。命令成功完成时，`command-specific-result` 的格式为 `struct virtio_net_stats_capabilities`。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-device-statistics-get-statistics)=
-##### 取得统计信息
+##### 获取统计信息
 
 ```c
 struct virtio_net_ctrl_queue_stats {
@@ -2166,16 +1975,15 @@ struct virtio_net_stats_reply_hdr {
 }
 ```
 
-要取得设备统计信息，使用 VIRTIO_NET_CTRL_STATS_GET 命令，其 `command-specific-data` 格式为 `struct virtio_net_ctrl_queue_stats`。命令成功完成时，`command-specific-result` 中包含多个统计结果，每个统计结果都以 `struct virtio_net_stats_reply_hdr` 为头部。
+要获取设备统计信息，使用 VIRTIO_NET_CTRL_STATS_GET 命令，其 `command-specific-data` 格式为 `struct virtio_net_ctrl_queue_stats`。命令成功完成时，`command-specific-result` 中包含多个统计结果，每个统计结果都以 `struct virtio_net_stats_reply_hdr` 为头部。
 
 `struct virtio_net_ctrl_queue_stats` 的字段：
 
 vq_index
-: 要取得统计信息的 virtqueue 索引。
+: 要获取其统计信息的 virtqueue 的索引。
 
 types_bitmap
-: 要取得的统计类型的位掩码。因此 `struct virtio_net_ctrl_queue_stats` 中的
-          一个 `stats` 项可以为同一条 virtqueue 指示多个统计回复。
+: 要获取的统计类型的位掩码。因此，`struct virtio_net_ctrl_queue_stats` 中的一个 `stats` 项可以为该 virtqueue 指示多个统计回复。
 
 `struct virtio_net_stats_reply_hdr` 的字段：
 
@@ -2650,7 +2458,7 @@ struct virtio_net_ff_cap_mask_data {
   - ESP 头的 8 字节
 * - 0x7 - 0xFF
   -
-  - 保留备将来使用
+  - 保留供将来使用
 ::::
 
 置起 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK（位 0）表示 `type` 所指选择器的所有字段都支持部分掩码。
@@ -2702,7 +2510,7 @@ struct virtio_net_ff_actions {
   - 匹配的报文先进行 IPsec 处理，然后再次经过流过滤规则
 * - 0x5 - 0xFF
   -
-  - 保留备将来使用
+  - 保留供将来使用
 ::::
 
 (par:device-types-network-device-device-operation-flow-filter-resource-objects)=
@@ -2841,11 +2649,11 @@ struct virtio_net_resource_obj_ff_rule {
 
 当流过滤器把报文导向 `vq_index` 所指的 virtqueue、而该接收 virtqueue 正在复位时，设备**必须**丢弃这类报文。
 
-对流过滤规则应用于某个报文之后，设备**必须**停止继续应用规则，并停止应用其他任何分流配置。
+将流过滤规则应用于某个报文之后，设备**必须**停止继续应用规则，并停止应用其他任何分流配置。
 
-存在多个流过滤组时，设备**必须**从优先级最高的组开始应用规则。该组中只要有规则被应用，设备**必须**忽略其余各组。如果优先级最高的组中没有任何规则匹配，设备**必须**按优先级依次应用次高组的规则，直到某条规则匹配，或所有组都试过。
+存在多个流过滤组时，设备**必须**从优先级最高的组开始应用规则。只要该组中有规则被应用，设备**必须**忽略其余各组。如果优先级最高的组中没有任何规则匹配，设备**必须**按优先级依次应用次高组的规则，直到某条规则匹配，或所有组都试过。
 
-组内规则，设备**必须**按优先级从高到低应用，直到某条规则匹配并执行动作。一旦执行了动作，设备**必须**不再为该报文执行其他动作。
+组内规则，设备**必须**按优先级从高到低应用，直到某条规则匹配并执行动作。一旦执行了动作，设备**不得**再为该报文执行其他动作。
 
 组内 `rule_priority` 相同的规则，设备**可以**按任意顺序应用。
 
@@ -2916,7 +2724,7 @@ IPsec 出方向处理：在发送路径上，设备对报文执行加密、附�
 (par:device-types-network-device-device-operation-ipsec-operation-packet-processing-order)=
 #### 报文处理顺序
 
-如果在流过滤处理中匹配到 IPsec 动作规则（VIRTIO_NET_FF_ACTION_IPSEC 或 VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE），就对报文应用 IPsec 处理。对于 VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE，报文经过 IPsec 处理后只再回流一次，以免设备中出现死循环。报文回流时会带着更新后的内容再次经过流过滤处理。
+如果在流过滤处理中匹配到 IPsec 动作规则（VIRTIO_NET_FF_ACTION_IPSEC 或 VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE），就对报文应用 IPsec 处理。对于 VIRTIO_NET_FF_ACTION_IPSEC_RECIRCULATE，报文经过 IPsec 处理后只再回流一次，以避免设备中出现无限循环。报文回流时会带着更新后的内容再次经过流过滤处理。
 
 流过滤器的细节见 {numref}`{number} <sec:device-types-network-device-device-operation-flow-filter>`。
 
@@ -2961,6 +2769,10 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 
 当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA、且所给 `id` 对应的对象已存在时，设备**必须**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EEXIT。
 
+::::{note}
+译注：原文中的 VIRTIO_ADMIN_STATUS_EEXIT 疑应为 VIRTIO_ADMIN_STATUS_EEXIST，此处忠实保留。
+::::
+
 对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
 - `id` 大于或等于 `outb_sa_limit`。
@@ -2991,6 +2803,10 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 驱动**必须**用 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 查询 capabilities，以发现设备提供哪些 capability 类型。
 
 如果 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP 出现在 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 命令的结果中，驱动**必须**用 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 取得它们，以了解设备能够提供哪些能力。
+
+::::{note}
+译注：原文中的 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 疑应为 VIRTIO_ADMIN_CMD_DEVICE_CAP_GET，此处忠实保留。
+::::
 驱动**必须**用 VIRTIO_ADMIN_CMD_DEVICE_CAP_SET 设置 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP，告知设备自己使用哪种能力。
 
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 资源时，驱动**必须**把 `struct virtio_crypto_resource_obj_ipsec_sa` 中的所有参数都设为相关取值。而创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 资源对象时，驱动**必须**设置除 `struct virtio_crypto_ipsec_tunnel_param` 之外的所有参数。

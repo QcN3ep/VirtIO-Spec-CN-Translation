@@ -48,14 +48,10 @@ struct virtio_fs_config {
 `tag` 和 `num_request_queues` 字段始终可用。`notify_buf_size` 字段只有在设置了 VIRTIO_FS_F_NOTIFICATION 时才可用。
 
 `tag`
-: 该文件系统关联的名称。tag 采用 UTF-8 编码；若短于可用空间，
-      用 NUL 字节补齐。如果编码后的字节正好占满整个字段，则该字段末尾
-      不带 NUL 终止符。
+: 该文件系统关联的名称。tag 采用 UTF-8 编码；若短于可用空间，用 NUL 字节补齐。如果编码后的字节正好占满整个字段，则该字段末尾不带 NUL 终止符。
 
 `num_request_queues`
-: 设备提供的请求 virtqueue 总数。各 virtqueue 功能相同，
-      在它们之上放入的请求之间没有顺序保证。使用多个队列
-      是为了提升性能。
+: 设备提供的请求 virtqueue 总数。各 virtqueue 功能相同，在不同队列上置为可用的请求之间没有顺序保证。使用多个队列是为了提升性能。
 
 `notify_buf_size`
 : 通知队列中每个缓冲区所需的最小字节数。
@@ -85,20 +81,18 @@ struct virtio_fs_config {
 
 如果设置了 VIRTIO_FS_F_NOTIFICATION，驱动要在通知队列中放入缓冲区，用于接收 FUSE notify 消息。
 
-FUSE 会话通过在某个请求 virtqueue 上发送一条 FUSE\_INIT 请求来启动，该请求的格式由 FUSE 协议规定。所有 virtqueue 访问的都是同一个 FUSE 会话，因此不论有多少个可用 virtqueue，都只需要一条 FUSE\_INIT 请求。
+FUSE 会话通过在某个请求 virtqueue 上发送一条 FUSE\_INIT 请求来启动，该请求的格式由 FUSE 协议规定。所有 virtqueue 提供的都是对同一个 FUSE 会话的访问，因此不论有多少个可用 virtqueue，都只需要一条 FUSE\_INIT 请求。
 
 (sec:device-types-file-system-device-device-operation)=
 ## 设备操作
 
-设备操作就是驱动各个 virtqueue，以完成文件系统访问。
+设备操作就是操作各个 virtqueue，以完成文件系统访问。
 
 FUSE 请求类型分以下几种：
 
 - 普通请求由驱动放到请求队列上，由设备取用。
 
-- 高优先级请求（FUSE\_INTERRUPT、FUSE\_FORGET 和
-        FUSE\_BATCH\_FORGET）由驱动放到 hiprio 队列上，
-        这样即使请求队列已满，设备也能处理它们。
+- 高优先级请求（FUSE\_INTERRUPT、FUSE\_FORGET 和 FUSE\_BATCH\_FORGET）由驱动放到 hiprio 队列上，这样即使请求队列已满，设备也能处理它们。
 
 如果设置了 VIRTIO_FS_F_NOTIFICATION，FUSE notify 消息从通知队列上接收。
 
@@ -150,7 +144,7 @@ struct virtio_fs_read_req {
 
 {ref}`FUSE <intro:fuse>` 中记录的 FUSE 协议规定了请求类型及其内容。
 
-FUSE 协议会话的字节序可以这样判断：查看驱动发给设备的 FUSE\_INIT 请求中 uint32\_t 类型的 `in.opcode` 字段。设备据此确定会话是小端还是大端。下一条 FUSE\_INIT 消息会终止当前会话，并以新的字节序开启一个新会话。
+FUSE 协议会话的字节序可以这样判断：查看驱动发给设备的 FUSE\_INIT 请求中 uint32\_t 类型的 `in.opcode` 字段。设备据此确定会话是小端还是大端。下一条 FUSE\_INIT 消息会终止当前会话并开启一个新会话，新会话的字节序可以改变。
 
 (sec:device-types-file-system-device-device-operation-device-operation-high-priority-queue)=
 ### 设备操作：高优先级队列
@@ -177,7 +171,7 @@ FUSE\_INTERRUPT、FUSE\_FORGET 和 FUSE\_BATCH\_FORGET 请求，驱动**必须**
 
 驱动**不得**把普通请求提交到 hiprio 队列。
 
-驱动**必须**预期请求队列会与 hiprio 队列并行处理。
+驱动**必须**预料到请求队列会与 hiprio 队列并行处理。
 
 (sec:device-types-file-system-device-device-operation-device-operation-notification-queue)=
 ### 设备操作：通知队列
@@ -196,7 +190,7 @@ struct virtio_fs_notify {
 
 如果驱动补充通知队列缓冲区的速度跟不上设备发 FUSE notify 消息的速度，队列终会变空。队列空时怎么处理，取决于 FUSE notify 消息的类型。目前支持以下类型：
 
-- FUSE\_NOTIFY\_LOCK 消息要等有缓冲区空出来之后再投递。设备对锁请求的资源是有限的，资源耗尽时新的锁请求会以 ENOLCK 失败。
+- FUSE\_NOTIFY\_LOCK 消息要等有缓冲区空出来之后再投递。设备为一定数量的锁请求预留了资源，资源耗尽时新的锁请求会以 ENOLCK 失败。
 
 (drivernormative:device-types-file-system-device-device-operation-device-operation-notification-queue)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -224,7 +218,7 @@ FUSE\_SETUPMAPPING 请求与已有映射完全重合时，旧映射被替换。�
 
 FUSE\_SETUPMAPPING 成功完成之后，就可以在 DAX 窗口中、由驱动在请求里给出的偏移处访问这段文件范围。映射通过 FUSE\_REMOVEMAPPING 请求移除。
 
-只有驱动在写入之后发出、由设备使用的 FUSE\_FSYNC 请求完成，才能保证数据已经持久化。
+只有在写入之后，驱动把 FUSE\_FSYNC 请求置为可用且设备已使用该请求时，才能保证数据已经持久化。
 
 (devicenormative:device-types-file-system-device-device-operation-device-operation-dax-window)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -257,9 +251,9 @@ FUSE\_SETUPMAPPING 成功完成之后，就可以在 DAX 窗口中、由驱动�
 
 文件中若含有特殊文件（例如设备节点和 setuid 可执行文件），就会带来安全问题。这些属性由文件类型和模式决定，在驱动创建新文件时设定，也可能在之后被修改。当文件系统与其他机器共享时，这些特殊文件就成了风险点：恶意机器放入一个 setuid 可执行文件或设备节点，其他机器上的非特权用户就可能借助这个共享文件系统提升权限。有些操作系统可以用忽略特殊文件的挂载选项来规避。设备也可以对特殊文件加以限制，直接拒绝创建。
 
-当设备把文件系统共享给多台机器时，符号链接竞争、耗尽文件系统容量、覆盖或删除他人文件等问题都需要考虑。这些在多用户操作系统中由来已久，virtio-fs 同样躲不开。通常的做法是在文件系统管理层面上处理：只向彼此信任的用户提供共享访问。
+当设备把文件系统共享给多台机器时，符号链接竞争、耗尽文件系统容量、覆盖或删除他人文件等问题都需要考虑。这些在多用户操作系统中由来已久，virtio-fs 同样存在这些问题。通常的做法是在文件系统管理层面上处理：只向彼此信任的用户提供共享访问。
 
-多台机器共享同一个文件系统时，还容易受到计时侧信道攻击。通过测量访问文件内容或文件系统元数据的时延，可以推断其他机器是否访问过同样的信息：时延短说明这份信息因先前的访问而被缓存过。这可能泄露敏感信息，例如某条代码路径是否被执行。DAX 窗口直接访问文件内容，自然容易成为这类攻击的目标；传统 FUSE 请求同样可能被利用。最稳妥的做法是不要在互不信任的机器之间共享文件系统。
+多台机器共享同一个文件系统时，还容易受到计时侧信道攻击。通过测量访问文件内容或文件系统元数据的时延，可以推断其他机器是否访问过同样的信息：时延短说明这份信息因先前的访问而被缓存过。这可能泄露敏感信息，例如某条代码路径是否被执行。DAX 窗口提供对文件内容的直接访问，因此很可能成为这类攻击的目标；传统 FUSE 请求同样可能被利用。最安全的做法是不要在互不信任的机器之间共享文件系统。
 
 (sec:device-types-file-system-device-live-migration-considerations)=
 ### 热迁移注意事项

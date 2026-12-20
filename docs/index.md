@@ -77,7 +77,7 @@ Parav Pandit ([parav@nvidia.com](mailto:parav@nvidia.com)), [Nvidia](https://www
 ```{rubric} 摘要：
 ```
 
-本文档描述了 “virtio” 系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动程序和发现机制。
+本文档描述了 “virtio” 系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动和发现机制。
 
 virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直接、高效、标准且可扩展的虚拟设备机制，而不是每个环境或每个操作系统各自定制的小众机制。
 
@@ -88,7 +88,7 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
 
 技术委员会成员对本规范的意见，请发送至技术委员会的邮件列表。其他人士应通过技术委员会网页 <https://www.oasis-open.org/committees/virtio/> 上的“[发送意见](https://www.oasis-open.org/committees/comments/form.php?wg_abbrev=virtio)”按钮，向技术委员会提交意见。
 
-本规范依据[《OASIS IPR（知识产权）政策》](https://www.oasis-open.org/policies-guidelines/ipr/)的[不主张（Non-Assertion）模式](https://www.oasis-open.org/policies-guidelines/ipr/#Non-Assertion-Mode)提供，即技术委员会成立时所选择的模式。关于是否已披露可能为实施本规范所必需的专利，以及关于专利许可条款的任何报价，请查阅该 TC GitHub 代码仓库中的知识产权页面（<https://github.com/oasis-tcs/virtio-admin/blob/master/IPR.md>）。
+本规范依据[《OASIS IPR（知识产权）政策》](https://www.oasis-open.org/policies-guidelines/ipr/)的[不主张（Non-Assertion）模式](https://www.oasis-open.org/policies-guidelines/ipr/#Non-Assertion-Mode)提供，即技术委员会成立时所选择的模式。关于是否已披露可能为实施本规范所必需的专利，以及任何已提出的专利许可条款，请查阅该 TC GitHub 代码仓库中的知识产权页面（<https://github.com/oasis-tcs/virtio-admin/blob/master/IPR.md>）。
 
 请注意，本工作产品中被声明为规范性（Normative）的机器可读内容（[计算机语言定义](https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/#wpComponentsCompLang)）以独立的纯文本文件提供。若此类纯文本文件与工作产品叙述性文档中显示的内容存在不一致，则以独立纯文本文件中的内容为准。
 
@@ -105,7 +105,7 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
 
 Copyright © OASIS Open 2023. 保留所有权利。
 
-以下正文中所有全大写的术语，均具有《OASIS 知识产权政策》（即“《OASIS IPR 政策》”）为其赋予的含义。该[政策](https://www.oasis-open.org/policies-guidelines/ipr/)全文可在 OASIS 网站查阅。
+以下正文中所有首字母大写的术语，均具有《OASIS 知识产权政策》（即“《OASIS IPR 政策》”）为其赋予的含义。该[政策](https://www.oasis-open.org/policies-guidelines/ipr/)全文可在 OASIS 网站查阅。
 
 本文档及其译本可以被复制并提供给他人；对该文档进行评论、作出其他解释或协助其实施的衍生作品，可以整体或部分地编制、复制、出版和分发，不受任何限制，但所有此类副本及衍生作品中均须包含上述版权声明及本章节。然而，本文档本身不得以任何方式被修改，包括删除版权声明或对 OASIS 的引用；除非为开发 OASIS 技术委员会产出的任何文档或交付物所需（此时必须遵循《OASIS IPR 政策》中规定的适用于版权的规则），或因需要将本文档翻译为英语以外的语种。
 

@@ -10,7 +10,7 @@
 : 或简称所有者，即控制该组的设备。
 
 成员设备
-: 组内的设备。除 Self 组类型外，所属设备本身不是该组的成员。
+: 组内的设备。除 Self 组类型（`Self group type`）外，所属设备本身不是该组的成员。
 
 成员标识符
 : 每个成员都拥有此标识符，它在组内唯一，所属设备通过它寻址该成员。
@@ -251,7 +251,7 @@ struct virtio_admin_cmd_list {
 
 如果设备支持驱动所使用的命令列表，则以状态 VIRTIO_ADMIN_STATUS_OK 完成该命令。如果设备不支持该命令列表（例如，驱动无法使用某些必需的命令），则以状态 VIRTIO_ADMIN_STATUS_INVALID_FIELD 完成该命令。
 
-注意：假定驱动在不熟悉某个命令操作码的用法时，不会在 device_admin_cmd_opcodes 中设置对应的位，因为设备的命令操作码之间可能存在依赖关系。
+注：假定驱动在不熟悉某个命令操作码的用法时，不会在 device_admin_cmd_opcodes 中设置对应的位，因为设备的命令操作码之间可能存在依赖关系。
 
 假定组内所有成员都支持并使用相同的命令列表。不过，对于支持多种组类型的所属设备，不同组类型所支持的命令列表可能不同。
 
@@ -433,7 +433,7 @@ struct virtio_admin_cmd_legacy_notify_info_result {
 
 - 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，最后一个 `struct virtio_pci_legacy_notify_info` 条目的 `flags` **必须**为零。
 
-- 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，有效条目的 `bar` **必须**不是硬连线为零的 BAR。
+- 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，有效条目的 `bar` **必须**指向未硬连线为零的 BAR。
 
 - 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，有效条目的 `offset` **必须**按 2 字节对齐。
 
@@ -508,7 +508,7 @@ struct virtio_admin_cmd_legacy_notify_info_result {
   - 适用于所有设备类型的通用能力
 ::::
 
-设备类型特定能力在各设备类型的 `设备与驱动能力` 下分别描述。
+设备类型特定能力在各设备类型的设备与驱动能力（`Device and driver capabilities`）部分分别描述。
 
 设备与驱动能力命令目前针对 Self 组类型定义：
 
@@ -637,9 +637,9 @@ struct virtio_admin_cmd_cap_set_data {
 (sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects)=
 ### 设备资源对象
 
-提供某些功能会消耗有限的设备资源，例如内存、处理单元、缓冲内存或端到端信用额。设备可以支持多种类型的资源对象，每种资源对象控制不同的设备功能。为管理这些资源，virtio 提供了`设备资源对象`，驱动可以使用 Self 组类型的管理命令来创建、修改和销毁它们。创建和销毁资源对象分别消耗和释放设备资源。设备资源对象查询命令返回设备所维护的资源对象。
+提供某些功能会消耗有限的设备资源，例如内存、处理单元、缓冲内存或端到端信用额。设备可以支持多种类型的资源对象，每种资源对象控制不同的设备功能。为管理这些资源，virtio 提供了设备资源对象（`Device resource objects`），驱动可以使用 Self 组类型的管理命令来创建、修改和销毁它们。创建和销毁资源对象分别消耗和释放设备资源。设备资源对象查询命令返回设备所维护的资源对象。
 
-对每种资源类型，设备在设备能力中报告可创建的资源对象数量，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>`。驱动在驱动能力中报告期望的资源对象数量（相同或更少），见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>`。对每种资源对象类型，`设备与驱动能力`中的 `limit` 字段给出资源对象数量上限。
+对每种资源类型，设备在设备能力中报告可创建的资源对象数量，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>`。驱动在驱动能力中报告期望的资源对象数量（相同或更少），见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>`。对每种资源对象类型，资源对象上限由设备与驱动能力（`Device and driver capabilities`）中的 `limit` 字段定义。
 
 ```c
 le32 limit; /* maximum resource id = limit - 1 */
@@ -666,7 +666,7 @@ le32 limit; /* maximum resource id = limit - 1 */
   - 保留供将来使用
 ::::
 
-以下通用资源对象分别定义并描述如下。
+定义了以下通用资源对象，其细节另行描述。
 
 ::::{list-table}
 :header-rows: 1
@@ -711,9 +711,9 @@ struct virtio_admin_cmd_resource_obj_cmd_hdr {
 
 此命令创建指定 `type` 的资源对象，其资源 ID 为 `id`。`id` 的有效范围由设备在相应的设备能力中规定。驱动为指定 `type` 的资源分配唯一的 `id`。
 
-命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 的 `opcode` 设置为 0xa。Self 组类型下，`group_member_id` 置零；SR-IOV 组类型下，则设置为要访问的成员设备。`command_specific_data` 的格式为 `struct virtio_admin_cmd_resource_obj_create_data`。`resource_obj_specific_data` 指资源对象特定的数据。每种资源使用不同的 `resource_obj_specific_data`，下文分别描述。
+命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 的 `opcode` 设置为 0xa。Self 组类型下，`group_member_id` 置零；SR-IOV 组类型下，则设置为要访问的成员设备。`command_specific_data` 的格式为 `struct virtio_admin_cmd_resource_obj_create_data`。`resource_obj_specific_data` 指资源对象特定的数据。每种资源使用不同的 `resource_obj_specific_data`，另行描述。
 
-`flags` 保留用于将来扩展可选的资源对象属性，置零。每种资源对象对 `flags` 使用不同的值，下文分别描述。
+`flags` 保留用于将来扩展可选的资源对象属性，置零。每种资源对象对 `flags` 使用不同的值，另行描述。
 
 ```c
 struct virtio_admin_cmd_resource_obj_create_data {
@@ -826,7 +826,7 @@ struct virtio_admin_cmd_resource_obj_query_result {
 
 设备由许多设备部件组成，驱动可以获取和设置这些部件。这些管理命令既可以一次性获取和设置所有设备部件，也可以先获取设备部件元数据（指明存在哪些设备部件），再获取和设置特定的设备部件。要获取或设置设备部件或其元数据，驱动首先要创建一个设备部件资源对象，指明该对象用于获取还是设置操作，但不能同时用于两者。设备和驱动使用能力 VIRTIO_DEV_PARTS_CAP 指明设备部件资源对象的上限。
 
-停止设备后，设备部件就不会再变化。设备停止后，不再发起任何传输请求，例如不再发送任何配置通知或 virtqueue 通知，也不访问任何 virtqueue 或驱动的缓冲内存。驱动可以保持活动，继续向设备发送通知，这可能更新某些设备部件，但设备本身不会发起任何传输请求。
+可以停止设备，以防止设备部件发生变化。设备停止后，不再发起任何传输请求，例如不再发送任何配置通知或 virtqueue 通知，也不访问任何 virtqueue 或驱动的缓冲内存。驱动可以保持活动，继续向设备发送通知，这可能更新某些设备部件，但设备本身不会发起任何传输请求。
 
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-parts-virtio-dev-parts-cap)=
 #### VIRTIO_DEV_PARTS_CAP
@@ -971,7 +971,7 @@ struct virtio_admin_cmd_dev_parts_set_data {
 
 用 VIRTIO_ADMIN_CMD_DEV_MODE_SET 命令恢复设备时，此命令设置的设备部件才会生效。
 
-若命令失败，且 `status` 不是 VIRTIO_ADMIN_STATUS_OK，设备不会产生任何副作用。
+若命令失败（`status` 不是 VIRTIO_ADMIN_STATUS_OK），设备不会产生任何副作用。
 
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-parts-device-parts-handling-commands-virtio-admin-cmd-dev-mode-set)=
 ##### VIRTIO_ADMIN_CMD_DEV_MODE_SET
@@ -1071,7 +1071,7 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 - 设备**必须**对 PCI 读请求返回有效值；
 
-- 无论设备处于何种模式，设备都**必须**以相同方式操作 PCI 架构化接口；
+- 无论设备处于何种模式，设备在 PCI 架构定义的接口上的行为都**必须**相同；
 
 - 设备**不得**产生任何 PCI PME。
 
@@ -1085,9 +1085,9 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 - 如果设备在 FLR 进行期间收到命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET、VIRTIO_ADMIN_CMD_DEV_PARTS_SET 中的任何一个，设备**必须**在成员设备完成 FLR 之后响应这些命令。
 
-- 如果设备在成员设备的设备复位进行期间收到命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 和 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 中的任何一个，设备**必须**在该设备复位完成之后响应这些命令。
+- 如果成员设备在设备复位进行期间收到命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 和 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 中的任何一个，成员设备**必须**在设备复位完成之后响应这些命令。
 
-- 如果设备在电源管理状态转换进行期间收到命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 和 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 中的任何一个，设备**必须**在电源管理状态转换完成之后响应这些命令。
+- 如果成员设备在电源管理状态转换进行期间收到命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 和 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 中的任何一个，成员设备**必须**在设备的电源管理状态转换完成之后响应这些命令。
 
 若命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 中的 `flags` 设置为 VIRTIO_ADMIN_CMD_DEV_MODE_FLAGS_STOPPED，且设备此前已经停止，设备**必须**成功完成该命令。
 
@@ -1155,7 +1155,7 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 设备**可以**对驱动使用的操作码施加额外的限制和依赖关系；如果驱动使用的命令列表违反了设备内部的依赖关系，设备**可以**使命令 VIRTIO_ADMIN_CMD_LIST_USE 失败，并将 `status` 设置为 VIRTIO_ADMIN_STATUS_EINVAL、`status_qualifier` 设置为 VIRTIO_ADMIN_STATUS_Q_INVALID_FIELD。
 
-如果设备支持多种组类型，各组类型的命令**必须**相互独立；设备**可以**对不同组类型的 VIRTIO_ADMIN_CMD_LIST_QUERY 返回不同的结果。
+如果设备支持多种组类型，各组类型的命令**必须**相互独立运作；特别是，设备**可以**对不同组类型的 VIRTIO_ADMIN_CMD_LIST_QUERY 返回不同的结果。
 
 复位后，若设备支持某个组类型，则在收到该组类型的 VIRTIO_ADMIN_CMD_LIST_USE 之前，设备**必须**假定驱动使用的合法命令列表只包含 VIRTIO_ADMIN_CMD_LIST_QUERY 和 VIRTIO_ADMIN_CMD_LIST_USE 这两个命令。
 

@@ -9,11 +9,11 @@
 
 在当前的传输方式下，virtqueue 位于驱动分配的客户机内存中。每个紧凑式 virtqueue 由三部分组成：
 
-- 描述符环：占据描述符区
+- 描述符环：占据描述符区域
 
-- 驱动事件抑制：占据驱动区
+- 驱动事件抑制：占据驱动区域
 
-- 设备事件抑制：占据设备区
+- 设备事件抑制：占据设备区域
 
 其中描述符环又由描述符组成，每个描述符可以包含以下部分：
 
@@ -46,9 +46,9 @@
 
 驱动和设备应各自在内部维护一个初始化为 1 的单比特环回绕计数器。
 
-驱动维护的计数器称为驱动环回绕计数器。驱动每次把环中最后一个描述符设为可用，都会改变这个计数器的值。
+驱动维护的计数器称为驱动环回绕计数器。驱动每次使环中最后一个描述符可用时，都会改变这个计数器的值（在使该描述符可用之后）。
 
-设备维护的计数器称为设备环回绕计数器。设备每次用掉环中最后一个描述符，都会改变这个计数器的值。
+设备维护的计数器称为设备环回绕计数器。设备每次使用环中最后一个描述符时，都会改变这个计数器的值（在将该描述符标记为已用之后）。
 
 不难看出，若双方正在处理同一个描述符，或所有可用描述符都已使用完毕，则驱动中的驱动环回绕计数器与设备中的设备环回绕计数器相同。
 
@@ -65,7 +65,7 @@
 
 因此，可用描述符的 VIRTQ_DESC_F_AVAIL 与 VIRTQ_DESC_F_USED 位不同，已用描述符的这两个位相同。
 
-注意，这一观察主要用于合理性检查，因为这些是必要而非充分条件，例如所有描述符都初始化为零。要检测已用和可用描述符，驱动和设备可以跟踪最近一次观察到的 VIRTQ_DESC_F_USED/VIRTQ_DESC_F_AVAIL 值。检测 VIRTQ_DESC_F_AVAIL/VIRTQ_DESC_F_USED 位的变化，还可能有其他方法。
+注意，这一观察主要用于合理性检查，因为这些只是必要条件而非充分条件。例如，所有描述符初始时都为零。要检测已用和可用描述符，驱动和设备可以跟踪最近一次观察到的 VIRTQ_DESC_F_USED/VIRTQ_DESC_F_AVAIL 值。检测 VIRTQ_DESC_F_AVAIL/VIRTQ_DESC_F_USED 位的变化，还可能有其他方法。
 
 (sec:packed-virtqueues-polling-of-available-and-used-descriptors)=
 ## 可用与已用描述符的轮询
@@ -411,7 +411,7 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device-sending-available-buffer-notifications)=
 ### 发送可用缓冲区通知
 
-通知设备的实际方法取决于具体总线，但通常开销较大。因此，如果设备不需要这些通知，**可以**使用构成设备区的事件抑制结构来抑制此类通知，详见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format>` 节。
+通知设备的实际方法取决于具体总线，但通常开销较大。因此，如果设备不需要这些通知，**可以**使用构成设备区域的事件抑制结构来抑制此类通知，详见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-event-suppression-structure-format>` 节。
 
 驱动必须注意，先公开新的 `flags` 值，然后再检查通知是否受到抑制。
 
@@ -476,7 +476,7 @@ if (vq->device_event.flags != RING_EVENT_FLAGS_DISABLE) {
 ```
 #### 驱动要求：发送可用缓冲区通知
 
-驱动**必须**在读取占据设备区的事件抑制结构之前执行适当的内存屏障。否则，本应发送的可用缓冲区通知可能发不出去。
+驱动**必须**在读取占据设备区域的事件抑制结构之前执行适当的内存屏障。否则，本应发送的可用缓冲区通知可能发不出去。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-receiving-used-buffers-from-the-device)=
 ## 从设备接收已用缓冲区

@@ -29,7 +29,7 @@
    重新读取 `device status`，确认 FEATURES_OK 位仍处于置位状态；否则说明设备不支持我们所选的特性子集，该设备不可用。
 
 7. (itm:general-initialization-and-device-operation-device-initialization-device-specific-setup)=
-   执行设备特定的设置，包括发现该设备的 virtqueue（虚拟队列）、可选的按总线进行的设置、读取并可能写入设备的 virtio 配置空间，以及填充 virtqueue。
+   执行设备特定的设置，包括发现该设备的 virtqueue、可选的按总线进行的设置、读取并可能写入设备的 virtio 配置空间，以及填充 virtqueue。
 
 8. (itm:general-initialization-and-device-operation-device-initialization-set-driver-ok)=
    设置 DRIVER_OK 状态位。此时设备即处于“就绪可用”（live）状态。
@@ -107,7 +107,7 @@
 
 - 除 `device status`（若其属于配置空间）外，驱动**不得**对设备配置空间做任何更改。
 
-设备挂起后，驱动将 `device status` 中的 DRIVER_OK 位置为 1 时，**必须**先等待 `device status` 中的 SUSPEND 位变为 0、DRIVER_OK 位变为 1，才能执行任何常规操作。
+设备挂起后，驱动将 `device status` 中的 DRIVER_OK 位置为 1 时，**必须**先等待 `device status` 中的 SUSPEND 位变为 0、`device_status` 中的 DRIVER_OK 位变为 1，才能执行任何常规操作。
 
 (devicenormative:general-initialization-and-device-operation-device-suspend)=
 ```{rst-class} virtio-normative virtio-device-normative

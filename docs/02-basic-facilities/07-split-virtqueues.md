@@ -97,14 +97,14 @@ struct virtq {
 (sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-endianness)=
 ## 传统接口：关于 virtqueue 字节序的说明
 
-注意，使用传统接口时，过渡设备和驱动**必须**让 virtqueue 中各字段采用客户机的本机字节序。这与本标准为非传统接口规定的小端序相反。这里假定宿主机已经知晓客户机的字节序。
+注意，使用传统接口时，过渡设备和驱动**必须**对各字段以及 virtqueue 中的数据采用客户机的本机字节序。这与本标准为非传统接口规定的小端序相反。这里假定主机已经知晓客户机的字节序。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing)=
 ## 消息分帧
 
 用描述符为消息分帧，与缓冲区的内容无关。例如，一个网络发送缓冲区包含 12 字节的头部，后面跟着网络数据包。最简单的做法是将其放入描述符表：一个 12 字节的输出描述符后跟一个 1514 字节的输出描述符。但若头部与数据包相邻，也可以只用一个 1526 字节的输出描述符，甚至可以用三个或更多描述符（这种情况下可能损失效率）。
 
-注意，有些设备实现会对描述符总量设一个较大但合理的限制（例如受宿主机操作系统的 IOV_MAX 约束）。这在实践中没出过问题：正常驱动不会把描述符切得离谱，而真把一个网络数据包拆成 1500 个单字节描述符的驱动，出了问题也没人会同情。
+注意，有些设备实现会对描述符总大小设一个较大但合理的限制（例如基于主机操作系统的 IOV_MAX）。这在实践中并未造成问题：对于创建大小不合理的描述符的驱动（例如把一个网络数据包拆成 1500 个单字节描述符），不会有人同情！
 
 (devicenormative:basic-facilities-of-a-virtio-device-message-framing)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -132,7 +132,7 @@ struct virtq {
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table)=
 ## virtqueue 描述符表
 
-描述符表指的是驱动供设备使用的缓冲区。`addr` 是物理地址，缓冲区可以通过 `next` 链接起来。每个描述符描述一个对设备只读（“设备可读”）或对设备只写（“设备可写”）的缓冲区，但一条描述符链可以同时包含设备可读和设备可写的缓冲区。
+描述符表引用驱动供设备使用的缓冲区。`addr` 是物理地址，缓冲区可以通过 `next` 链接起来。每个描述符描述一个对设备只读（“设备可读”）或对设备只写（“设备可写”）的缓冲区，但一条描述符链可以同时包含设备可读和设备可写的缓冲区。
 
 提供给设备的内存，实际内容取决于设备类型。最常见的做法是：数据以一段供设备读取的头部（包含小端序字段）开始，并以一段供设备写入的状态尾部结束。
 
@@ -183,7 +183,7 @@ struct virtq_desc {
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table-indirect-descriptors)=
 ### 间接描述符
 
-某些设备通过并发派发大量大尺寸请求而获益。VIRTIO_F_INDIRECT_DESC 特性支持这种做法（见 {ref}`sec:virtio-queue-h`）。为增加环的容量，驱动可以在内存任意位置存放一张间接描述符表，并在主 virtqueue 中插入一个描述符（其 `flags`&VIRTQ_DESC_F_INDIRECT 已置位），指向包含该间接描述符表的内存缓冲区。`addr` 和 `len` 分别是间接表的地址和长度（以字节为单位）。
+某些设备能从并发派发大量大尺寸请求中获益。VIRTIO_F_INDIRECT_DESC 特性支持这种做法（见 {ref}`sec:virtio-queue-h`）。为增加环的容量，驱动可以在内存任意位置存放一张间接描述符表，并在主 virtqueue 中插入一个描述符（其 `flags`&VIRTQ_DESC_F_INDIRECT 已置位），指向包含该间接描述符表的内存缓冲区。`addr` 和 `len` 分别是间接表的地址和长度（以字节为单位）。
 
 间接表的布局结构如下（`len` 是引用该表的描述符的长度，它是一个变量，因此这段代码无法编译）：
 
@@ -252,7 +252,7 @@ struct virtq_avail {
 ```
 ### 驱动要求：virtqueue 可用环
 
-驱动**不得**递减 virtqueue 上可用的 `idx`（也就是说，无法再收回已暴露的缓冲区）。
+驱动**不得**递减 virtqueue 可用环中的 `idx`（也就是说，已暴露的缓冲区无法收回）。
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression)=
 ## 已用缓冲区通知抑制
