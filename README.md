@@ -18,21 +18,53 @@
 
 ---
 
-## 🚧 施工状态 / Work in Progress
+## 📖 在线阅读 / Read Online
 
-本项目目前**正在施工中**
+译本网站：<https://qcn3ep.github.io/VirtIO-Spec-CN-Translation/>
 
-| 章节 | 英文原名 | 状态 |
-| :--- | :--- | :--- |
-| 封面与声明 | Title Page, Abstract, Status & Notices | ✅已翻译 |
-| 第 1 章 | Introduction | ✅已翻译 |
-| 第 2 章 | Basic Facilities of a Virtio Device | ✅已翻译 |
-| 第 3 章 | General Initialization And Device Operation | ✅已翻译 |
-| 第 4 章 | Virtio Transport Options | ✅已翻译 |
-| 第 5 章 | Device Types | ✅已翻译 |
-| 第 6 章 | Reserved Feature Bits | ✅已翻译 |
-| 第 7 章 | Conformance | ✅已翻译 |
-| 附录 A–E | `virtio_queue.h` / 新设备 / 新传输 / 致谢 / 修订历史 | ✅已翻译 |
+英文原文：<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html>
+
+## ✅ 翻译进度 / Translation Status
+
+全部章节已完成**初译**，目前进入校对阶段。欢迎通过 Issue / PR 指出错译、漏译或术语不统一之处。
+
+| 章节 | 英文原名 | 源文件 | 状态 |
+| :--- | :--- | :--- | :--- |
+| 封面与声明 | Title Page, Abstract, Status & Notices | [`docs/index.md`](docs/index.md) | ✅已翻译 |
+| 第 1 章 | Introduction | [`docs/01-introduction/`](docs/01-introduction/) | ✅已翻译 |
+| 第 2 章 | Basic Facilities of a Virtio Device | [`docs/02-basic-facilities/`](docs/02-basic-facilities/) | ✅已翻译 |
+| 第 3 章 | General Initialization And Device Operation | [`docs/03-general-init/`](docs/03-general-init/) | ✅已翻译 |
+| 第 4 章 | Virtio Transport Options | [`docs/04-transports/`](docs/04-transports/) | ✅已翻译 |
+| 第 5 章 | Device Types | [`docs/05-device-types/`](docs/05-device-types/) | ✅已翻译 |
+| 第 6 章 | Reserved Feature Bits | [`docs/06-reserved-features/`](docs/06-reserved-features/) | ✅已翻译 |
+| 第 7 章 | Conformance | [`docs/07-conformance/`](docs/07-conformance/) | ✅已翻译 |
+| 附录 A–E | `virtio_queue.h` / 新设备 / 新传输 / 致谢 / 修订历史 | [`docs/appendices/`](docs/appendices/) | ✅已翻译 |
+
+---
+
+## 🛠️ 本地构建 / Build Locally
+
+本项目使用 [Sphinx](https://www.sphinx-doc.org/) + [MyST](https://myst-parser.readthedocs.io/) 构建，Python 依赖由 [uv](https://docs.astral.sh/uv/) 管理：
+
+```bash
+uv sync --locked
+uv run sphinx-build -b html -W --keep-going docs _build/html
+```
+
+构建产物位于 `_build/html/index.html`。CI 使用同样的命令，并开启 `-W`（警告即失败），提交 PR 前请先在本地确认 0 警告。
+
+推送 `v*` 标签或手动触发工作流时，CI 还会通过 XeLaTeX 生成中文 PDF 和 HTML 压缩包。
+
+## 🤝 参与贡献 / Contributing
+
+翻译与校对请遵循以下约定，与已合并的章节保持一致：
+
+- **术语**：`virtqueue`、`device status`、各 `VIRTIO_*` 常量、寄存器与字段名保留英文；driver / device / guest / host 译作 驱动 / 设备 / 客户机 / 主机；legacy interface / transitional 译作 传统接口 / 过渡设备（过渡驱动）；device part 译作 设备部件。
+- **规范性关键词**：MUST / MUST NOT / SHOULD / SHOULD NOT / MAY 译作加粗的 **必须** / **不得** / **应当** / **不应当** / **可以**。
+- **结构**：保留原文所有 `(sec:…)`、`(tab:…)` 等标签、`{numref}` / `{ref}` 交叉引用、标题层级、表格行数与指令块；代码块与原文保持逐字节一致。
+- **格式**：每个段落写成一行；长句按中文习惯拆分，避免逐词硬译。
+- **原文笔误**：照原样保留，如需修正请单独提交。
+- **流程**：开工前先开 Issue 认领章节，避免重复翻译；每个 PR 尽量只包含一组相关章节，方便审阅。
 
 ---
 
@@ -42,3 +74,12 @@
 * Haoxiang Lin
 * Xinwang Zhou (@Zxwxainsheng)
 
+## 贡献者 / Contributors
+
+感谢所有参与翻译与审阅的贡献者：
+
+[QcN3ep](https://github.com/QcN3ep) ·
+[G1en-114](https://github.com/G1en-114) ·
+[Zxwxainsheng](https://github.com/Zxwxainsheng) ·
+[Wuyan-bu](https://github.com/Wuyan-bu) ·
+[Ltdaaa](https://github.com/Ltdaaa)
