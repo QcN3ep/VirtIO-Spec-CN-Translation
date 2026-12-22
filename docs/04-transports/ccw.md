@@ -5,7 +5,7 @@
 
 virtio-ccw 采用 S/390 上大多数设备所使用的基于通道 I/O 的标准机制。一个具有特殊控制单元类型的虚拟通道设备充当 virtio 设备的代理（类似于 virtio-pci 使用 PCI 设备的方式），virtio 设备的配置和操作（主要）通过通道命令完成。这意味着可以通过操作系统的标准算法发现 virtio 设备，而添加 virtio 支持主要就是支持一种新的控制单元类型。
 
-由于 S/390 是大端机器，通过通道命令传输的数据结构均采用大端序：这一点通过使用 be16、be32 和 be64 类型明确体现。
+由于 S/390 是大端机器，通过通道命令传输的数据结构均采用大端序。所用的 `be16`、`be32` 和 `be64` 类型明确体现了这一点。[^tn-ccw-endianness]
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-basic-concepts)=
 ## 基本概念
@@ -285,7 +285,7 @@ struct virtio_feature_desc {
 
 `features` 是当前访问的 32 个特性位，`index` 指明要访问的是哪一组特性位值。结构末尾不添加填充，其长度恰好为 5 字节。
 
-客户机通过 CCW_CMD_READ_FEAT 命令获取设备的设备特性集合。设备将 `index` 处的特性存入 `features`。
+客户机通过 CCW_CMD_READ_FEAT 命令获取设备提供的特性集合。设备将 `index` 处的特性存入 `features`。
 
 驱动使用 CCW_CMD_WRITE_FEAT 命令向设备告知自己支持的特性，并给出一组 `features`/`index` 组合。
 
@@ -298,41 +298,41 @@ struct virtio_feature_desc {
 
 为更改配置信息，驱动使用 CCW_CMD_WRITE_CONF，并指定供设备读取的客户机内存。
 
-在这两种情况下，传输的都是完整的配置空间。这使驱动能够将新的配置空间与旧版本进行比较，并在配置空间每次发生变化时在内部维护一个生成计数。
+这两种操作都会传输完整的配置空间。因此，驱动可以将新的配置空间与旧版本进行比较，每当配置空间发生变化时，就更新内部维护的版本计数。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators)=
 ### 设置指示位
 
-为设置用于主机 → 客户机通知的指示位，驱动根据它希望对 virtqueue 通知使用绑定到子通道的传统 I/O 中断还是适配器 I/O 中断，而使用不同的通道命令。对于任一给定设备，这两种机制互斥。
+设置主机 → 客户机通知所用的指示位时，驱动根据 virtqueue 通知所用的中断类型选择相应的通道命令。驱动可以选择绑定到子通道的经典 I/O 中断或适配器 I/O 中断。对同一设备，这两种机制互斥。
 
-对于配置变更指示位，无论 virtqueue 通知使用的是传统 I/O 中断还是适配器 I/O 中断，都只提供基于传统 I/O 中断的机制。
+无论 virtqueue 通知使用经典 I/O 中断还是适配器 I/O 中断，配置变更指示位都只支持经典 I/O 中断。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-classic-queue-indicators)=
 #### 设置经典队列指示位
 
-用于经典 I/O 中断通知的指示位包含在一个 64 位值中，每个 virtio-ccw 代理设备一个。
+每个 virtio-ccw 代理设备用一个 64 位值存放经典 I/O 中断通知所用的指示位。
 
-为告知用于主机 → 客户机通知的指示位的位置，驱动使用 CCW_CMD_SET_IND 命令。该命令指向一个位置，该位置以 64 位值的形式存放这些指示位的客户机地址。
+驱动通过 CCW_CMD_SET_IND 命令告知设备队列指示位的位置，供主机向客户机发送通知。该命令指向一个 64 位值，其中存放着这些指示位的客户机地址。
 
 如果驱动已经通过 CCW_CMD_SET_IND_ADAPTER 命令设置了两段式队列指示位，则对于之后的任何 CCW_CMD_SET_IND 命令，设备**必须**给出带命令拒绝的单元检查。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-configuration-change-indicators)=
 #### 设置配置变更指示位
 
-用于配置变更主机 → 客户机通知的指示位包含在一个 64 位值中，每个 virtio-ccw 代理设备一个。
+每个 virtio-ccw 代理设备用一个 64 位值存放主机向客户机发送配置变更通知所用的指示位。
 
-为告知配置变更主机 → 客户机通知所用指示位的位置，驱动发出 CCW_CMD_SET_CONF_IND 命令。该命令指向一个位置，该位置以 64 位值的形式存放这些指示位的客户机地址。
+驱动通过 CCW_CMD_SET_CONF_IND 命令告知设备配置变更指示位的位置，供主机向客户机发送通知。该命令指向一个 64 位值，其中存放着这些指示位的客户机地址。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-two-stage-queue-indicators)=
 #### 设置两段式队列指示位
 
-用于适配器 I/O 中断通知的指示位由两级组成：
+适配器 I/O 中断通知采用两级指示机制：
 
 - 一个汇总指示字节，覆盖一个或多个 virtio-ccw 代理设备的 virtqueue
 
 - 一组连续的指示位，对应一个 virtio-ccw 代理设备的 virtqueue
 
-为告知汇总指示位和队列指示位的位置，驱动使用 CCW_CMD_SET_IND_ADAPTER 命令，其负载如下：
+驱动通过 CCW_CMD_SET_IND_ADAPTER 命令告知设备汇总指示字节和队列指示位的位置。该命令的负载如下：
 
 ```c
 struct virtio_thinint_area {
@@ -343,7 +343,7 @@ struct virtio_thinint_area {
 } __attribute__ ((packed));
 ```
 
-`summary_indicator` 包含 8 位汇总指示位的客户机地址。`indicator` 包含一块区域的客户机地址，各设备的指示位就位于该区域中，从 `bit_nr` 开始，设备的每个 virtqueue 占一位。位号从左侧开始计数，即第一个字节的最高有效位的位号为 0。`isc` 包含适配器 I/O 中断所使用的 I/O 中断子类（interruption subclass），它**可以**与该代理 virtio-ccw 设备的子通道所使用的 isc 不同。结构末尾不添加填充，其长度恰好为 25 字节。
+`summary_indicator` 存放汇总指示字节（8 位）的客户机地址。`indicator` 存放指示区域的客户机地址。设备的队列指示位从该区域的第 `bit_nr` 位开始，每个 virtqueue 占一位。位号从左向右计数，第一个字节的最高有效位为第 0 位。`isc` 指定适配器 I/O 中断使用的 I/O 中断子类（interruption subclass），其值**可以**与该 virtio-ccw 代理设备的子通道所用的 `isc` 不同。结构末尾没有填充，长度恰好为 25 字节。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-setting-up-two-stage-queue-indicators)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -372,48 +372,48 @@ struct virtio_thinint_area {
 
 如果驱动使用 CCW_CMD_SET_IND 命令设置队列指示位，设备将使用经典 I/O 中断进行有关 virtqueue 活动的主机 → 客户机通知。
 
-为向驱动通知 virtqueue 缓冲区，设备置位客户机提供的指示位中的相应位。如果该子通道上尚无挂起的中断，设备会产生一个非请求 I/O 中断。
+设备向驱动发送 virtqueue 的已用缓冲区通知时，会将客户机提供的相应队列指示位设为 1。如果该子通道上尚无挂起的中断，设备会产生一个非请求 I/O 中断。
 
-如果设备要向驱动通知配置变更，它会置位配置指示位中的第 0 位，并在需要时产生一个非请求 I/O 中断。即使队列通知使用的是适配器 I/O 中断，这一点同样适用。
+设备向驱动通知配置变更时，会将配置变更指示位中的第 0 位设为 1，并在需要时产生一个非请求 I/O 中断。即使队列通知使用适配器 I/O 中断，配置变更通知也采用这种方式。
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts)=
 #### 通过适配器 I/O 中断通知
 
 如果驱动使用 CCW_CMD_SET_IND_ADAPTER 命令设置队列指示位，设备将使用适配器 I/O 中断进行有关 virtqueue 活动的主机 → 客户机通知。
 
-为向驱动通知 virtqueue 缓冲区，设备置位客户机提供的指示区域中相应偏移处的位。客户机提供的汇总指示位被设置为 0x01。随后针对相应的中断子类产生一个适配器 I/O 中断。
+设备向驱动发送 virtqueue 的已用缓冲区通知时，会将客户机提供的指示区域中相应偏移处的位设为 1，并将客户机提供的汇总指示字节设为 0x01。随后，设备针对相应的中断子类产生一个适配器 I/O 中断。
 
 驱动处理适配器 I/O 中断的推荐方式如下：
 
-- 处理与该汇总指示位关联的所有队列指示位。
+- 处理与该汇总指示字节关联的所有队列指示位。
 
-- 清除汇总指示位，随后执行一次同步（内存屏障）。
+- 清除汇总指示字节，随后执行一次同步（内存屏障）。
 
-- 再次处理与该汇总指示位关联的所有队列指示位。
+- 再次处理与该汇总指示字节关联的所有队列指示位。
 
 (devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 ##### 设备要求：通过适配器 I/O 中断通知
 
-设备**应当**仅在通知之前汇总指示位尚未被置位时，才产生适配器 I/O 中断。
+设备**应当**仅在发送通知前汇总指示字节尚未设置的情况下产生适配器 I/O 中断。
 
 (drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 ##### 驱动要求：通过适配器 I/O 中断通知
 
-驱动收到适配器 I/O 中断后，**必须**先清除汇总指示位，再处理队列指示位。
+驱动收到适配器 I/O 中断后，**必须**先清除汇总指示字节，再处理队列指示位。[^tn-ccw-indicator-order]
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-legacy-interfaces-a-note-on-host-guest-notification)=
 #### 传统接口：关于主机 → 客户机通知的说明
 
-由于传统设备和驱动只支持经典队列指示位，主机 → 客户机通知始终通过经典 I/O 中断完成。
+由于传统设备和驱动只支持经典队列指示位，主机 → 客户机通知始终通过经典 I/O 中断完成。[^tn-ccw-legacy-indicators]
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-guest-host-notification)=
 ### 客户机 → 主机通知
 
-遗憾的是，驱动无法使用通道命令向设备通知 virtqueue 缓冲区（通道 I/O 的异步特性与主机块 I/O 后端之间的交互不佳）。因此，驱动改用子码（subcode）为 3 的 diagnose 0x500 调用，并在其中指明队列，具体如下：
+由于通道 I/O 的异步机制与主机块 I/O 后端配合不佳，驱动无法通过通道命令向设备发送 virtqueue 的可用缓冲区通知。因此，驱动改用子码（subcode）为 3 的 diagnose 0x500 调用，在调用中指明队列，具体如下：
 
 ::::{list-table}
 :header-rows: 1
@@ -492,7 +492,7 @@ info->cookie = do_notify(schid,
 ```
 #### 驱动要求：复位设备
 
-CCW_CMD_VDEV_RESET 通道命令成功结束后，驱动**可以**认为 virtio 复位操作已经完成；不过，驱动也**可以**选择随后通过 CCW_CMD_READ_STATUS 读取 `device status` 并检查其是否为 0，以核实复位已完成。
+CCW_CMD_VDEV_RESET 通道命令成功结束后，驱动**可以**认为 virtio 复位操作已经完成。驱动也**可以**随后通过 CCW_CMD_READ_STATUS 读取 `device status`，检查其值是否为 0，以核实复位已完成。[^tn-ccw-read-status]
 
 (sec:virtio-transport-options-virtio-over-channel-i-o-features-reserved-for-future-use)=
 ## 保留供将来使用的特性
@@ -506,3 +506,11 @@ CCW_CMD_VDEV_RESET 通道命令成功结束后，驱动**可以**认为 virtio �
 - 共享内存区域，包括 VIRTIO_PMEM_F_SHMEM_REGION
 
 这些特性保留供将来使用。
+
+[^tn-ccw-endianness]: **译注**　第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-handling-device-features>` 节给出了一个例外。传输设备特性位时，`struct virtio_feature_desc` 中的 `features` 字段类型为 `le32`，采用小端序。
+
+[^tn-ccw-indicator-order]: **译注**　原文的推荐流程和驱动要求对首次处理队列指示位的时机说法不同。第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-operation-host-guest-notification-notification-via-adapter-i-o-interrupts>` 节建议先处理一遍队列指示位，再清除汇总指示字节、执行内存屏障，随后再处理一遍。本条则要求在处理队列指示位之前先清除汇总指示字节。
+
+[^tn-ccw-legacy-indicators]: **译注**　原文此处称传统设备和驱动只支持经典队列指示位。第 {numref}`{number} <sec:virtio-transport-options-virtio-over-channel-i-o-device-initialization-setting-up-indicators-legacy-interfaces-a-note-on-setting-up-indicators>` 节则明确提到，部分传统设备支持两段式队列指示位，驱动可以通过 CCW_CMD_SET_IND_ADAPTER 设置这些指示位。
+
+[^tn-ccw-read-status]: **译注**　这里的回读操作受修订版本限制。按第 {numref}`{number} <drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-initialization-communicating-status-information>` 节，若协商的修订版本低于 2，驱动不得尝试发出 CCW_CMD_READ_STATUS 命令。

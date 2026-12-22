@@ -120,6 +120,37 @@ section.virtio-device-normative {
   padding: 0.55rem 0.75rem;
 }
 
+.bd-article table.virtio-mmio-registers {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 38.5rem;
+}
+
+.virtio-mmio-registers th:first-child {
+  width: 11.25rem;
+}
+
+.virtio-mmio-registers th:nth-child(2) {
+  width: 5.75rem;
+}
+
+.virtio-mmio-registers th:nth-child(3) {
+  width: 3.5rem;
+}
+
+.bd-article .virtio-mmio-registers td:nth-child(-n+2) code.literal .pre {
+  white-space: nowrap;
+}
+
+.virtio-mmio-registers td:last-child {
+  overflow-wrap: anywhere;
+}
+
+.virtio-mmio-registers pre {
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
 .bd-article .reference-list a.reference.external {
   overflow-wrap: anywhere;
 }

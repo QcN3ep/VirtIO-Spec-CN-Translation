@@ -22,7 +22,7 @@ virtio_block@1e000 {
 (sec:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout)=
 ## MMIO 设备寄存器布局
 
-MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特定的配置空间，如表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 所述。
+MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特定的配置空间，如 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 所述。
 
 所有寄存器值均采用小端序。
 
@@ -30,9 +30,10 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 ::::{list-table} MMIO 设备寄存器布局
 :name: tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout
 :header-rows: 1
+:class: virtio-mmio-registers
 
 * - 名称
-  - 相对于基地址的偏移
+  - 相对基址的偏移量
   - 方向
   - 功能/说明
 * - `MagicValue`
@@ -40,13 +41,13 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - R
   - **魔数**
 
-        0x74726976（“virt”字符串的小端序等价形式）。
+    0x74726976（“virt”字符串的小端序等价形式）。
 * - `Version`
   - `0x004`
   - R
   - **设备版本号**
 
-        0x2。
+    0x2。
 
     ::::{note}
     传统设备（参见 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-legacy-interface>`）使用 0x1。
@@ -56,47 +57,47 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - R
   - **Virtio 子系统设备 ID**
 
-        可能的取值参见 {numref}`{number} {name} <sec:device-types>`。值零（0x0）用于定义一种系统内存映射：在静态且众所周知的地址放置占位设备，并根据用户需求为其分配功能。
+    可能的取值见第 {numref}`{number} <sec:device-types>` 章。值零（0x0）用于在系统内存映射中预留占位设备。占位设备位于预先约定的固定地址，按用户需求分配功能。
 * - `VendorID`
   - `0x00c`
   - R
-  - **Virtio 子系统供应商 ID**
+  - **Virtio 子系统厂商 ID**
 * - `DeviceFeatures`
   - `0x010`
   - R
   - **表示设备所支持特性的标志位**
 
-        读取此寄存器会返回 32 个连续的标志位，最低有效位取决于最后写入 `DeviceFeaturesSel` 的值。访问此寄存器会返回第 `DeviceFeaturesSel`*32 位至第 (`DeviceFeaturesSel`*32)+31 位，例如，`DeviceFeaturesSel` 设为 0 时返回特性位 0 至 31，设为 1 时返回特性位 32 至 63。另见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`。
+    读取此寄存器会返回 32 个连续的标志位，最低有效位取决于最后写入 `DeviceFeaturesSel` 的值。返回的范围为第 `DeviceFeaturesSel` × 32 位至第（`DeviceFeaturesSel` × 32）+ 31 位。例如，`DeviceFeaturesSel` 设为 0 时返回特性位 0 至 31，设为 1 时返回特性位 32 至 63。另见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`。
 * - `DeviceFeaturesSel`
   - `0x014`
   - W
   - **设备（主机）特性字选择**
 
-        写入此寄存器可选择一组 32 个设备特性位，随后可通过读取 `DeviceFeatures` 访问这些位。
+    写入此寄存器可选择一组 32 个设备特性位，随后可通过读取 `DeviceFeatures` 访问这些位。
 * - `DriverFeatures`
   - `0x020`
   - W
   - **表示驱动理解并激活的设备特性的标志位**
 
-        写入此寄存器会设置 32 个连续的标志位，最低有效位取决于最后写入 `DriverFeaturesSel` 的值。访问此寄存器会设置第 `DriverFeaturesSel`*32 位至第 (`DriverFeaturesSel`*32)+31 位，例如，`DriverFeaturesSel` 设为 0 时设置特性位 0 至 31，设为 1 时设置特性位 32 至 63。另见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`。
+    写入此寄存器会设置 32 个连续的标志位，最低有效位取决于最后写入 `DriverFeaturesSel` 的值。设置的范围为第 `DriverFeaturesSel` × 32 位至第（`DriverFeaturesSel` × 32）+ 31 位。例如，`DriverFeaturesSel` 设为 0 时设置特性位 0 至 31，设为 1 时设置特性位 32 至 63。另见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-feature-bits>`。
 * - `DriverFeaturesSel`
   - `0x024`
   - W
   - **已激活（客户机）特性字选择**
 
-        写入此寄存器可选择一组 32 个已激活特性位，随后可通过写入 `DriverFeatures` 访问这些位。
+    写入此寄存器可选择一组 32 个已激活特性位，随后可通过写入 `DriverFeatures` 访问这些位。
 * - `QueueSel`
   - `0x030`
   - W
   - **virtqueue 索引**
 
-        写入此寄存器可选择后续 `QueueSizeMax`、`QueueSize`、`QueueReady`、`QueueDescLow`、`QueueDescHigh`、`QueueDriverlLow`、`QueueDriverHigh`、`QueueDeviceLow`、`QueueDeviceHigh` 和 `QueueReset` 操作所作用的 virtqueue。
+    写入此寄存器可选定一个 virtqueue。随后对 `QueueSizeMax`、`QueueSize`、`QueueReady`、`QueueDescLow`、`QueueDescHigh`、`QueueDriverlLow`[^tn-queue-driver-low]、`QueueDriverHigh`、`QueueDeviceLow`、`QueueDeviceHigh` 和 `QueueReset` 的操作均针对该 virtqueue。
 * - `QueueSizeMax`
   - `0x034`
   - R
   - **最大 virtqueue 大小**
 
-        读取此寄存器会返回设备可处理的队列最大大小（元素数量）；如果队列不可用，则返回零（0x0）。此寄存器适用于通过写入 `QueueSel` 选中的队列。
+    读取此寄存器可获知设备支持的最大队列大小（元素数量）。如果队列不可用，则返回零（0x0）。此寄存器适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
     `QueueSizeMax` 原称 `QueueNumMax`。
@@ -106,7 +107,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - W
   - **virtqueue 大小**
 
-        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己要使用的队列大小告知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
+    队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己要使用的队列大小告知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
     `QueueSize` 原称 `QueueNum`。
@@ -116,121 +117,121 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - RW
   - **virtqueue 就绪位**
 
-        向此寄存器写入一（0x1）会通知设备可以执行来自此 virtqueue 的请求。读取此寄存器会返回最后写入的值。读写访问均适用于通过写入 `QueueSel` 选中的队列。
+    向此寄存器写入一（0x1）会通知设备可以执行来自此 virtqueue 的请求。读取此寄存器会返回最后写入的值。读写访问均适用于通过写入 `QueueSel` 选中的队列。
 * - `QueueNotify`
   - `0x050`
   - W
   - **队列通知器**
 
-        向此寄存器写入值会通知设备队列中有新的缓冲区待处理。
+    向此寄存器写入值会通知设备队列中有新的缓冲区待处理。
 
-        若未协商 VIRTIO_F_NOTIFICATION_DATA，写入的值为队列索引。
+    若未协商 VIRTIO_F_NOTIFICATION_DATA，写入的值为队列索引。
 
-        若已协商 VIRTIO_F_NOTIFICATION_DATA，`Notification data` 值采用以下格式：
+    若已协商 VIRTIO_F_NOTIFICATION_DATA，`Notification data` 值采用以下格式：
 
     ```{literalinclude} ../code/notifications-le.c
     :language: c
     ```
 
-        各组成部分的定义参见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
+    各组成部分的定义参见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-driver-notifications>`。
 * - `InterruptStatus`
   - `0x60`
   - R
   - **中断状态**
 
-        读取此寄存器会返回引发设备中断的事件位掩码。可能出现以下事件：
+    读取此寄存器会返回引发设备中断的事件位掩码。可能出现以下事件：
 
     已用缓冲区通知
-    \: - 位 0——设备使用了至少一个活动 virtqueue 中的缓冲区，因此触发了中断。
+    : 位 0 表示设备使用了至少一个活动 virtqueue 中的缓冲区，因而触发了中断。
 
     配置变更通知
-    \: - 位 1——设备配置已更改，因此触发了中断。
+    : 位 1 表示设备配置发生了变化，因而触发了中断。
 * - `InterruptACK`
   - `0x064`
   - W
   - **中断确认**
 
-        向此寄存器写入一个值，其中按 `InterruptStatus` 的定义设置相应位，可通知设备引发中断的事件已得到处理。
+    按 `InterruptStatus` 的定义设置相应的位，并将所得的值写入此寄存器，即可通知设备引发中断的事件已得到处理。
 * - `Status`
   - `0x070`
   - RW
   - **设备状态**
 
-        读取此寄存器会返回当前设备状态标志。写入非零值会设置状态标志，指示驱动的进度。写入零（0x0）会触发设备复位。另见 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-device-initialization>`。
+    读取此寄存器会返回当前设备状态标志。写入非零值会设置状态标志，指示驱动的进度。写入零（0x0）会触发设备复位。另见 {numref}`{number} {name} <sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-device-initialization>`。
 * - `QueueDescLow`
 
-     `QueueDescHigh`
+    `QueueDescHigh`
   - `0x080`
 
-     `0x084`
+    `0x084`
   - W
   - **virtqueue 描述符区域的 64 位物理地址**
 
-        写入这两个寄存器（地址的低 32 位写入 `QueueDescLow`，高 32 位写入 `QueueDescHigh`）会通知设备通过写入 `QueueSel` 寄存器选中的队列的描述符区域位置。
+    驱动通过写入 `QueueSel` 选定队列后，向这两个寄存器写入该队列的描述符区域地址，告知设备该区域的位置。地址的低 32 位写入 `QueueDescLow`，高 32 位写入 `QueueDescHigh`。
 * - `QueueDriverLow`
 
-     `QueueDriverHigh`
+    `QueueDriverHigh`
   - `0x090`
 
-     `0x094`
+    `0x094`
   - W
   - **virtqueue 驱动区域的 64 位物理地址**
 
-        写入这两个寄存器（地址的低 32 位写入 `QueueDriverLow`，高 32 位写入 `QueueDriverHigh`）会通知设备通过写入 `QueueSel` 选中的队列的驱动区域位置。
+    驱动通过写入 `QueueSel` 选定队列后，向这两个寄存器写入该队列的驱动区域地址，告知设备该区域的位置。地址的低 32 位写入 `QueueDriverLow`，高 32 位写入 `QueueDriverHigh`。
 * - `QueueDeviceLow`
 
-     `QueueDeviceHigh`
+    `QueueDeviceHigh`
   - `0x0a0`
 
-     `0x0a4`
+    `0x0a4`
   - W
   - **virtqueue 设备区域的 64 位物理地址**
 
-        写入这两个寄存器（地址的低 32 位写入 `QueueDeviceLow`，高 32 位写入 `QueueDeviceHigh`）会通知设备通过写入 `QueueSel` 选中的队列的设备区域位置。
+    驱动通过写入 `QueueSel` 选定队列后，向这两个寄存器写入该队列的设备区域地址，告知设备该区域的位置。地址的低 32 位写入 `QueueDeviceLow`，高 32 位写入 `QueueDeviceHigh`。
 * - `SHMSel`
   - `0x0ac`
   - W
   - **共享内存 ID**
 
-        写入此寄存器可选择后续 `SHMLenLow`、`SHMLenHigh`、`SHMBaseLow` 和 `SHMBaseHigh` 操作所作用的共享内存区域 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>`。
+    写入此寄存器可选定一个共享内存区域（见第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>` 节）。随后对 `SHMLenLow`、`SHMLenHigh`、`SHMBaseLow` 和 `SHMBaseHigh` 的操作均针对该区域。
 * - `SHMLenLow`
 
-     `SHMLenHigh`
+    `SHMLenHigh`
   - `0x0b0`
 
-     `0x0b4`
+    `0x0b4`
   - R
   - **共享内存区域的 64 位长度**
 
-        这些寄存器返回由设备定义的、`SHMSel` 寄存器所选共享内存区域的长度（以字节为单位）。长度的低 32 位从 `SHMLenLow` 读取，高 32 位从 `SHMLenHigh` 读取。读取不存在的区域（即写入 `SHMSel` 的 ID 未使用）时，返回的长度为 -1。
+    这两个寄存器返回 `SHMSel` 所选共享内存区域的长度。长度由设备定义，以字节为单位。长度的低 32 位从 `SHMLenLow` 读取，高 32 位从 `SHMLenHigh` 读取。读取不存在的区域（即写入 `SHMSel` 的 ID 未使用）时，返回的长度为 -1。
 * - `SHMBaseLow`
 
-     `SHMBaseHigh`
+    `SHMBaseHigh`
   - `0x0b8`
 
-     `0x0bc`
+    `0x0bc`
   - R
   - **共享内存区域的 64 位物理地址**
 
-        驱动读取这些寄存器，以发现该区域在物理地址空间中的基地址。此地址由设备（或 VMM 的其他部分）选择。地址的低 32 位从 `SHMBaseLow` 读取，高 32 位从 `SHMBaseHigh` 读取。读取不存在的区域（即写入 `SHMSel` 的 ID 未使用）时，返回的基地址为 0xffffffffffffffff。
+    驱动读取这两个寄存器，即可获知该区域在物理地址空间中的基地址。此地址由设备（或 VMM 的其他部分）选择。地址的低 32 位从 `SHMBaseLow` 读取，高 32 位从 `SHMBaseHigh` 读取。读取不存在的区域（即写入 `SHMSel` 的 ID 未使用）时，返回的基地址为 0xffffffffffffffff。
 * - `QueueReset`
   - `0x0c0`
   - RW
   - **virtqueue 复位位**
 
-        若已协商 VIRTIO_F_RING_RESET，向此寄存器写入一（0x1）可单独复位所选队列。读写访问均适用于通过写入 `QueueSel` 选中的队列。
+    若已协商 VIRTIO_F_RING_RESET，向此寄存器写入一（0x1）可单独复位所选队列。读写访问均适用于通过写入 `QueueSel` 选中的队列。
 * - `ConfigGeneration`
   - `0x0fc`
   - R
   - **配置原子性值**
 
-        读取此寄存器会返回一个表示设备特定配置空间版本的值（参见 `Config`）。随后，驱动可以访问配置空间，并在完成后再次读取 `ConfigGeneration`。如果两次读取 `ConfigGeneration` 之间配置空间的任何部分均未发生变化，则返回的值相同。如果值不同，则说明对配置空间的访问不是原子的，驱动需要重新执行这些操作。另见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-configuration-space>`。
+    读取此寄存器会返回一个表示设备特定配置空间版本的值（参见 `Config`）。随后，驱动可以访问配置空间，并在完成后再次读取 `ConfigGeneration`。如果两次读取 `ConfigGeneration` 之间配置空间的任何部分均未发生变化，则返回的值相同。如果值不同，则说明对配置空间的访问不是原子的，驱动需要重新执行这些操作。另见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-configuration-space>`。
 * - `Config`
   - `0x100+`
   - RW
   - **配置空间**
 
-        设备特定配置空间从偏移 0x100 处开始，并按字节对齐访问。其含义和大小取决于设备和驱动。
+    设备特定配置空间从偏移 0x100 处开始，并按字节对齐访问。其含义和大小取决于设备和驱动。
 ::::
 
 (devicenormative:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout)=
@@ -242,7 +243,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 
 设备**必须**在 `Version` 中返回值 0x2。
 
-设备**必须**从事件发生时起，将 `InterruptStatus` 中对应的位置位，以此呈现该事件，并保持到驱动通过向 `InterruptACK` 寄存器写入相应位掩码来确认中断为止。未发生事件对应的位**必须**为零。
+事件发生时，设备**必须**将 `InterruptStatus` 中对应的位设为 1，并保持该位为 1，直到驱动向 `InterruptACK` 寄存器写入相应的位掩码以确认中断。若某个事件未发生，对应的位**必须**为零。
 
 复位时，设备**必须**清除 `InterruptStatus` 中的所有位，以及设备所有队列的 `QueueReady` 寄存器中的就绪位。
 
@@ -261,9 +262,9 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 ```
 ### 驱动要求：MMIO 设备寄存器布局
 
-驱动**不得**访问表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 未描述的内存位置（配置空间则以设备规范中的描述为准），**不得**写入只读寄存器（方向为 R），也**不得**读取只写寄存器（方向为 W）。
+驱动**不得**访问 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 未描述的内存位置（配置空间则以设备规范中的描述为准），**不得**写入只读寄存器（方向为 R），也**不得**读取只写寄存器（方向为 W）。
 
-对于表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 所述的控制寄存器，驱动**必须**只使用 32 位宽且对齐的读写访问。对于设备特定配置空间，驱动**必须**对 8 位宽字段使用 8 位宽访问，对 16 位宽字段使用 16 位宽且对齐的访问，对 32 位和 64 位宽字段使用 32 位宽且对齐的访问。
+对于 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout` 所述的控制寄存器，驱动**必须**只使用 32 位宽且对齐的读写访问。对于设备特定配置空间，驱动**必须**对 8 位宽字段使用 8 位宽访问，对 16 位宽字段使用 16 位宽且对齐的访问，对 32 位和 64 位宽字段使用 32 位宽且对齐的访问。
 
 驱动**必须**忽略 `MagicValue` 不是 0x74726976 的设备，但**可以**报告错误。
 
@@ -279,11 +280,11 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 
 当 `QueueReady` 非零时，驱动**不得**访问 `QueueSize`、`QueueDescLow`、`QueueDescHigh`、`QueueDriverLow`、`QueueDriverHigh`、`QueueDeviceLow`、`QueueDeviceHigh`。
 
-要停止使用队列，驱动**必须**向此 `QueueReady` 写入零（0x0），并**必须**回读该值以确保同步。
+要停止使用队列，驱动**必须**向该 `QueueReady` 寄存器写入零（0x0），并**必须**回读该值以确保同步。
 
 驱动**必须**忽略 `InterruptStatus` 中未定义的位。
 
-处理完中断时，驱动**必须**将一个包含已处理事件位掩码的值写入 `InterruptACK`，且**不得**将值中的任何未定义位置位。
+处理完中断后，驱动**必须**向 `InterruptACK` 写入与已处理事件对应的位掩码，且**不得**将其中任何未定义的位设为 1。
 
 若已协商 VIRTIO_F_RING_RESET，驱动向 `QueueReset` 写入 1 以复位队列后，在回读 `QueueReset` 为 0 之前，驱动**不得**认为队列复位已完成。在确认其他 virtqueue 字段均已正确设置后，驱动**可以**通过向 `QueueReady` 写入 1 重新启用队列。驱动**可以**将驱动可写的队列配置值设置为与队列复位前不同的值（参见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset>`）。
 
@@ -300,7 +301,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 
 驱动**必须**通过读取并检查 `MagicValue` 和 `Version` 的值来开始设备初始化。如果两个值均有效，则**必须**读取 `DeviceID`；如果其值为零（0x0），则**必须**中止初始化，且**不得**访问任何其他寄存器。
 
-不需要共享内存的驱动**不得**使用共享内存寄存器。
+未预期使用共享内存的驱动**不得**使用共享内存寄存器。
 
 后续初始化**必须**遵循 {numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>` 中所述的过程。
 
@@ -313,7 +314,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 
 2. 检查队列是否尚未使用：读取 `QueueReady`，预期返回值为零（0x0）。
 
-3. 从 `QueueSizeMax` 读取队列最大大小（元素数量）。如果返回值为零（0x0），则队列不可用。
+3. 从 `QueueSizeMax` 读取最大队列大小（元素数量）。如果返回值为零（0x0），则队列不可用。
 
 4. 分配队列内存并将其清零，确保内存物理连续。
 
@@ -339,33 +340,30 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 (sec:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device)=
 ### 来自设备的通知
 
-内存映射 virtio 设备使用单一专用中断信号，当 `InterruptStatus` 说明中描述的至少一个位被置位时，该信号会置为有效。这就是设备向设备发送已用缓冲区通知或配置变更通知的方式。
-
-::::{note}
-译注：原文此处写作“to the device”（向设备），按上下文应为“向驱动”，疑为笔误，此处忠实保留。
-::::
+内存映射 virtio 设备使用一个专用中断信号。只要 `InterruptStatus` 所列的位中至少有一位为 1，该信号就有效。设备通过这种方式向设备发送已用缓冲区通知或配置变更通知。[^tn-mmio-notification]
 
 (drivernormative:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 #### 驱动要求：来自设备的通知
 
-收到中断后，驱动**必须**读取 `InterruptStatus`，检查中断原因（参见寄存器说明）。驱动**应当**将已用缓冲区通知位的置位解释为每个活动 virtqueue 的已用缓冲区通知。处理完中断后，驱动**必须**向 InterruptACK 寄存器写入与已处理事件对应的位掩码，以确认该中断。
+收到中断后，驱动**必须**读取 `InterruptStatus`，检查中断原因（参见寄存器说明）。驱动**应当**将已用缓冲区通知位的置位解释为每个活动 virtqueue 的已用缓冲区通知。处理完中断后，驱动**必须**向 `InterruptACK` 寄存器写入与已处理事件对应的位掩码，以确认该中断。
 
 (sec:virtio-transport-options-virtio-over-mmio-legacy-interface)=
 ## 传统接口
 
 传统 MMIO 传输方式使用基于页的寻址，因此其控制寄存器布局、设备初始化及 virtqueue 配置过程略有不同。
 
-表 {numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-legacy-register-layout` 给出了控制寄存器布局，并省略了功能和行为均未改变的寄存器说明：
+{numref}`tab:virtio-transport-options-virtio-over-mmio-mmio-device-legacy-register-layout` 给出了控制寄存器布局，并省略了功能和行为均未改变的寄存器说明：
 
 (tab:virtio-trasport-options-virtio-over-mmio-mmio-device-legacy-register-layout)=
 ::::{list-table} MMIO 设备传统寄存器布局
 :name: tab:virtio-transport-options-virtio-over-mmio-mmio-device-legacy-register-layout
 :header-rows: 1
+:class: virtio-mmio-registers
 
 * - 名称
-  - 相对于基地址的偏移
+  - 相对基址的偏移量
   - 方向
   - 功能/说明
 * - `MagicValue`
@@ -377,7 +375,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - R
   - **设备版本号**
 
-     传统设备返回值 0x1。
+    传统设备返回值 0x1。
 * - `DeviceID`
   - `0x008`
   - R
@@ -385,7 +383,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
 * - `VendorID`
   - `0x00c`
   - R
-  - **Virtio 子系统供应商 ID**
+  - **Virtio 子系统厂商 ID**
 * - `HostFeatures`
   - `0x010`
   - R
@@ -407,19 +405,19 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - W
   - **客户机页大小**
 
-        驱动在初始化期间、使用任何队列之前，将以字节为单位的客户机页大小写入此寄存器。该值应为 2 的幂，设备用它计算第一个队列页的客户机地址（参见 QueuePFN）。
+    驱动在初始化期间、使用任何队列之前，将以字节为单位的客户机页大小写入此寄存器。该值应为 2 的幂，设备用它计算第一个队列页的客户机地址（参见 `QueuePFN`）。
 * - `QueueSel`
   - `0x030`
   - W
   - **virtqueue 索引**
 
-        写入此寄存器可选择后续 `QueueSizeMax`、`QueueSize`、`QueueAlign` 和 `QueuePFN` 寄存器操作所作用的 virtqueue。
+    写入此寄存器可选定一个 virtqueue。随后对 `QueueSizeMax`、`QueueSize`、`QueueAlign` 和 `QueuePFN` 寄存器的操作均针对该 virtqueue。
 * - `QueueSizeMax`
   - `0x034`
   - R
   - **最大 virtqueue 大小**
 
-        读取此寄存器会返回设备可处理的队列最大大小；如果队列不可用，则返回零（0x0）。此操作适用于通过写入 `QueueSel` 选中的队列，并且仅在 `QueuePFN` 设为零（0x0）时才允许执行，即队列未处于活动使用状态时。
+    读取此寄存器可获知设备支持的最大队列大小。如果队列不可用，则返回零（0x0）。此操作适用于通过写入 `QueueSel` 选中的队列，并且仅在 `QueuePFN` 设为零（0x0）时才允许执行，即队列未处于活动使用状态时。
 
     ::::{note}
     `QueueSizeMax` 原称 `QueueNumMax`。
@@ -429,7 +427,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - W
   - **virtqueue 大小**
 
-        队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己要使用的队列大小告知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
+    队列大小即队列中的元素数量。驱动通过写入此寄存器，将自己要使用的队列大小告知设备。此操作适用于通过写入 `QueueSel` 选中的队列。
 
     ::::{note}
     `QueueSize` 原称 `QueueNum`。
@@ -439,13 +437,13 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - W
   - **virtqueue 中已用环的对齐**
 
-        写入此寄存器会将已用环的对齐边界（以字节为单位）通知设备。该值应为 2 的幂，并适用于通过写入 `QueueSel` 选中的队列。
+    写入此寄存器会将已用环的对齐边界（以字节为单位）通知设备。该值应为 2 的幂，并适用于通过写入 `QueueSel` 选中的队列。
 * - `QueuePFN`
   - `0x040`
   - RW
   - **virtqueue 的客户机物理页号**
 
-        写入此寄存器会将 virtqueue 在客户机物理地址空间中的位置通知设备。该值是队列描述符表起始页的索引号。值零（0x0）表示物理地址零（0x00000000），且该值非法。驱动停止使用队列时，会向此寄存器写入零（0x0）。读取此寄存器会返回队列当前使用的页号，因此，零（0x0）以外的值表示队列正在使用。读写访问均适用于通过写入 `QueueSel` 选中的队列。
+    写入此寄存器会将 virtqueue 在客户机物理地址空间中的位置通知设备。该值是队列描述符表起始页的索引号。值零（0x0）表示物理地址零（0x00000000），且该值非法。驱动停止使用队列时，会向此寄存器写入零（0x0）。读取此寄存器会返回队列当前使用的页号，因此，零（0x0）以外的值表示队列正在使用。读写访问均适用于通过写入 `QueueSel` 选中的队列。
 * - `QueueNotify`
   - `0x050`
   - W
@@ -463,7 +461,7 @@ MMIO virtio 设备提供一组内存映射控制寄存器，其后是设备特�
   - RW
   - **设备状态**
 
-        读取此寄存器会返回当前设备状态标志。写入非零值会设置状态标志，指示操作系统/驱动的进度。写入零（0x0）会触发设备复位。设备会将所有队列的 `QueuePFN` 设为零（0x0）。另见 {numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>`。
+    读取此寄存器会返回当前设备状态标志。写入非零值会设置状态标志，指示操作系统/驱动的进度。写入零（0x0）会触发设备复位。设备会将所有队列的 `QueuePFN` 设为零（0x0）。另见 {numref}`{number} {name} <sec:general-initialization-and-device-operation-device-initialization>`。
 * - `Config`
   - `0x100+`
   - RW
@@ -480,9 +478,9 @@ virtqueue 按以下步骤配置：
 
 2. 检查队列是否尚未使用：读取 `QueuePFN`，预期返回值为零（0x0）。
 
-3. 从 `QueueSizeMax` 读取队列最大大小（元素数量）。如果返回值为零（0x0），则队列不可用。
+3. 从 `QueueSizeMax` 读取最大队列大小（元素数量）。如果返回值为零（0x0），则队列不可用。
 
-4. 在连续虚拟内存中分配队列页并将其清零，同时将已用环对齐到最佳边界（通常为页大小）。驱动应选择小于或等于 `QueueSizeMax` 的队列大小。
+4. 在连续虚拟内存中分配队列页并将其清零，同时将已用环对齐到最佳边界（通常为页大小）。[^tn-legacy-contiguous]驱动应选择小于或等于 `QueueSizeMax` 的队列大小。
 
 5. 通过向 `QueueSize` 写入大小，将队列大小通知设备。
 
@@ -500,3 +498,9 @@ virtqueue 按以下步骤配置：
 - VIRTIO_F_ADMIN_VQ
 
 这些特性保留供将来使用。
+
+[^tn-queue-driver-low]: **译注**　原文此处写作 `QueueDriverlLow`，多了一个小写字母 `l`。本表中偏移量为 0x090 的寄存器名为 `QueueDriverLow`。
+
+[^tn-mmio-notification]: **译注**　原文此处写作“to the device”（向设备）。按本节的中断处理流程，已用缓冲区通知和配置变更通知均由设备发给驱动。
+
+[^tn-legacy-contiguous]: **译注**　原文此处写的是“连续虚拟内存”。第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-legacy-interfaces-a-note-on-virtqueue-layout>` 节另有要求，传统接口的 virtqueue 所占的页须在物理内存中连续。`QueuePFN` 只提供首页的物理页号，虚拟地址连续并不能保证物理地址也连续。
