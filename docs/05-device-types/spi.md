@@ -47,17 +47,19 @@ struct virtio_spi_config {
 
 注：片选是一种电信号，用于选择连接到控制器的 SPI 外设。
 
-`cs_change_supported` 表示设备是否支持在一条消息中的每次传输之后切换片选：
-        0：不支持，片选在整个消息事务期间保持有效状态；
-        1：支持。
+`cs_change_supported` 表示设备是否支持在一条消息中的每次传输之后切换片选。
+
+- 0 表示不支持，片选在整条消息的传输期间保持有效。
+- 1 表示支持。
 
 注：此处的“消息”包含一系列 SPI 传输。
 
-`tx_nbits_supported` 和 `rx_nbits_supported` 分别表示设备在写和读方向上支持的各种 n 位传输模式。SINGLE 始终受支持。某位置位表示支持对应的 n 位传输，否则表示不支持：
-        bit 0：DUAL；
-        bit 1：QUAD；
-        bit 2：OCTAL；
-        其他位保留，设备必须将其设为 0。
+`tx_nbits_supported` 和 `rx_nbits_supported` 分别表示设备在写和读方向上支持的 n 位传输模式。设备始终支持 SINGLE。下列各位中，1 表示支持相应的传输模式，0 表示不支持。
+
+- 位 0 对应 DUAL。
+- 位 1 对应 QUAD。
+- 位 2 对应 OCTAL。
+- 其余位保留，设备必须将其设为 0。
 
 注：常用的 SPI n 位传输方式有：
 
@@ -70,27 +72,27 @@ struct virtio_spi_config {
 
 注：bits_per_word 对应 `struct virtio_spi_transfer_head` 中的 `bits_per_word`。
 
-`mode_func_supported` 表示是否支持下列特性：
-        bit 0-1：CPHA 特性，
-            0b00：无效，必须至少支持一种 CPHA 设置；
-            0b01：只支持 CPHA=0；
-            0b10：只支持 CPHA=1；
-            0b11：CPHA=0 和 CPHA=1 都支持；
+`mode_func_supported` 的各位表示设备对下列特性的支持情况。
 
-        bit 2-3：CPOL 特性，
-            0b00：无效，必须至少支持一种 CPOL 设置；
-            0b01：只支持 CPOL=0；
-            0b10：只支持 CPOL=1；
-            0b11：CPOL=0 和 CPOL=1 都支持；
+- 位 0 和位 1 表示支持的时钟相位（CPHA）设置。
 
-        bit 4：片选高有效特性，0 为不支持，1 为支持，
-            片选低有效必须始终支持。
+  - `0b00` 无效，设备必须至少支持一种 CPHA 设置。
+  - `0b01` 表示仅支持 CPHA=0。
+  - `0b10` 表示仅支持 CPHA=1。
+  - `0b11` 表示同时支持 CPHA=0 和 CPHA=1。
 
-        bit 5：LSB 在前特性，0 为不支持，1 为支持，MSB 在前
-            必须始终支持。
+- 位 2 和位 3 表示支持的时钟极性（CPOL）设置。
 
-        bit 6：回环模式特性，0 为不支持，1 为支持，普通模式
-            必须始终支持。
+  - `0b00` 无效，设备必须至少支持一种 CPOL 设置。
+  - `0b01` 表示仅支持 CPOL=0。
+  - `0b10` 表示仅支持 CPOL=1。
+  - `0b11` 表示同时支持 CPOL=0 和 CPOL=1。
+
+- 位 4 表示是否支持片选高有效，0 表示不支持，1 表示支持。设备必须始终支持片选低有效。
+
+- 位 5 表示是否支持 LSB 在前，0 表示不支持，1 表示支持。设备必须始终支持 MSB 在前。
+
+- 位 6 表示是否支持回环模式，0 表示不支持，1 表示支持。设备必须始终支持普通模式。
 
 注：CPOL 是时钟极性，CPHA 是时钟相位。CPOL 为 0 时，时钟在空闲时处于逻辑低电平，否则处于逻辑高电平。CPHA 决定数据如何输出和采样。CPHA 为 0 时，片选有效后立即输出第一位，后续各位在时钟从有效电平跳变到空闲电平的边沿输出；数据在时钟从空闲电平跳变到有效电平的边沿采样。CPHA 为 1 时，片选有效后的第一个时钟边沿输出第一位，后续各位在时钟从空闲电平跳变到有效电平的边沿输出；数据在时钟从有效电平跳变到空闲电平的边沿采样。
 
@@ -106,11 +108,7 @@ struct virtio_spi_config {
 
 `max_cs_hold_ns` 是片选撤销之前所支持的最大延时，单位为 ns；为 0 表示不支持在片选撤销之前引入延时。
 
-`max_cs_incative_ns` 是片选撤销之后所支持的最大延时，单位为 ns；为 0 表示不支持在片选撤销之后引入延时。
-
-::::{note}
-译注：原文中的字段名 `max_cs_incative_ns` 疑为 `max_cs_inactive_ns` 的拼写错误，此处忠实保留。
-::::
+`max_cs_incative_ns` 是片选撤销之后所支持的最大延时，单位为 ns；为 0 表示不支持在片选撤销之后引入延时。[^tn-cs-inactive]
 
 (sec:device-types-spi-controller-device-device-initialization)=
 ## 设备初始化
@@ -163,21 +161,23 @@ struct virtio_spi_transfer_req {
 
 `cs_change` 表示在开始下一次 SPI 传输之前是否取消选中设备：0 表示片选保持有效，1 表示片选先撤销，然后再次置为有效。
 
-`tx_nbits` 和 `rx_nbits` 分别表示写和读的 n 位传输模式：
-        0, 1：SINGLE；
-        2   ：DUAL；
-        4   ：QUAD；
-        8   ：OCTAL；
-        其他值无效。
+`tx_nbits` 和 `rx_nbits` 分别表示写和读的 n 位传输模式。
+
+- 0 或 1 表示 SINGLE。
+- 2 表示 DUAL。
+- 4 表示 QUAD。
+- 8 表示 OCTAL。
+- 其他值无效。
 
 `reserved` 目前未使用，将来可能用于进一步扩展。
 
-`mode` 表示若干传输设置。各位定义如下：
-        bit 0：CPHA，决定数据位相对于时钟脉冲的时序（即相位）。
-        bit 1：CPOL，决定时钟极性。
-        bit 2：CS_HIGH，为 1 时片选高有效，否则低有效。
-        bit 3：LSB_FIRST，决定每个字在线路上的位序，为 0 时 MSB 在前，否则 LSB 在前。
-        bit 4：LOOP，为 1 时设备处于回环模式，否则为普通模式。
+`mode` 的各位用于指定传输设置。
+
+- 位 0 为 CPHA，决定数据位相对于时钟脉冲的时序（即相位）。
+- 位 1 为 CPOL，决定时钟极性。
+- 位 2 为 CS_HIGH，为 1 时片选高有效，否则低有效。
+- 位 3 为 LSB_FIRST，决定每个字在线路上的位序，为 0 时 MSB 在前，否则 LSB 在前。
+- 位 4 为 LOOP，为 1 时设备处于回环模式，否则为普通模式。
 
 `freq` 表示 SPI 传输速度，单位为 Hz。
 
@@ -247,3 +247,5 @@ Virtio SPI 设备**不得**更改 `tx_buf` 中的数据。
 收到请求后，Virtio SPI 设备**必须**校验 `struct virtio_spi_transfer_head` 中的参数；如果参数并非全部有效，或者设置了设备不支持的某些特性，设备**必须**将 `struct virtio_spi_transfer_result` 设为 VIRTIO_SPI_PARAM_ERR。
 
 对于全双工传输，Virtio SPI 设备**必须**校验 `tx_buf` 的缓冲区大小是否等于 `rx_buf` 的缓冲区大小。如果不相等，Virtio SPI 设备**必须**将 `struct virtio_spi_transfer_result` 设为 VIRTIO_SPI_PARAM_ERR。
+
+[^tn-cs-inactive]: **译注**　原文此处写作 `max_cs_incative_ns`，上文 `struct virtio_spi_config` 中的字段名为 `max_cs_inactive_ns`。

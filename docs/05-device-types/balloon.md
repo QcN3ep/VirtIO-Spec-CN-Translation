@@ -250,11 +250,7 @@ struct virtio_balloon_stat {
 
 在 statsq 中提供输出缓冲区之前，驱动**必须**先初始化该缓冲区，为自己支持的每一项统计各写入一个 struct virtio_balloon_stat 表项。
 
-对于提交给 statsq 的所有缓冲区，驱动**必须**使用大小为 6 字节整数倍的输出缓冲区。
-
-::::{note}
-译注：原文如此。按上文，每个 struct virtio_balloon_stat 表项为 10 字节（packed），此处的“6 字节”与之不一致。
-::::
+对于提交给 statsq 的所有缓冲区，驱动**必须**使用大小为 6 字节整数倍的输出缓冲区。[^tn-stat-size]
 
 在提交给 statsq 的输出缓冲区中，驱动**可以**按任意顺序提供 struct virtio_balloon_stat 表项，而不必考虑 `tag` 的取值。
 
@@ -480,3 +476,5 @@ VIRTIO_BALLOON_CMD_ID_DONE (1)
 [^fn1]: 这是历史沿袭的做法，与客户机页大小无关。
 
 [^fn2]: 在这种情况下，放气通知只是出于礼貌。
+
+[^tn-stat-size]: **译注**　原文此处写作“6 字节”。上文的 `struct virtio_balloon_stat` 采用紧凑布局，一个表项包含 16 位标签和 64 位数值，共 10 字节。

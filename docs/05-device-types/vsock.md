@@ -221,7 +221,7 @@ struct virtio_vsock_packet {
 ```
 #### 驱动要求：设备操作：接收与发送
 
-发送外发数据包时，**必须**使用 `guest_cid` 配置字段作为源 CID。
+发送数据包时，**必须**使用 `guest_cid` 配置字段作为源 CID。
 
 如果收到的数据包带有未知的 `type` 值，**必须**发送 VIRTIO_VSOCK_OP_RST 回复。
 

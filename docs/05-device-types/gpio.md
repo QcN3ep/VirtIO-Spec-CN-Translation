@@ -174,7 +174,7 @@ struct virtio_gpio_response_N {
 * - **响应**
   - `status`
   - `value[N]`
-  - `Where N is`
+  - `N` 的取值
 * -
   - `VIRTIO_GPIO_STATUS_*`
   - gpio-names
@@ -421,7 +421,7 @@ struct virtio_gpio_irq_response {
 - 驱动通过 `requestq` virtqueue 发送 `VIRTIO_GPIO_MSG_SET_IRQ_TYPE` 消息，设备按所请求的触发类型配置该 GPIO 线并启用中断。但此时中断的投递仍处于屏蔽状态。对于边沿触发类型，设备必须从此刻起锁存中断。
 - 驱动通过为该 GPIO 线向 `eventq` virtqueue 排入一对缓冲区来取消中断屏蔽。驱动也可以在启用中断之前执行此操作，但中断必须既已取消屏蔽又已启用，才会投递到驱动。
 - 驱动通知设备 `eventq` virtqueue 上有新的缓冲区。至此，中断配置完毕。
-- 设备检测到 GPIO 线上的活动中断后，从 `eventq` virtqueue 中找到（按 GPIO 线编号）匹配的缓冲区，将其 `struct virtio_gpio_irq_response` 缓冲区的 `status` 更新为 `VIRTIO_GPIO_IRQ_STATUS_VALID`，并将这对缓冲区返回给设备（译注：原文如此，按上下文应为“返回给驱动”）。这同时也会屏蔽该中断。
+- 设备检测到 GPIO 线上的活动中断后，从 `eventq` virtqueue 中找到（按 GPIO 线编号）匹配的缓冲区，将其 `struct virtio_gpio_irq_response` 缓冲区的 `status` 更新为 `VIRTIO_GPIO_IRQ_STATUS_VALID`，并将这对缓冲区返回给设备。[^tn-eventq-return]这同时也会屏蔽该中断。
 - 设备通知驱动 `eventq` virtqueue 上有返回的缓冲区。
 - 如果该 GPIO 线配置为电平中断，设备将忽略该线上后续的任何中断信号，直到驱动通过向设备提供可用的缓冲区再次取消中断屏蔽为止。中断再次取消屏蔽后，如果该线上的中断仍处于活动状态，设备必须再次通知驱动。
 - 如果该 GPIO 线配置为边沿中断，设备将锁存该线上收到的中断，直到驱动通过向设备提供可用的缓冲区再次取消中断屏蔽为止。中断再次取消屏蔽后，如果此前锁存过中断，设备必须再次通知驱动。
@@ -447,3 +447,5 @@ struct virtio_gpio_irq_response {
 
 - 除非驱动已将某条 GPIO 线的中断既取消屏蔽又启用，否则设备**不得**向驱动发送该线的中断事件。
 - 收到触发类型为 `VIRTIO_GPIO_IRQ_TYPE_NONE` 的 `VIRTIO_GPIO_MSG_SET_IRQ_TYPE` 消息时，如果此前已收到缓冲区，设备**必须**将 `status` 字段设置为 `VIRTIO_GPIO_IRQ_STATUS_INVALID`，然后返回这些缓冲区。
+
+[^tn-eventq-return]: **译注**　原文此处写作“返回给设备”。上文对 `VIRTIO_GPIO_MSG_SET_IRQ_TYPE` 的说明中，设备更新 `status` 后将缓冲区返回给驱动。

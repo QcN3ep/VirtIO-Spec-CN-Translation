@@ -109,7 +109,7 @@ struct virtio_scsi_config {
 ```
 ## 设备要求：设备初始化
 
-初始化时，驱动**应当**首先发现设备的 virtqueue。
+初始化时，驱动**应当**首先发现设备的 virtqueue。[^tn-init-subject]
 
 如果驱动使用 eventq，**应当**在 eventq 中至少放置一个缓冲区。
 
@@ -270,8 +270,6 @@ VIRTIO_SCSI_S_FAILURE
 
 controlq 用于其他 SCSI 传输操作。请求的格式如下：
 
-escapechar=$
-
 ```c
 struct virtio_scsi_ctrl {
         le32 type;
@@ -388,7 +386,7 @@ struct virtio_scsi_ctrl {
 (sec:device-types-scsi-host-device-device-operation-device-operation-controlq-legacy-interface-device-operation-controlq)=
 #### 传统接口：设备操作：controlq
 
-使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_scsi_ctrl、struct virtio_scsi_ctrl_tmf、struct virtio_scsi_ctrl_an 和 struct virtio_scsi_ctrl_an 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。
+使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_scsi_ctrl、struct virtio_scsi_ctrl_tmf、struct virtio_scsi_ctrl_an 和 struct virtio_scsi_ctrl_an 中的字段，而不是用小端序（不使用传统接口时才必须用小端序）。[^tn-ctrl-an]
 
 (sec:device-types-scsi-host-device-device-operation-device-operation-eventq)=
 ### 设备操作：eventq
@@ -434,9 +432,9 @@ struct virtio_scsi_event {
   #define VIRTIO_SCSI_EVT_RESET_REMOVED      2
   ```
 
-    设备通过发送该事件，表示目标上的某个逻辑单元已被复位，包括总线上有新设备出现或消失的情况。所有字段均由设备填写。`event` 设为 VIRTIO_SCSI_T_TRANSPORT_RESET。`lun` 寻址 SCSI 主机中的某个逻辑单元。
+  设备通过发送该事件，表示目标上的某个逻辑单元已被复位，包括总线上有新设备出现或消失的情况。所有字段均由设备填写。`event` 设为 VIRTIO_SCSI_T_TRANSPORT_RESET。`lun` 寻址 SCSI 主机中的某个逻辑单元。
 
-    `reason` 的值为上面出现的三个 \#define 值之一：
+  `reason` 取上面三个宏定义中的一个值：
 
   VIRTIO_SCSI_EVT_RESET_REMOVED
   : （“LUN/目标已移除”）用于目标或逻辑单元已无法再接收命令的情况。
@@ -447,9 +445,9 @@ struct virtio_scsi_event {
   VIRTIO_SCSI_EVT_RESET_RESCAN
   : （“重新扫描 LUN/目标”）用于目标或逻辑单元刚刚出现在设备上的情况。
 
-    协商了 VIRTIO_SCSI_F_HOTPLUG 特性时，可能发生“removed”和“rescan”事件；针对 LUN 0 发送时，这些事件**可以**作用于整个目标，从而驱动可以要求发起方重新扫描该目标，以检测这种情况。
+  协商了 VIRTIO_SCSI_F_HOTPLUG 特性后，可能发生“移除”和“重新扫描”事件。如果这些事件是针对 LUN 0 发送的，则它们**可以**作用于整个目标。驱动可以要求发起方重新扫描该目标，以检测这种情况。
 
-    这些事件也会通过感知码（sense code）报告（这显然不适用于新出现的总线或目标，因为应用从未发现过它们）：
+  这些事件也会通过感知码（sense code）报告（这显然不适用于新出现的总线或目标，因为应用从未发现过它们）：
 
   - “LUN/目标已移除”对应感知键 ILLEGAL REQUEST、asc 0x25、ascq 0x00（LOGICAL UNIT NOT SUPPORTED）
 
@@ -457,7 +455,7 @@ struct virtio_scsi_event {
 
   - “重新扫描 LUN/目标”对应感知键 UNIT ATTENTION、asc 0x3f、ascq 0x0e（REPORTED LUNS DATA HAS CHANGED）
 
-    检测传输复位的首选方式始终是使用事件，因为只有当驱动向逻辑单元或目标发送 SCSI 命令时，驱动才能看到感知码。不过，在事件被丢弃的情况下，如果驱动要求发起方重新扫描 SCSI 总线，发起方仍能与控制器的实际状态同步。在重新扫描期间，发起方能够观察到上述感知码，并会像驱动收到了相应事件一样处理它们。
+  检测传输复位的首选方式始终是使用事件，因为只有当驱动向逻辑单元或目标发送 SCSI 命令时，驱动才能看到感知码。不过，在事件被丢弃的情况下，如果驱动要求发起方重新扫描 SCSI 总线，发起方仍能与控制器的实际状态同步。在重新扫描期间，发起方能够观察到上述感知码，并会像驱动收到了相应事件一样处理它们。
 
 - 异步通知
 
@@ -522,3 +520,7 @@ struct virtio_scsi_event {
 [^fn2]: 例如 I_T RESET。
 
 [^fn3]: `pi_bytesout` 和 `pi_bytesin` 没有单独的残余长度。它可以根据 `residual` 字段、每个扇区的数据完整性信息大小，以及 `pi_out`、`pi_in`、`dataout` 和 `datain` 的大小计算得出。
+
+[^tn-init-subject]: **译注**　原文将本节列入设备要求，第七章也将其列入设备一致性条款，但本节的三项要求均以驱动为主语。
+
+[^tn-ctrl-an]: **译注**　原文在这里连续两次列出 `struct virtio_scsi_ctrl_an`。上文的异步通知查询和订阅命令使用相同的结构体名。

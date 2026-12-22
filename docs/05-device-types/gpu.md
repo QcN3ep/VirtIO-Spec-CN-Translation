@@ -16,7 +16,7 @@ virtio-gpu 是一个基于 virtio 的图形适配器，可以工作在 2D 模式
 - 0：controlq——用于发送控制命令的队列
 - 1：cursorq——用于发送光标更新的队列
 
-两个队列的格式相同。每个请求和每个响应都带有一个固定头部，其后是与具体命令相关的数据字段。独立的光标队列是光标命令（VIRTIO_GPU_CMD_UPDATE_CURSOR 和 VIRTIO_GPU_CMD_MOVE_CURSOR）的"快速通道"，使这些命令不会因控制队列中的耗时命令而延迟。
+两个队列的格式相同。每个请求和每个响应都带有一个固定头部，其后是与具体命令相关的数据字段。独立的光标队列是光标命令（VIRTIO_GPU_CMD_UPDATE_CURSOR 和 VIRTIO_GPU_CMD_MOVE_CURSOR）的“快速通道”，使这些命令不会因控制队列中的耗时命令而延迟。
 
 (sec:device-types-gpu-device-feature-bits)=
 ## 特性位
@@ -62,7 +62,7 @@ struct virtio_gpu_config {
 : 向驱动通告待处理的事件。驱动**不得**写入该字段。
 
 `events_clear`
-: 清除设备中待处理的事件。向某一位写入 '1' 会清除 `events_read` 中的对应位，模拟"写 1 清除"行为。
+: 清除设备中待处理的事件。向某一位写入 1 会清除 `events_read` 中的对应位，模拟“写 1 清除”行为。
 
 `num_scanouts`
 : 指定设备支持的最大扫描输出数量。最小值为 1，最大值为 16。
@@ -71,19 +71,19 @@ struct virtio_gpu_config {
 : 指定设备支持的最大能力集（capability set）数量。最小值为零。
 
 `blob_alignment`
-: 指定设备对资源 blob 要求的最小对齐值，以字节为单位。该值为 2 的幂。最小值为 1，最大值为 4294967296。
+: 指定设备对资源 blob 要求的最小对齐值，以字节为单位。该值为 2 的幂。最小值为 1，最大值为 4294967296。[^tn-blob-alignment]
 
 ### 事件
 
 VIRTIO_GPU_EVENT_DISPLAY
-: 显示配置发生了变化。驱动**应当**使用 VIRTIO_GPU_CMD_GET_DISPLAY_INFO 命令从设备获取信息。如果协商了 EDID 支持（VIRTIO_GPU_F_EDID 特性位），设备还**应当**使用 VIRTIO_GPU_CMD_GET_EDID 命令获取更新后的 EDID blob。
+: 显示配置发生了变化。驱动**应当**使用 VIRTIO_GPU_CMD_GET_DISPLAY_INFO 命令从设备获取信息。如果协商了 EDID 支持（VIRTIO_GPU_F_EDID 特性位），设备还**应当**使用 VIRTIO_GPU_CMD_GET_EDID 命令获取更新后的 EDID blob。[^tn-edid]
 
 (devicenormative:device-types-gpu-device-device-initialization)=
 ```{rst-class} virtio-normative virtio-device-normative
 ```
 ## 设备要求：设备初始化
 
-驱动**应当**使用 VIRTIO_GPU_CMD_GET_DISPLAY_INFO 命令从设备查询显示信息，并据此完成初始的扫描输出设置。如果协商了 EDID 支持（VIRTIO_GPU_F_EDID 特性位），设备还**应当**使用 VIRTIO_GPU_CMD_GET_EDID 命令获取 EDID 信息。如果没有可用的信息，或者所有显示器都被禁用，驱动**可以**选择使用后备配置，例如在显示器 0 上使用 1024x768。
+驱动**应当**使用 VIRTIO_GPU_CMD_GET_DISPLAY_INFO 命令从设备查询显示信息，并据此完成初始的扫描输出设置。[^tn-init-subject]如果协商了 EDID 支持（VIRTIO_GPU_F_EDID 特性位），设备还**应当**使用 VIRTIO_GPU_CMD_GET_EDID 命令获取 EDID 信息。[^tn-edid]如果没有可用的信息，或者所有显示器都被禁用，驱动**可以**选择使用后备配置，例如在显示器 0 上使用 1024x768。
 
 驱动**应当**查询设备支持的所有共享内存区域。如果设备支持共享内存，区域的 `shmid`（见 {numref}`{number} {name} <sec:basic-facilities-of-a-virtio-device-shared-memory-regions>`）**必须**是以下值之一：
 
@@ -94,7 +94,7 @@ enum virtio_gpu_shm_id {
 };
 ```
 
-ID 为 VIRTIO_GPU_SHM_ID_HOST_VISIBLE 的共享内存区域称为"主机可见内存区域"。如果主机可见内存区域可用，设备**必须**支持 VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB 和 VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB。
+ID 为 VIRTIO_GPU_SHM_ID_HOST_VISIBLE 的共享内存区域称为“主机可见内存区域”。如果主机可见内存区域可用，设备**必须**支持 VIRTIO_GPU_CMD_RESOURCE_MAP_BLOB 和 VIRTIO_GPU_CMD_RESOURCE_UNMAP_BLOB。
 
 (sec:device-types-gpu-device-device-operation)=
 ## 设备操作
@@ -216,7 +216,7 @@ struct virtio_gpu_ctrl_hdr {
 每个请求中的固定头部 `struct virtio_gpu_ctrl_hdr` 包含以下字段：
 
 `type`
-: 指定驱动请求的类型（VIRTIO_GPU_CMD_*）或设备响应的类型（VIRTIO_GPU_RESP_*）。
+: 指定驱动请求的类型（`VIRTIO_GPU_CMD_*`）或设备响应的类型（`VIRTIO_GPU_RESP_*`）。
 
 `flags`
 : 请求/响应标志。
@@ -238,7 +238,7 @@ struct virtio_gpu_ctrl_hdr {
 
   - `ring_idx` 表示上下文特定的环索引值。最小值为 0，最大值为 63（含两端）。
 
-  - 如果设置了 VIRTIO_GPU_FLAG_FENCE，`fence_id` 充当由 `ctx_idx` 和环索引所定义的同步时间线上的序号。
+  - 如果设置了 VIRTIO_GPU_FLAG_FENCE，`fence_id` 充当由 `ctx_idx` 和环索引所定义的同步时间线上的序号。[^tn-ctx-id]
 
   - 如果设置了 VIRTIO_GPU_FLAG_FENCE，那么当与 `fence_id` 关联的命令完成时，设备**必须**为同一同步时间线上序号小于或等于 `fence_id` 的所有未完成命令发送响应。
 
@@ -425,7 +425,7 @@ VIRTIO_GPU_CMD_RESOURCE_DETACH_BACKING
 VIRTIO_GPU_CMD_GET_CAPSET_INFO
 : 获取与某个 `capset_index` 相关的信息，该索引**必须**小于设备配置中定义的 `num_capsets`。请求数据为 `struct virtio_gpu_get_capset_info`。响应类型为 VIRTIO_GPU_RESP_OK_CAPSET_INFO。
 
-    成功时，`struct virtio_gpu_resp_capset_info` 包含与指定 capset_index 处的能力集相关联的 `capset_id`、`capset_max_version` 和 `capset_max_size`。capset_id **必须**是以下值之一（取值见下面的代码清单）：
+  成功时，`struct virtio_gpu_resp_capset_info` 包含指定的 `capset_idex` 所对应能力集的 `capset_id`、`capset_max_version` 和 `capset_max_size`。[^tn-capset-index]`capset_id` **必须**是以下值之一（取值见下面的代码清单）：
 
   - [VIRTIO_GPU_CAPSET_VIRGL](https://gitlab.freedesktop.org/virgl/virglrenderer/-/blob/master/src/virgl_hw.h#L526)——Virgl（Gallium OpenGL）协议的第一版。
 
@@ -517,11 +517,11 @@ VIRTIO_GPU_CMD_RESOURCE_CREATE_BLOB
 
   blob 资源是以下内容的容器：
 
-  - 一块客户机内存分配（称为"仅客户机 blob 资源"）。
+  - 一块客户机内存分配（称为“仅客户机 blob 资源”）。
 
-  - 一块主机内存分配（称为"仅主机 blob 资源"）。
+  - 一块主机内存分配（称为“仅主机 blob 资源”）。
 
-  - 一块客户机内存分配加一块主机内存分配（称为"默认 blob 资源"）。
+  - 一块客户机内存分配加一块主机内存分配（称为“默认 blob 资源”）。
 
   blob 资源的内存属性**必须**由 `blob_mem` 描述，且该值**必须**非零。
 
@@ -691,3 +691,13 @@ VIRTIO_GPU_CMD_MOVE_CURSOR
 VGA 兼容性：PCI 区域 0 中是线性帧缓冲，并且提供标准 VGA 寄存器。配置扫描输出（VIRTIO_GPU_CMD_SET_SCANOUT）会使设备从 VGA 兼容模式切换到原生 virtio 模式。复位则会使设备切换回 VGA 兼容模式。
 
 注意：qemu 的实现还在 PCI 区域 1 提供了 bochs dispi 接口的 I/O 端口和 MMIO BAR，因此与 qemu stdvga 完全兼容（见 qemu 源码树中的 [docs/specs/standard-vga.txt](https://git.qemu-project.org/?p=qemu.git;a=blob;f=docs/specs/standard-vga.txt;hb=HEAD)）。
+
+[^tn-blob-alignment]: **译注**　原文给出的最大值为 4294967296，即 2 的 32 次方。`blob_alignment` 的类型为 `le32`，无法直接表示这个值。
+
+[^tn-edid]: **译注**　原文在显示配置变化和设备初始化两处均写作由设备使用 `VIRTIO_GPU_CMD_GET_EDID` 获取 EDID。按下文的 controlq 命令说明，此命令由驱动发出，设备在响应中返回 EDID 数据。
+
+[^tn-init-subject]: **译注**　原文将本节列入设备要求，第七章也将其列入设备一致性条款。这里查询显示信息和下文查询共享内存区域的要求均以驱动为主语。
+
+[^tn-ctx-id]: **译注**　原文此处写作 `ctx_idx`，`struct virtio_gpu_ctrl_hdr` 中标识渲染上下文的字段为 `ctx_id`。
+
+[^tn-capset-index]: **译注**　原文此处写作 `capset_idex`，上文的命令说明和下文的请求结构中均为 `capset_index`。紧接着的 `capset_id` 在英文发布版中因排版标记有误而显示为 `fieldcapset_id`。

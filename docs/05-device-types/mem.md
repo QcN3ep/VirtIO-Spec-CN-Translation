@@ -218,7 +218,7 @@ struct virtio_mem_resp {
 
 驱动**应当**只插入自己实际能够使用的内存块。
 
-驱动**可以**达不到所请求的大小（设备配置中的 `requested_size`），例如，因为它无法腾出任何已插入的内存块来拔出，或者在插入那些已拔出的内存块之后无法加以利用（例如由于对齐原因）。
+驱动调整后的内存大小**可以**与设备请求的大小（设备配置中的 `requested_size`）不同。例如，缩小内存时，驱动可能无法腾出任何已插入的内存块供拔出。增大内存时，驱动也可能因对齐限制等原因，无法利用重新插入的内存块。
 
 如果未协商 VIRTIO_MEM_F_PERSISTENT_SUSPEND，驱动**不得**允许客户机进入挂起状态（深度睡眠、suspend-to-RAM）。
 
@@ -241,7 +241,7 @@ struct virtio_mem_resp {
 
 设备**应当**在系统复位期间拔出所有内存块。
 
-如果已协商 VIRTIO_MEM_F_PERSISTENT_SUSPEND，设备在挂起时或从挂起状态（深度睡眠、suspend-to-RAM）唤醒时，**不得**改变内存块的状态。
+如果已协商 VIRTIO_MEM_F_PERSISTENT_SUSPEND，设备在挂起时或从挂起状态（深度睡眠、suspend-to-RAM）唤醒时，**不得**改变内存块的状态。[^tn-suspend-state]
 
 (sec:device-types-memory-device-device-operation-plug-request)=
 ### PLUG 请求
@@ -422,3 +422,5 @@ struct virtio_mem_resp_state {
 [^fn2]: 在内存属性可能在访问内存时被隐式修改的平台上，设备应提供此特性。
 
 [^fn3]: 这是为了便于简化内存转储。CPU 应先将此类内存复制到其他位置，再开始 DMA。
+
+[^tn-suspend-state]: **译注**　原文此处写作 `MUST NOT not change`，存在双重否定。结合 `VIRTIO_MEM_F_PERSISTENT_SUSPEND` 的含义和上文的挂起条件，译文将第二个 `not` 视为重复，按“不得改变”理解。

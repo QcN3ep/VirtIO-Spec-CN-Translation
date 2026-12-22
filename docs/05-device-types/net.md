@@ -149,7 +149,7 @@ VIRTIO_NET_F_OUT_NET_HEADER(69)
 : 驱动可以提供 `outer_nh_offset` 值（外层网络头的起始位置）。设备因此无需读取报文来计算外层网络头偏移，从而获益。
 
 VIRTIO_NET_F_IPSEC(70)
-: 设备支持内联 IPsec 处理。协商 VIRTIO_NET_F_IPSEC 后，`struct virtio_net_hdr` 的大小会扩展到 `sturct ipsec_resource_hdr` 字段为止。设备提供 IPsec 特性时，**应当**同时提供 VIRTIO_NET_F_OUT_NET_HEADER 特性。
+: 设备支持内联 IPsec 处理。协商 VIRTIO_NET_F_IPSEC 后，`struct virtio_net_hdr` 的大小会扩展到 `sturct ipsec_resource_hdr` 字段为止。[^tn-ipsec-header]设备提供 IPsec 特性时，**应当**同时提供 VIRTIO_NET_F_OUT_NET_HEADER 特性。
 
 (sec:device-types-network-device-feature-bits-feature-bit-requirements)=
 ### 特性位之间的依赖
@@ -327,9 +327,9 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
 
 如果驱动协商了 VIRTIO_NET_F_STANDBY 特性，设备**可以**充当同 MAC 地址主设备的备用设备。
 
-如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`speed` **必须**为设备速率，以 1 Mbit/s 为单位，取值范围为 0 到 0x7ffffffff；未知时为 0xfffffffff。
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`speed` **必须**为设备速率，以 1 Mbit/s 为单位，取值范围为 0 到 0x7ffffffff；未知时为 0xfffffffff。[^tn-speed]
 
-如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`duplex` **必须**取 0x00 表示全双工、0x01 表示半双工、0xff 表示未知。
+如果协商了 VIRTIO_NET_F_SPEED_DUPLEX，`duplex` **必须**取 0x00 表示全双工、0x01 表示半双工、0xff 表示未知。[^tn-duplex]
 
 如果 VIRTIO_NET_F_SPEED_DUPLEX 和 VIRTIO_NET_F_STATUS 都已协商，那么只要 `status` 中的 VIRTIO_NET_S_LINK_UP 处于置位状态，设备就**不应当**改变 `speed` 和 `duplex` 字段。
 
@@ -415,19 +415,19 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
   - 说明
 * - 0x0800
   - {ref}`VIRTIO_NET_FF_RESOURCE_CAP <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap>`
-  - 流过滤器资源 capability
+  - 流过滤器资源能力
 * - 0x0801
   - {ref}`VIRTIO_NET_FF_SELECTOR_CAP <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap>`
-  - 流过滤器分类器 capability
+  - 流过滤分类器能力
 * - 0x0802
   - {ref}`VIRTIO_NET_FF_ACTION_CAP <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap>`
-  - 流过滤器动作 capability
+  - 流过滤器动作能力
 * - 0x0803
   - {ref}`VIRTIO_NET_IPSEC_RESOURCE_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap>`
-  - IPsec 资源 capability
+  - IPsec 资源能力
 * - 0x0804
   - {ref}`VIRTIO_NET_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>`
-  - IPsec 安全关联（SA）capability
+  - IPsec 安全关联（SA）能力
 ::::
 
 (sec:device-types-network-device-device-resource-objects)=
@@ -473,7 +473,7 @@ VIRTIO_NET_F_MTU 成功协商之后，设备**必须**转发 `gso_type` 为 NONE
   - VIRTIO_NET_DEV_PART_CVQ_CFG_PART
   - 表示通过控制 virtqueue 命令完成的设备配置，见 {numref}`{number} <sec:device-types-network-device-device-parts-virtio-net-dev-part-cvq-cfg-part>`
 * - 0x201 - 0x5FF
-  - -
+  - \-
   - 保留供将来使用
 ::::
 
@@ -640,7 +640,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
    - `inner_nh_offset` 字段指明报文中内层网络头的位置。
 
    ::::{note}
-   例如，考虑一个经由 Geneve UDP 隧道（同样为 IPv4）承载、不带隧道选项、带部分校验和的 TCP（IPv4）报文。与隧道类型相关的唯一变量是隧道头长度。该报文有 14 字节的外层以太网头、20 字节的外层 IP 头，其后是 8 字节的 UDP 头（校验和值为 0）、8 字节的 Geneve 头、14 字节的内层以太网头、20 字节的内层 IP 头，以及 TCP 头（TCP 校验和字段位于该头内偏移 16 字节处）。`csum_start` 为 14+20+8+8+14+20 = 84（TCP 校验和包含 TCP 头），`csum_offset` 为 16。`inner_nh_offset` 为 14+20+8+8+14 = 62，`outer_th_offset` 为 14+20+8 = 42，`gso_type` 为 VIRTIO_NET_HDR_GSO_TCPV4 | VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 = 0x21。
+   例如，考虑一个经由 Geneve UDP 隧道（同样为 IPv4）承载、不带隧道选项、带部分校验和的 TCP（IPv4）报文。与隧道类型相关的唯一变量是隧道头长度。该报文有 14 字节的外层以太网头、20 字节的外层 IP 头，其后是 8 字节的 UDP 头（校验和值为 0）、8 字节的 Geneve 头、14 字节的内层以太网头、20 字节的内层 IP 头，以及 TCP 头（TCP 校验和字段位于该头内偏移 16 字节处）。`csum_start` 为 14+20+8+8+14+20 = 84（TCP 校验和包含 TCP 头），`csum_offset` 为 16。`inner_nh_offset` 为 14+20+8+8+14 = 62，`outer_th_offset` 为 14+20+8 = 42，`gso_type` 为 VIRTIO_NET_HDR_GSO_TCPV4 | VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 = 0x21。[^tn-geneve-offsets]
    ::::
 
 6. 如果驱动协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，所发送的报文是封装在 UDP 隧道中的 GSO 报文，且外层 UDP 头需要计算校验和，则驱动可以跳过外层头校验和的计算：
@@ -699,7 +699,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 2. 驱动**必须**将缓冲区中存放的报文校验和设为 TCP/UDP 伪头的校验和；
 
-3. 驱动**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start` 开始直到报文末尾计算反码校验和，并将结果存放在从 `csum_start` 起偏移 `csum_offset` 处之后，可以得到校验和完整的报文；
+3. 驱动**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start` 到报文末尾计算反码校验和，再将结果写入相对于 `csum_start` 偏移 `csum_offset` 的位置，即可得到校验和完整的报文。
 
 如果 VIRTIO_NET_F_HOST_TSO4、TSO6、USO 和 UFO 选项均未协商，驱动**必须**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_NONE。
 
@@ -717,7 +717,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 如果已协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，且 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，驱动**可以**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位；在这种情况下，驱动**必须**将报文外层 UDP 头的校验和设为外层 UDP 伪头的校验和。
 
 ::::{note}
-从 `outer_th_offset` 开始直到报文末尾计算反码校验和，并将结果存放在从 `outer_th_offset` 起偏移 6 处之后，即可得到外层 UDP 校验和完整的报文；
+从 `outer_th_offset` 开始计算反码校验和，直至报文末尾，再将结果写入相对于 `outer_th_offset` 偏移 6 字节的位置，即可得到外层 UDP 校验和完整的报文。
 ::::
 
 如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，而未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 特性，则外层 UDP 头**不得**要求校验和验证。也就是说，外层 UDP 校验和的值**必须**为 0，或者为该头部经过验证的完整校验和。
@@ -726,7 +726,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 只有当 GSO 报文的大小是 `gso_size` 的整数倍时，驱动才能在分段之前计算出各个分段外层 UDP 头的有效完整校验和，因为此时所有分段大小相同，外层 UDP 校验和所覆盖的全部数据对每个分段都相同。这些预先计算出的分段长度字段和校验和字段与 GSO 报文中的相应字段不同。在这种情况下，GSO 报文的外层 UDP 头必须携带分段后的 UDP 报文长度。
 ::::
 
-如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**不得**在 `gso_type` 中设置 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
+如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 选项，驱动**不得**在 `gso_type` 中设置 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。[^tn-tunnel-flags]
 
 如果未协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO_CSUM 选项，驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位。
 
@@ -734,7 +734,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位和 VIRTIO_NET_HDR_F_RSC_INFO 位。
 
-驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位的同时，在 `gso_type` 中设置 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。
+驱动**不得**在 `flags` 中设置 VIRTIO_NET_HDR_F_DATA_VALID 位的同时，在 `gso_type` 中设置 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6 位。[^tn-tunnel-flags]
 
 如果设备支持 {ref}`IPsec 操作 <sec:device-types-network-device-device-operation-ipsec-operation>`，驱动可以在 `flags` 中设置 VIRTIO_NET_HDR_F_SECURITY 位。在这种情况下：
 
@@ -746,7 +746,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 ```
 #### 设备要求：报文发送
 
-设备**必须**忽略自己无法识别的 `flag` 位。
+设备**必须**忽略自己无法识别的 `flag` 位。[^tn-flag]
 
 如果 `flags` 中未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，设备**不得**使用 `csum_start` 和 `csum_offset`。
 
@@ -778,7 +778,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 设备**不得**接受该报文。
 
-如果 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，而 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均未设置，设备**不得**接受该报文。
+如果 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位，而 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均未设置，设备**不得**接受该报文。[^tn-most-not]
 
 如果未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM，设备**不得**依赖报文校验和的正确性。
 
@@ -815,7 +815,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 显然，每个缓冲区都可以拆分到多个描述符元素中。
 ::::
 
-计算 `struct virtio_net_hdr` 的大小时，驱动**必须**计入直到 `padding_reserved_2`（含）为止的所有字段，即协商了 VIRTIO_NET_F_OUT_NET_HEADER 或 VIRTIO_NET_F_IPSEC 时为 32 字节；或者计入直到 `inner_nh_offset` 为止的所有字段，即协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 时为 24 字节；或者计入直到 `padding_reserved` 为止的所有字段，即协商了 VIRTIO_NET_F_HASH_REPORT 时为 20 字节，未协商时为 12 字节。
+计算 `struct virtio_net_hdr` 的大小时，驱动**必须**计入直到 `padding_reserved_2`（含）为止的所有字段，即协商了 VIRTIO_NET_F_OUT_NET_HEADER 或 VIRTIO_NET_F_IPSEC 时为 32 字节；或者计入直到 `inner_nh_offset` 为止的所有字段，即协商了 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 时为 24 字节；或者计入直到 `padding_reserved` 为止的所有字段，即协商了 VIRTIO_NET_F_HASH_REPORT 时为 20 字节，未协商时为 12 字节。[^tn-header-size]
 
 如果协商了 VIRTIO_NET_F_MQ，receiveq1……receiveqN 中将会使用的每个接收队列都**应当**填充接收缓冲区。
 
@@ -889,7 +889,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 如果未协商 VIRTIO_NET_F_GUEST_TSO4，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV4。
 
-如果未协商 VIRTIO_NET_F_GUEST_UDP，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP。
+如果未协商 VIRTIO_NET_F_GUEST_UDP，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_UDP。[^tn-guest-udp]
 
 如果未协商 VIRTIO_NET_F_GUEST_TSO6，设备**不得**将 `gso_type` 设为 VIRTIO_NET_HDR_GSO_TCPV6。
 
@@ -909,7 +909,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 2. 设备**必须**将接收缓冲区中存放的报文校验和设为 TCP/UDP 伪头的校验和；
 
-3. 设备**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start` 开始直到报文末尾计算反码校验和，并将结果存放在从 `csum_start` 起偏移 `csum_offset` 处之后，可以得到校验和完整的报文；
+3. 设备**必须**设置 `csum_start` 和 `csum_offset`，使得从 `csum_start` 到报文末尾计算反码校验和，再将结果写入相对于 `csum_start` 偏移 `csum_offset` 的位置，即可得到校验和完整的报文。
 
 设备**不得**向驱动发送封装在 UDP 隧道中且需要分段卸载的 GSO 报文，除非已协商 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO；在已协商该特性的情况下，设备**必须**根据内层网络头的协议类型，在 `gso_type` 中设置 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，**必须**将 `outer_th_offset` 和 `inner_nh_offset` 字段设为相应的头部信息，并且外层 UDP 头**不得**要求校验和卸载。
 
@@ -941,11 +941,11 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 ```
 #### 驱动要求：接收报文的处理
 
-驱动**必须**忽略自己无法识别的 `flag` 位。
+驱动**必须**忽略自己无法识别的 `flag` 位。[^tn-flag]
 
 如果已协商 VIRTIO_NET_F_OUT_NET_HEADER，且 `outer_nh_offset` 非零，驱动**可以**将 `outer_nh_offset` 用作外层网络头的偏移；否则驱动**不得**使用 `outer_nh_offset`。
 
-如果 `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，或者 `flags` 中置起了 VIRTIO_NET_HDR_F_RSC_INFO 位，驱动**不得**使用 `csum_start` 和 `csum_offset`。
+如果 `flags` 中未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，或者 `flags` 中设置了 VIRTIO_NET_HDR_F_RSC_INFO 位，驱动**不得**使用 `csum_start` 和 `csum_offset`。
 
 如果协商了 VIRTIO_NET_F_GUEST_TSO4、TSO6、UFO、USO4 或 USO6 选项中的某一个，驱动**可以**仅将 `hdr_len` 用作关于传输层头长度的提示。驱动**不得**依赖 `hdr_len` 的正确性。
 
@@ -953,23 +953,23 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 这是由于各种实现中存在缺陷。
 ::::
 
-如果 VIRTIO_NET_HDR_F_NEEDS_CSUM 和 VIRTIO_NET_HDR_F_DATA_VALID 都没有置起，驱动**不得**依赖报文校验和的正确性。
+如果 VIRTIO_NET_HDR_F_NEEDS_CSUM 和 VIRTIO_NET_HDR_F_DATA_VALID 均未设置，驱动**不得**依赖报文校验和的正确性。
 
-如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位都被置起，驱动**不得**接受该报文。
+如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均已设置，驱动**不得**接受该报文。
 
 如果 `gso_type` 中 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位均未设置，驱动**不得**使用 `outer_th_offset` 和 `inner_nh_offset`。
 
-如果 `gso_type` 中置起了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
+如果 `gso_type` 中设置了 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位或 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位，且满足下列任一条件：
 
-- `flags` 中没有置起 VIRTIO_NET_HDR_F_NEEDS_CSUM 位；
-- `flags` 中置起了 VIRTIO_NET_HDR_F_DATA_VALID 位；
+- `flags` 中未设置 VIRTIO_NET_HDR_F_NEEDS_CSUM 位；
+- `flags` 中设置了 VIRTIO_NET_HDR_F_DATA_VALID 位；
 - 除去 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 位和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 位之后，`gso_type` 为 VIRTIO_NET_HDR_GSO_NONE；
 
 驱动**不得**接受该报文。
 
-如果 `flags` 中置起了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位和 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，而 `gso_type` 中的 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 两位都没有置起，驱动**不得**接受该报文。
+如果 `flags` 中设置了 VIRTIO_NET_HDR_F_UDP_TUNNEL_CSUM 位和 VIRTIO_NET_HDR_F_NEEDS_CSUM 位，而 `gso_type` 中的 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4 和 VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6 两位均未设置，驱动**不得**接受该报文。[^tn-most-not]
 
-`flags` 中同时置起 VIRTIO_NET_HDR_F_SECURITY 和 VIRTIO_NET_HDR_F_SECURITY_ERR 位，表示设备在处理该 IPsec 报文时遇到了处理错误。该报文未必是“错误报文”，例如某个 SA 未被卸载，或者 SA 已达到 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期硬限制。因此 vnet_hdr 中这两个位都会被设置。
+`flags` 中同时设置 VIRTIO_NET_HDR_F_SECURITY 和 VIRTIO_NET_HDR_F_SECURITY_ERR 位，表示设备在处理该 IPsec 报文时遇到了处理错误。该报文未必是“错误报文”，例如某个 SA 未被卸载，或者 SA 已达到 `struct virtio_crypto_ipsec_lifetime` 中配置的 SA 生命周期硬限制。因此，`vnet_hdr` 中的这两位都会被设置。
 
 (sec:device-types-network-device-device-operation-processing-of-incoming-packets-hash-calculation-for-incoming-packets)=
 #### 接收报文的哈希计算
@@ -1030,7 +1030,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 设备根据“已启用哈希类型”位掩码，按如下方式计算 IPv4 报文的哈希：
 
-- 若置起了 VIRTIO_NET_HASH_TYPE_TCPv4，且报文有 TCP 头，哈希对下列字段计算：
+- 若设置了 VIRTIO_NET_HASH_TYPE_TCPv4，且报文有 TCP 头，哈希对下列字段计算：
 
   - 源 IP 地址
 
@@ -1040,7 +1040,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
   - 目的 TCP 端口
 
-- 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDPv4，且报文有 UDP 头，哈希对下列字段计算：
+- 否则，若设置了 VIRTIO_NET_HASH_TYPE_UDPv4，且报文有 UDP 头，哈希对下列字段计算：
 
   - 源 IP 地址
 
@@ -1050,7 +1050,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
   - 目的 UDP 端口
 
-- 否则，若置起了 VIRTIO_NET_HASH_TYPE_IPv4，哈希对下列字段计算：
+- 否则，若设置了 VIRTIO_NET_HASH_TYPE_IPv4，哈希对下列字段计算：
 
   - 源 IP 地址
 
@@ -1063,7 +1063,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 设备根据“已启用哈希类型”位掩码，按如下方式计算不带扩展头的 IPv6 报文的哈希：
 
-- 若置起了 VIRTIO_NET_HASH_TYPE_TCPv6，且报文有 TCPv6 头，哈希对下列字段计算：
+- 若设置了 VIRTIO_NET_HASH_TYPE_TCPv6，且报文有 TCPv6 头，哈希对下列字段计算：
 
   - 源 IPv6 地址
 
@@ -1073,7 +1073,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
   - 目的 TCP 端口
 
-- 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDPv6，且报文有 UDPv6 头，哈希对下列字段计算：
+- 否则，若设置了 VIRTIO_NET_HASH_TYPE_UDPv6，且报文有 UDPv6 头，哈希对下列字段计算：
 
   - 源 IPv6 地址
 
@@ -1083,7 +1083,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
   - 目的 UDP 端口
 
-- 否则，若置起了 VIRTIO_NET_HASH_TYPE_IPv6，哈希对下列字段计算：
+- 否则，若设置了 VIRTIO_NET_HASH_TYPE_IPv6，哈希对下列字段计算：
 
   - 源 IPv6 地址
 
@@ -1096,7 +1096,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
 设备根据“已启用哈希类型”位掩码，按如下方式计算带扩展头的 IPv6 报文的哈希：
 
-- 若置起了 VIRTIO_NET_HASH_TYPE_TCP_EX，且报文有 TCPv6 头，哈希对下列字段计算：
+- 若设置了 VIRTIO_NET_HASH_TYPE_TCP_EX，且报文有 TCPv6 头，哈希对下列字段计算：
 
   - IPv6 目的选项头中家乡地址选项所含的家乡地址；若不存在该扩展头，则使用源 IPv6 地址。
 
@@ -1106,7 +1106,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
   - 目的 TCP 端口
 
-- 否则，若置起了 VIRTIO_NET_HASH_TYPE_UDP_EX，且报文有 UDPv6 头，哈希对下列字段计算：
+- 否则，若设置了 VIRTIO_NET_HASH_TYPE_UDP_EX，且报文有 UDPv6 头，哈希对下列字段计算：
 
   - IPv6 目的选项头中家乡地址选项所含的家乡地址；若不存在该扩展头，则使用源 IPv6 地址。
 
@@ -1116,7 +1116,7 @@ controlq 用于控制设备的各项特性，这些特性将在 {numref}`{number
 
   - 目的 UDP 端口
 
-- 否则，若置起了 VIRTIO_NET_HASH_TYPE_IP_EX，哈希对下列字段计算：
+- 否则，若设置了 VIRTIO_NET_HASH_TYPE_IP_EX，哈希对下列字段计算：
 
   - IPv6 目的选项头中家乡地址选项所含的家乡地址；若不存在该扩展头，则使用源 IPv6 地址。
 
@@ -1250,7 +1250,7 @@ struct virtio_net_ctrl {
 #define VIRTIO_NET_ERR    1
 ```
 
-`class`、`command` 和 command-specific-data 由驱动设置，`ack` 字节和可选的 `command-specific-result` 由设备设置。如果 `ack` 不是 VIRTIO_NET_OK，驱动除了发出诊断信息之外几乎无能为力。
+`class`、`command` 和 `command-specific-data` 由驱动设置，`ack` 字节和可选的 `command-specific-result` 由设备设置。如果 `ack` 不是 VIRTIO_NET_OK，驱动除了发出诊断信息之外几乎无能为力。
 
 VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-specific-result`。
 
@@ -1281,15 +1281,15 @@ VIRTIO_NET_CTRL_STATS_QUERY 和 VIRTIO_NET_CTRL_STATS_GET 命令包含 `command-
 
 如果协商了 VIRTIO_NET_F_CTRL_RX 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
-- VIRTIO_NET_CTRL_RX_PROMISC 用于打开和关闭混杂模式。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。混杂模式打开时，设备**应当**接收所有传入报文。即使由 VIRTIO_NET_CTRL_RX 类命令设置的其他某种模式处于打开状态，该命令也**应当**生效。
-- VIRTIO_NET_CTRL_RX_ALLMULTI 用于打开和关闭全组播接收。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。全组播接收打开时，设备**应当**允许所有传入的组播报文。
+- VIRTIO_NET_CTRL_RX_PROMISC 用于打开和关闭混杂模式。`command-specific-data` 为一个字节，取值 0（关闭）或 1（打开）。混杂模式打开时，设备**应当**接收所有传入报文。即使由 VIRTIO_NET_CTRL_RX 类命令设置的其他某种模式处于打开状态，该命令也**应当**生效。
+- VIRTIO_NET_CTRL_RX_ALLMULTI 用于打开和关闭全组播接收。`command-specific-data` 为一个字节，取值 0（关闭）或 1（打开）。全组播接收打开时，设备**应当**允许所有传入的组播报文。
 
 如果协商了 VIRTIO_NET_F_CTRL_RX_EXTRA 特性，设备**必须**支持以下 VIRTIO_NET_CTRL_RX 类命令：
 
-- VIRTIO_NET_CTRL_RX_ALLUNI 用于打开和关闭全单播接收。command-specific-data 为一个字节，取值 0（关闭）或 1（打开）。全单播接收打开时，设备**应当**允许所有传入的单播报文。
-- VIRTIO_NET_CTRL_RX_NOMULTI 用于抑制组播接收。command-specific-data 为一个字节，取值 0（允许组播接收）或 1（抑制组播接收）。组播接收被抑制时，设备**不应当**向驱动发送组播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。该过滤**不应当**作用于广播报文。
-- VIRTIO_NET_CTRL_RX_NOUNI 用于抑制单播接收。command-specific-data 为一个字节，取值 0（允许单播接收）或 1（抑制单播接收）。单播接收被抑制时，设备**不应当**向驱动发送单播报文。即使 VIRTIO_NET_CTRL_RX_ALLUNI 处于打开状态，该命令也**应当**生效。
-- VIRTIO_NET_CTRL_RX_NOBCAST 用于抑制广播接收。command-specific-data 为一个字节，取值 0（允许广播接收）或 1（抑制广播接收）。广播接收被抑制时，设备**不应当**向驱动发送广播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。
+- VIRTIO_NET_CTRL_RX_ALLUNI 用于打开和关闭全单播接收。`command-specific-data` 为一个字节，取值 0（关闭）或 1（打开）。全单播接收打开时，设备**应当**允许所有传入的单播报文。
+- VIRTIO_NET_CTRL_RX_NOMULTI 用于抑制组播接收。`command-specific-data` 为一个字节，取值 0（允许组播接收）或 1（抑制组播接收）。组播接收被抑制时，设备**不应当**向驱动发送组播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。该过滤**不应当**作用于广播报文。
+- VIRTIO_NET_CTRL_RX_NOUNI 用于抑制单播接收。`command-specific-data` 为一个字节，取值 0（允许单播接收）或 1（抑制单播接收）。单播接收被抑制时，设备**不应当**向驱动发送单播报文。即使 VIRTIO_NET_CTRL_RX_ALLUNI 处于打开状态，该命令也**应当**生效。
+- VIRTIO_NET_CTRL_RX_NOBCAST 用于抑制广播接收。`command-specific-data` 为一个字节，取值 0（允许广播接收）或 1（抑制广播接收）。广播接收被抑制时，设备**不应当**向驱动发送广播报文。即使 VIRTIO_NET_CTRL_RX_ALLMULTI 处于打开状态，该命令也**应当**生效。
 
 (drivernormative:device-types-network-device-device-operation-control-virtqueue-packet-receive-filtering)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -1316,11 +1316,11 @@ struct virtio_net_ctrl_mac {
  #define VIRTIO_NET_CTRL_MAC_ADDR_SET         1
 ```
 
-设备可以按任意数量的目的 MAC 地址过滤传入报文[^fn3]。该表通过 VIRTIO_NET_CTRL_MAC 类的 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令设置。command-specific-data 是两个由 6 字节 MAC 地址组成的变长表（格式如 struct virtio_net_ctrl_mac 所述）：第一个表包含单播地址，第二个表包含组播地址。
+设备可以按任意数量的目的 MAC 地址过滤传入报文[^fn3]。该表通过 VIRTIO_NET_CTRL_MAC 类的 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令设置。`command-specific-data` 是两个由 6 字节 MAC 地址组成的变长表（格式如 `struct virtio_net_ctrl_mac` 所述）：第一个表包含单播地址，第二个表包含组播地址。
 
 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令用于设置接收过滤所接受的默认 MAC 地址（如果协商了 VIRTIO_NET_F_MAC，该值会反映到配置空间的 `mac` 中）。
 
-VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址。
+VIRTIO_NET_CTRL_MAC_ADDR_SET 的 `command-specific-data` 是 6 字节 MAC 地址。
 
 (devicenormative:device-types-network-device-device-operation-control-virtqueue-setting-mac-address-filtering)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -1329,9 +1329,9 @@ VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址�
 
 复位时，设备的 MAC 过滤表**必须**为空。
 
-设备**必须**在处理 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之前更新 MAC 过滤表。
+设备**必须**在消费 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之前更新 MAC 过滤表。
 
-如果协商了 VIRTIO_NET_F_MAC，设备**必须**在处理 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令之前更新配置空间中的 `mac`。
+如果协商了 VIRTIO_NET_F_MAC，设备**必须**在消费 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令之前更新配置空间中的 `mac`。
 
 如果传入报文的目的 MAC 既不匹配 `mac`（或通过 VIRTIO_NET_CTRL_MAC_ADDR_SET 设置的地址），也不匹配 MAC 过滤表，设备**应当**丢弃该报文。
 
@@ -1340,9 +1340,9 @@ VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址�
 ```
 ##### 驱动要求：设置 MAC 地址过滤
 
-如果未协商 VIRTIO_NET_F_CTRL_RX，驱动**不得**发出 VIRTIO_NET_CTRL_MAC 类命令。
+如果未协商 VIRTIO_NET_F_CTRL_RX，驱动**不得**发出 VIRTIO_NET_CTRL_MAC 类命令。[^tn-mac-features]
 
-如果协商了 VIRTIO_NET_F_CTRL_RX，如果默认 MAC 地址与 `mac` 不同，驱动**应当**发出 VIRTIO_NET_CTRL_MAC_ADDR_SET 来设置默认 MAC 地址。
+如果协商了 VIRTIO_NET_F_CTRL_RX，且默认 MAC 地址与 `mac` 不同，驱动**应当**发出 VIRTIO_NET_CTRL_MAC_ADDR_SET 命令来设置默认 MAC 地址。
 
 驱动**必须**在 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令之后依次给出：一个 le32 数值、该数值个非组播 MAC 地址、另一个 le32 数值、该数值个组播地址。两个数值都**可以**为 0。
 
@@ -1351,7 +1351,7 @@ VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址�
 
 使用传统接口时，过渡设备和驱动**必须**按客户机的本机字节序来排列 struct virtio_net_ctrl_mac 中的 `entries`，而不是用小端序（不使用传统接口时才必须用小端序）。
 
-未协商 VIRTIO_NET_F_CTRL_MAC_ADDR 的传统驱动，会在网卡正在接收传入报文时修改配置空间中的 `mac`。这些驱动总是从第一个字节到最后一个字节依次写入 mac 值，因此过渡设备检测到这类驱动后，**可以**推迟 MAC 更新，或者推迟处理接收报文，直到驱动写完配置空间中 `mac` 的最后一个字节。
+未协商 VIRTIO_NET_F_CTRL_MAC_ADDR 的传统驱动会在网卡接收报文时修改配置空间中的 `mac`。这些驱动总是从第一个字节到最后一个字节依次写入 MAC 地址。因此，检测到这类驱动后，过渡设备**可以**推迟更新 MAC 地址，也**可以**推迟处理收到的报文，直到驱动写完配置空间中 `mac` 的最后一个字节。
 
 (sec:device-types-network-device-device-operation-control-virtqueue-vlan-filtering)=
 #### VLAN 过滤
@@ -1370,7 +1370,7 @@ VIRTIO_NET_CTRL_MAC_ADDR_SET 的 command-specific-data 是 6 字节 MAC 地址�
  #define VIRTIO_NET_CTRL_VLAN_DEL             1
 ```
 
-VIRTIO_NET_CTRL_VLAN_ADD 和 VIRTIO_NET_CTRL_VLAN_DEL 两条命令都以一个小端 16 位 VLAN ID 作为 command-specific-data。
+VIRTIO_NET_CTRL_VLAN_ADD 和 VIRTIO_NET_CTRL_VLAN_DEL 两条命令都以一个小端 16 位 VLAN ID 作为 `command-specific-data`。
 
 VIRTIO_NET_CTRL_VLAN_ADD 命令将指定的 VLAN 加入 VLAN 过滤表。
 
@@ -1700,7 +1700,7 @@ le64 offloads;
 
 VIRTIO_NET_CTRL_GUEST_OFFLOADS 类只有一条命令：VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET 应用新的卸载配置。
 
-作为命令数据传入的 le64 值是一个位掩码：已设置的位表示要启用的卸载，已清除的位表示要禁用的卸载。
+作为命令数据传入的 le64 值是一个位掩码：已设置的位表示要启用的卸载，已清除的位表示要禁用的卸载。[^tn-offload-bits]
 
 每种卸载都有对应的设备特性。特性协商完成后，相应的卸载即被启用，以保持向后兼容。
 
@@ -2248,7 +2248,7 @@ tx_bytes_allowance_exceeded
 
 - `vq_index` 超出队列范围。
 - `types_bitmap` 含未知类型。
-- `types_bitmap` 中置起的一位或多位对指定的 virtqueue 无效。
+- `types_bitmap` 中至少有一位被设为 1，但该位对指定的 virtqueue 无效。
 - `types_bitmap` 对应的特性未协商。
 
 设备**必须**把回复实际占用的字节数写入 `hdr` 的 `size`，并且**必须**设置统计头中的 `type` 和 `vq_index`。
@@ -2281,9 +2281,9 @@ tx_bytes_allowance_exceeded
 
 多条流过滤规则同属一个组，规则资源对象依赖该组。组内每条规则有规则优先级，每个组也有组优先级。对某个报文，先选出优先级最高的组；组内按优先级从高到低逐条应用规则，直到某条规则匹配并执行动作。如果组内所有规则都被忽略，就选优先级次高的组，依此类推。
 
-设备与驱动通过 {numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap>` 中的 capability 表明流过滤器资源上限，即流过滤规则、组、分类器资源对象的数量限制。{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap>` 中的 capability 表明设备支持哪些选择器。驱动在添加任何资源对象之前，先设置流过滤器选择器 capability，以表明自己使用哪些选择器。
+设备与驱动通过 {numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap>` 中所述的能力表明流过滤器的资源上限，即流过滤规则、组、分类器资源对象的数量限制。{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap>` 中所述的能力表明设备支持哪些选择器。驱动在添加任何资源对象之前，先设置流过滤选择器能力，以表明自己使用哪些选择器。
 
-{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap>` 中的 capability 表明设备支持哪些动作。
+{numref}`{number} <par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap>` 中所述的能力表明设备支持哪些动作。
 
 驱动用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>` 中所述的管理命令来管理流过滤规则、分类器和组资源对象。
 
@@ -2312,12 +2312,12 @@ tx_bytes_allowance_exceeded
         的规则都不匹配，则应用下一级 group_A 的规则。
 
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities)=
-#### 设备与驱动的 capabilities
+#### 设备与驱动能力
 
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-resource-cap)=
 ##### VIRTIO_NET_FF_RESOURCE_CAP
 
-VIRTIO_NET_FF_RESOURCE_CAP capability 表明流过滤器资源上限。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_data`。
+VIRTIO_NET_FF_RESOURCE_CAP 能力表明流过滤器的资源上限。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_data`。
 
 ```c
 struct virtio_net_ff_cap_data {
@@ -2342,7 +2342,7 @@ struct virtio_net_ff_cap_data {
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap)=
 ##### VIRTIO_NET_FF_SELECTOR_CAP
 
-VIRTIO_NET_FF_SELECTOR_CAP capability 列出支持的选择器，以及每个选择器支持的报文头字段。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_mask_data`。
+VIRTIO_NET_FF_SELECTOR_CAP 能力列出支持的选择器，以及每个选择器支持的报文头字段。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_mask_data`。
 
 (lst:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-virtio-net-ff-selector)=
 ```c
@@ -2364,17 +2364,17 @@ struct virtio_net_ff_cap_mask_data {
 #define VIRTIO_NET_FF_MASK_F_PARTIAL_MASK (1 << 0)
 ```
 
-`count` 表示 `selectors` 数组中有效表项的数量。`selectors[]` 是支持的选择器数组。每个数组元素中：`type` 指明报文头的类型，定义见表 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types`；`mask` 指明流过滤规则可以匹配该报文头的哪些字段。
+`count` 表示 `selectors` 数组中有效表项的数量。`selectors[]` 是支持的选择器数组。在每个数组元素中，`type` 指明报文头的类型，定义见 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types`；`mask` 指明流过滤规则可以匹配该报文头的哪些字段。
 
-每个 `type` 也在表 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types` 中列出。`mask` 是按网络字节序排列的字节数组。例如 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6 时，`mask` 的格式为 {ref}`IPv6 Header Format <intro:ipv6-header-format>`。
+每个 `type` 也在 {numref}`table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types` 中列出。`mask` 是按网络字节序排列的字节数组。例如 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6 时，`mask` 的格式为 {ref}`IPv6 Header Format <intro:ipv6-header-format>`。
 
-如果未启用部分掩码，那么每个字段的所有位要么全为 0（忽略该字段），要么全为 1（匹配该字段）。如果启用了部分掩码，则可以置起任意组合的位来匹配这些位。例如选择器 `type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH 时，若 `mask[0-12]` 为零、`mask[13-14]` 全为 0xff（全 1），表示只支持匹配 `Ethernet MAC frame` 的 `EtherType`，不支持匹配 `Destination Address` 和 `Source Address`。
+如果未启用部分掩码，那么每个字段的所有位要么全为 0（忽略该字段），要么全为 1（匹配该字段）。如果启用了部分掩码，则可以将任意组合的位设为 1，以匹配相应的位。例如选择器 `type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH 时，若 `mask[0-12]` 为零、`mask[13-14]` 全为 0xff（全 1），表示只支持匹配 `Ethernet MAC frame` 的 `EtherType`，不支持匹配 `Destination Address` 和 `Source Address`。[^tn-eth-mask]
 
 `selectors` 数组中的表项按 `type` 排序，每个 `type` 值只出现一次。
 
 `length` 是动态数组 `mask` 的字节长度。`reserved` 和 `reserved1` 为保留字段，置为零。
 
-::::{list-table} 流过滤器选择器类型
+::::{list-table} 流过滤选择器类型
 :name: table:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-flow-filter-selector-types
 :header-rows: 1
 
@@ -2382,7 +2382,7 @@ struct virtio_net_ff_cap_mask_data {
   - 名称
   - 说明
 * - 0x0
-  - -
+  - \-
   - 保留
 * - 0x1
   - VIRTIO_NET_FF_MASK_TYPE_ETH
@@ -2407,9 +2407,9 @@ struct virtio_net_ff_cap_mask_data {
   - 保留供将来使用
 ::::
 
-置起 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK（位 0）表示 `type` 所指选择器的所有字段都支持部分掩码。
+VIRTIO_NET_FF_MASK_F_PARTIAL_MASK（位 0）置位时，表示 `type` 指定的选择器的所有字段都支持部分掩码。
 
-对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 的选择器，若不支持部分掩码，则不支持对 `IPv4: Internet Header Format` 中 `Flags` 的单个位做匹配；若支持，则 `Flags` 必须整体匹配。
+对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 的选择器，若不支持部分掩码，就不能单独匹配 `IPv4: Internet Header Format` 中 `Flags` 字段的某一位。在这种情况下，即使支持匹配 `Flags`，也只能匹配整个字段。
 
 对于 `type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 的选择器，`mask` 只涵盖到 `Destination Address` 为止的字段，即不含 `Options` 和 `Padding`。
 
@@ -2420,7 +2420,7 @@ struct virtio_net_ff_cap_mask_data {
 (par:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-action-cap)=
 ##### VIRTIO_NET_FF_ACTION_CAP
 
-VIRTIO_NET_FF_ACTION_CAP capability 列出规则中支持的动作。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_actions`。
+VIRTIO_NET_FF_ACTION_CAP 能力列出规则中支持的动作。`cap_specific_data` 的格式为 `struct virtio_net_ff_cap_actions`。[^tn-actions]
 
 ```c
 struct virtio_net_ff_actions {
@@ -2440,7 +2440,7 @@ struct virtio_net_ff_actions {
   - 名称
   - 说明
 * - 0x0
-  - -
+  - \-
   - 保留
 * - 0x1
   - VIRTIO_NET_FF_ACTION_DROP
@@ -2465,7 +2465,7 @@ struct virtio_net_ff_actions {
 (par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-group)=
 ##### VIRTIO_NET_RESOURCE_OBJ_FF_GROUP
 
-一个流过滤组可以包含 0 到 `rules_limit` 条规则，上限由 VIRTIO_NET_FF_RESOURCE_CAP capability 给出。对于流过滤组对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_group`。
+一个流过滤组可以包含 0 到 `rules_limit` 条规则，上限由 VIRTIO_NET_FF_RESOURCE_CAP 能力给出。[^tn-rule-limits]对于流过滤组对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_group`。
 
 ```c
 struct virtio_net_resource_obj_ff_group {
@@ -2480,7 +2480,7 @@ struct virtio_net_resource_obj_ff_group {
 
 分类器用来把流过滤键与报文做匹配。分类器定义了要匹配的报文字段，用 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 设备资源对象表示。
 
-对于流过滤器分类器对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_classifier`。
+对于流过滤分类器对象，`resource_obj_specific_data` 和 `resource_obj_specific_result` 的格式都是 `struct virtio_net_resource_obj_ff_classifier`。
 
 ```c
 struct virtio_net_resource_obj_ff_classifier {
@@ -2492,19 +2492,19 @@ struct virtio_net_resource_obj_ff_classifier {
 
 分类器是一个 `selectors` 数组，数组中的选择器数量由 `count` 给出。选择器有类型（指明要匹配的头部字段）和掩码。选择器的细节见 {ref}`相关代码清单 <lst:device-types-network-device-device-operation-flow-filter-device-and-driver-capabilities-virtio-net-ff-selector-cap-virtio-net-ff-selector>`。
 
-第一个选择器总是 VIRTIO_NET_FF_MASK_TYPE_ETH。有多个选择器时，第二个可以是 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6。如果有第三个选择器，可以设为 VIRTIO_NET_FF_MASK_TYPE_UDP、VIRTIO_NET_FF_MASK_TYPE_TCP 或 VIRTIO_NET_FF_MASK_TYPE_ESP。例如要匹配以太网上的 IPv6 UDP 报文，就把 `selectors[0].type` 设为 VIRTIO_NET_FF_MASK_TYPE_ETH、`selectors[1].type` 设为 VIRTIO_NET_FF_MASK_TYPE_IPV6、`selectors[2].type` 设为 VIRTIO_NET_FF_MASK_TYPE_UDP；相应地，`selectors[0].mask[0-13]` 用于以太网头字段，`selectors[1].mask[0-39]` 用于 IPv6 头，`selectors[2].mask[0-7]` 用于 UDP 头。
+第一个选择器总是 VIRTIO_NET_FF_MASK_TYPE_ETH。有多个选择器时，第二个可以是 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6。如果有第三个选择器，可以设为 VIRTIO_NET_FF_MASK_TYPE_UDP、VIRTIO_NET_FF_MASK_TYPE_TCP 或 VIRTIO_NET_FF_MASK_TYPE_ESP。[^tn-third-selector]例如要匹配以太网上的 IPv6 UDP 报文，就把 `selectors[0].type` 设为 VIRTIO_NET_FF_MASK_TYPE_ETH、`selectors[1].type` 设为 VIRTIO_NET_FF_MASK_TYPE_IPV6、`selectors[2].type` 设为 VIRTIO_NET_FF_MASK_TYPE_UDP；相应地，`selectors[0].mask[0-13]` 用于以太网头字段，`selectors[1].mask[0-39]` 用于 IPv6 头，`selectors[2].mask[0-7]` 用于 UDP 头。
 
-有多个选择器时，第（N+1）个选择器的类型会影响第（N）个选择器的掩码。若 `count` 为 2 或更大，`selectors[0]` 中对应以太网头 `EtherType` 的掩码位要全部置起。
+有多个选择器时，第（N+1）个选择器的类型会影响第（N）个选择器的掩码。若 `count` 为 2 或更大，`selectors[0]` 中对应以太网头 `EtherType` 的掩码位要全部设为 1。
 
 若 `count` 大于 2：
 
 - 若 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4，则 `selector[1]`
-  中对应 `Protocol` 的掩码位要全部置起。
+  中对应 `Protocol` 的掩码位要全部设为 1。[^tn-selector]
 
 - 若 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6，则 `selector[1]`
-  中对应 `Next Header` 的掩码位要全部置起。
+  中对应 `Next Header` 的掩码位要全部设为 1。
 
-如果对某个报文头字段只想匹配其中一部分位，且支持部分掩码，流过滤掩码对象可以给出一个置起位数少于该报文字段宽度的掩码。例如对以太网头源 MAC 地址做部分掩码时，可以用 1 位来做组播判定，而不必用 48 位。
+如果支持部分掩码，且只需匹配报文头某个字段中的部分位，流过滤掩码对象就可以指定一个掩码，其中设为 1 的位数少于该字段的位数。例如，对以太网头中的源 MAC 地址使用部分掩码时，只需匹配 1 位即可判断是否为组播地址，无需匹配全部 48 位。
 
 (par:device-types-network-device-device-operation-flow-filter-resource-objects-virtio-net-resource-obj-ff-rule)=
 ##### VIRTIO_NET_RESOURCE_OBJ_FF_RULE
@@ -2535,7 +2535,7 @@ struct virtio_net_resource_obj_ff_rule {
 
 `key_length` 指定 `keys` 的总字节长度。也就是说，它等于 `classifier_id` 所指定分类器中 `selectors` 各选择器 `length` 之和。
 
-例如某个分类器对象的 `selectors[0].type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH、`selectors[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6，那么 selectors[0].length 为 14、selectors[1].length 为 40，相应地 `key_length` 为 54。这表示 `key` 数组长 54 字节：先是 0–13 字节的 14 字节以太网 MAC 头，紧接着是 14–53 字节的 40 字节 IPv6 头。
+例如某个分类器对象的 `selectors[0].type` 为 VIRTIO_NET_FF_MASK_TYPE_ETH、`selectors[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV6，那么 `selectors[0].length` 为 14、`selectors[1].length` 为 40，相应地 `key_length` 为 54。这表示 `key` 数组长 54 字节：第 0 至 13 字节是 14 字节的以太网 MAC 头，紧随其后的第 14 至 53 字节是 40 字节的 IPv6 头。[^tn-keys]
 
 分类器对象中有多个选择器时，第（N）个选择器的键字节要设置成能让第（N+1）个选择器继续匹配。
 
@@ -2558,7 +2558,7 @@ struct virtio_net_resource_obj_ff_rule {
 
 - 设备**必须**在 VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY 命令的 `supported_caps` 中
   给出 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP 和
-  VIRTIO_NET_FF_ACTION_CAP capability。
+  VIRTIO_NET_FF_ACTION_CAP 能力。[^tn-cap-query]
 
 - 对资源类型 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、
   VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 和 VIRTIO_NET_RESOURCE_OBJ_FF_RULE，
@@ -2566,39 +2566,39 @@ struct virtio_net_resource_obj_ff_rule {
   VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY、
   VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY。
 
-当 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP、VIRTIO_NET_FF_ACTION_CAP 中任何一个被禁用时，对于资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER、VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。
+当 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP、VIRTIO_NET_FF_ACTION_CAP 中任何一个被禁用时，对于资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER、VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。[^tn-qualifier]
 
 当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、且已存在具有所给 `group_priority` 的流过滤组时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL。
 
-当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、且设备中流过滤组对象的数量超过所配置驱动能力 `groups_limit` 与 `rules_per_group_limit` 中较小者时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_ENOSPC。
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_GROUP、且设备中流过滤组对象的数量超过所配置驱动能力 `groups_limit` 与 `rules_per_group_limit` 中较小者时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_ENOSPC。[^tn-group-limits]
 
-当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER、且设备中流过滤器选择器对象的数量超过所配置驱动能力 `classifiers_limit` 时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_ENOSPC。
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER、且设备中流过滤选择器对象的数量超过所配置驱动能力 `classifiers_limit` 时，设备**应当**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_ENOSPC。[^tn-classifier-limit]
 
-当某流过滤组上还依赖着一条或多条流过滤规则时，对其实施 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_EBUSY。
+如果仍有一条或多条流过滤规则依赖某个流过滤组，设备在处理销毁该组的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令时，**应当**将 `status` 设为 VIRTIO_ADMIN_STATUS_EBUSY。
 
-当某流过滤器分类器上还依赖着一条或多条流过滤规则时，对其实施 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令，设备**应当**把 `status` 置为 VIRTIO_ADMIN_STATUS_EBUSY。
+如果仍有一条或多条流过滤规则依赖某个流过滤分类器，设备在处理销毁该分类器的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令时，**应当**将 `status` 设为 VIRTIO_ADMIN_STATUS_EBUSY。
 
 出现下列情况时，设备**应当**让流过滤规则资源对象的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
 - 对 VIRTIO_NET_FF_ACTION_DIRECT_RX_VQ 动作来说，`vq_index` 不是有效的
   接收 virtqueue 索引；
 
-- `priority` 大于或等于 `last_rule_priority`；
+- `priority` 大于或等于 `last_rule_priority`；[^tn-rule-priority]
 - `id` 大于或等于 `rules_limit`，或者大于或等于 `rules_per_group_limit`
-  （以较小者为准）；
+  （以较小者为准）；[^tn-group-limits]
 
 - `keys` 的长度与 `classifier_id` 所指 `selectors[].mask` 各掩码字节总长度
   不一致；
 
-- 所给 `action` 在 capability VIRTIO_NET_FF_ACTION_CAP 中不受支持。
+- VIRTIO_NET_FF_ACTION_CAP 能力不支持指定的 `action`。
 
-当流过滤器把报文导向 `vq_index` 所指的 virtqueue、而该接收 virtqueue 正在复位时，设备**必须**丢弃这类报文。
+如果流过滤器将报文导向 `vq_index` 指定的接收 virtqueue，而该队列处于复位状态，设备**必须**丢弃这类报文。
 
-将流过滤规则应用于某个报文之后，设备**必须**停止继续应用规则，并停止应用其他任何分流配置。
+将流过滤规则应用于某个报文之后，设备**必须**停止应用其余规则，并停止应用其他任何分流配置。
 
 存在多个流过滤组时，设备**必须**从优先级最高的组开始应用规则。只要该组中有规则被应用，设备**必须**忽略其余各组。如果优先级最高的组中没有任何规则匹配，设备**必须**按优先级依次应用次高组的规则，直到某条规则匹配，或所有组都试过。
 
-组内规则，设备**必须**按优先级从高到低应用，直到某条规则匹配并执行动作。一旦执行了动作，设备**不得**再为该报文执行其他动作。
+在同一组内，设备**必须**按优先级从高到低依次应用规则，直到某条规则匹配当前报文。匹配后，设备**必须**执行该规则指定的动作。一旦执行了某个动作，设备**不得**再对该报文执行其他动作。
 
 组内 `rule_priority` 相同的规则，设备**可以**按任意顺序应用。
 
@@ -2617,20 +2617,20 @@ struct virtio_net_resource_obj_ff_rule {
 
 设备进行流过滤匹配、而所有组都没有匹配时，接收报文的处理继续进入下一层，即应用通过 VIRTIO_NET_CTRL_MQ_RSS_CONFIG 命令所做的配置。
 
-设备**必须**支持在 `flags` 置为 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK 的情况下，用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令创建流过滤器分类器对象；只要选择器支持部分掩码，即使 `selectors` 中某字段的掩码位全部置起，也必须支持这样做。
+设备**必须**支持在 `flags` 置为 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK 的情况下，用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令创建流过滤分类器对象；只要选择器支持部分掩码，即使 `selectors` 中某字段的掩码位都已设为 1，也必须支持这样做。
 
 (drivernormative:device-types-network-device-device-operation-flow-filter)=
 ```{rst-class} virtio-normative virtio-driver-normative
 ```
 #### 驱动要求：流过滤器
 
-驱动**必须**启用 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP 和 VIRTIO_NET_FF_ACTION_CAP 这几个 capabilities 才能使用流过滤器。
+驱动**必须**启用 VIRTIO_NET_FF_RESOURCE_CAP、VIRTIO_NET_FF_SELECTOR_CAP 和 VIRTIO_NET_FF_ACTION_CAP 这三项能力，才能使用流过滤器。
 
-当某个流过滤组上还依赖着一条或多条流过滤规则时，驱动**不应当**用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令删除该组。驱动**应当**在所有相关规则销毁之后，再销毁该组。
+如果仍有一条或多条流过滤规则依赖某个流过滤组，驱动**不应当**使用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令销毁该组。驱动**应当**先销毁所有相关规则，再销毁该组。
 
-当某个流过滤器分类器上还依赖着一条或多条流过滤规则时，驱动**不应当**用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令删除该分类器。驱动**应当**在所有相关规则销毁之后，再销毁该分类器。
+如果仍有一条或多条流过滤规则依赖某个流过滤分类器，驱动**不应当**使用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令销毁该分类器。驱动**应当**先销毁所有相关规则，再销毁该分类器。
 
-驱动**不应当**在同一个流过滤组内添加多条 `rule_priority` 相同的规则，因为这些规则可能匹配同一个报文。如果多条规则可能匹配同一个报文，驱动**应当**为它们分配不同的 `rule_priority`。
+驱动**不应当**在同一个流过滤组内添加多条 `rule_priority` 相同的规则，因为这些规则**可以**匹配同一个报文。如果多条规则可能匹配同一个报文，驱动**应当**为它们分配不同的 `rule_priority`。
 
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 的资源时，驱动**必须**设置：
 
@@ -2639,20 +2639,20 @@ struct virtio_net_resource_obj_ff_rule {
         VIRTIO_NET_FF_MASK_TYPE_IPV6。
 
 - `count` 大于 2 时，`selectors[2].type` 为 VIRTIO_NET_FF_MASK_TYPE_UDP 或
-        VIRTIO_NET_FF_MASK_TYPE_TCP。
+        VIRTIO_NET_FF_MASK_TYPE_TCP。[^tn-third-selector]
 
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_CLASSIFIER 的资源时，驱动**必须**设置：
 
 - `count` 为 2 或更大时，`selectors[0].mask` 中 `EtherType` 对应的字节全为 1。
 - `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6、
         且 `count` 大于 2 时，`selectors[1].mask` 中 `Protocol` 或 `Next Header`
-        对应的字节全为 1。
+        对应的字节全为 1。[^tn-selector]
 
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令中 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的资源，若相应分类器对象的 `count` 为 2 或更大，驱动**必须**按 {ref}`IEEE 802 Ethertypes <intro:ieee-802-ethertypes>`，分别针对 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6 设置 `EtherType` 的 `keys` 字节。
 
 对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 `type` 为 VIRTIO_NET_RESOURCE_OBJ_FF_RULE 的资源时，若相应分类器对象的 `count` 大于 2、且 `selector[1].type` 为 VIRTIO_NET_FF_MASK_TYPE_IPV4 或 VIRTIO_NET_FF_MASK_TYPE_IPV6，驱动**必须**按 {ref}`IANA Protocol Numbers <intro:iana-protocol-numbers>` 分别设置 `Protocol` 或 `Next Header` 的 `keys` 字节。
 
-除非启用了 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK，驱动在 capability 和分类器对象中为选择器掩码的某个字段设置的位，都**应当**全置为 1。
+除非启用了 VIRTIO_NET_FF_MASK_F_PARTIAL_MASK，否则驱动在能力和分类器对象中设置选择器掩码时，**应当**将要匹配的字段对应的所有位都设为 1。
 
 (sec:device-types-network-device-device-operation-ipsec-operation)=
 ### IPsec 操作
@@ -2673,13 +2673,11 @@ IPsec 出方向处理：在发送路径上，设备对报文执行加密、附�
 注意存在一个小的竞态：某个 SA 对象可能在某接收报文还在处理途中时就被销毁。驱动**应当**妥善处理这种情况。
 
 (par:device-types-network-device-device-operation-ipsec-operation-device-and-driver-capabilities)=
-#### 设备与驱动的 capabilities
+#### 设备与驱动能力
 
-设备与驱动通过
-{ref}`VIRTIO_NET_IPSEC_RESOURCE_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap>`
-capability 表明 IPsec SA 资源限制。
-{ref}`VIRTIO_NET_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>`
-capability 说明设备支持哪些 IPsec 协议能力。驱动在添加任何资源对象之前先设置 IPsec SA capability，以此表明所用的 IPsec 参数。
+设备与驱动通过 {ref}`VIRTIO_NET_IPSEC_RESOURCE_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-resource-cap>` 能力表明 IPsec SA 的资源上限。
+
+{ref}`VIRTIO_NET_IPSEC_SA_CAP <par:device-types-crypto-device-device-operation-ipsec-service-operation-device-and-driver-capabilities-virtio-crypto-ipsec-sa-cap>` 能力表明设备支持哪些 IPsec 协议功能。驱动在添加任何资源对象之前，先设置 IPsec SA 能力，以表明所用的 IPsec 参数。
 
 (par:device-types-network-device-device-operation-ipsec-operation-resource-objects)=
 #### 资源对象
@@ -2700,38 +2698,32 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 当设备支持 IPsec 操作时：
 
 - 设备**必须**在 VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY 命令的 `supported_caps` 中
-  给出 VIRTIO_NET_IPSEC_RESOURCE_CAP、VIRTIO_NET_IPSEC_SA_CAP capability。
+  给出 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP 这两项能力。[^tn-cap-query]
 
 - 对资源类型 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 和
   VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA，设备**必须**支持管理命令
   VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、
   VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY。
 
-当 VIRTIO_NET_IPSEC_RESOURCE_CAP 或 VIRTIO_NET_IPSEC_SA_CAP capability 中任何一个被禁用时，对于资源类型 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 和 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA，设备**必须**对 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。
+当 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP 中的任一能力被禁用时，对于资源类型 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 和 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA，设备**必须**对 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 命令把 `status` 置为 VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE。[^tn-qualifier]
 
-当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA、且所给 `id` 对应的对象已存在时，设备**必须**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EEXIT。
-
-::::{note}
-译注：原文中的 VIRTIO_ADMIN_STATUS_EEXIT 疑应为 VIRTIO_ADMIN_STATUS_EEXIST，此处忠实保留。
-::::
+当资源 `type` 为 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA、且所给 `id` 对应的对象已存在时，设备**必须**把 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令的 `status` 置为 VIRTIO_ADMIN_STATUS_EEXIT。[^tn-eexist]
 
 对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
 - `id` 大于或等于 `outb_sa_limit`。
-- 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
-        VIRTIO_NET_IPSEC_SA_CAP 中不受支持。
+- VIRTIO_NET_IPSEC_SA_CAP 能力不支持所给的 SA 参数（例如模式、选项、加密和认证算法）。
 
 对于 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 对象，出现下列情况时，设备**必须**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令失败：
 
 - `id` 大于或等于 `inb_sa_limit`。
-- 所给的 SA 参数（例如模式、选项、加密和认证算法）在 capability
-        VIRTIO_NET_IPSEC_SA_CAP 中不受支持。
+- VIRTIO_NET_IPSEC_SA_CAP 能力不支持所给的 SA 参数（例如模式、选项、加密和认证算法）。
 
 设备**应当**维护一张表，供后续按所给 `id` 查找对应的 SA 来处理入方向/出方向数据。
 
 对于此前用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY 销毁的资源对象，设备**必须**允许用 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 重新创建，且不需要经历设备复位。
 
-如果具有相同 `spi` 的资源对象已经存在，设备**可以**让 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INB_SA 命令的 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 失败，并把 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL。
+如果已有 `spi` 相同的资源对象，对于 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_OUTB_SA 或 VIRTIO_CRYPTO_RESOURCE_OBJ_IPSEC_INB_SA 命令，设备**可以**让 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 失败，并把 `status` 置为 VIRTIO_ADMIN_STATUS_EINVAL。[^tn-sa-names]
 
 设备复位时，设备**必须**销毁所有已创建的资源对象。
 
@@ -2740,16 +2732,13 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 ```
 #### 驱动要求：IPsec 操作
 
-驱动**必须**用 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 查询 capabilities，以发现设备提供哪些 capability 类型。
+驱动**必须**使用 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 查询能力，以确定设备提供的能力类型。
 
-如果 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP 出现在 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 命令的结果中，驱动**必须**用 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 取得它们，以了解设备能够提供哪些能力。
+如果 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP 出现在 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY 命令的结果中，驱动**必须**用 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 取得它们，以了解设备能够提供哪些能力。[^tn-cap-get]
 
-::::{note}
-译注：原文中的 VIRTION_ADMIN_CMD_DEVICE_CAP_GET 疑应为 VIRTIO_ADMIN_CMD_DEVICE_CAP_GET，此处忠实保留。
-::::
-驱动**必须**用 VIRTIO_ADMIN_CMD_DEVICE_CAP_SET 设置 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP，告知设备自己使用哪种能力。
+驱动**必须**用 VIRTIO_ADMIN_CMD_DEVICE_CAP_SET 设置 VIRTIO_NET_IPSEC_RESOURCE_CAP 和 VIRTIO_NET_IPSEC_SA_CAP，以便向设备表明自己使用哪些能力。[^tn-cap-set]
 
-对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 资源时，驱动**必须**把 `struct virtio_crypto_resource_obj_ipsec_sa` 中的所有参数都设为相关取值。而创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 资源对象时，驱动**必须**设置除 `struct virtio_crypto_ipsec_tunnel_param` 之外的所有参数。
+对于 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 命令，创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA 资源时，驱动**必须**把 `struct virtio_crypto_resource_obj_ipsec_sa` 中的所有参数都设为相关取值。[^tn-sa-type]而创建 VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA 资源对象时，驱动**必须**设置除 `struct virtio_crypto_ipsec_tunnel_param` 之外的所有参数。
 
 驱动**不应当**添加多个 `spi` 相同的入方向 SA 对象。
 
@@ -2764,12 +2753,12 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 
 - 对所有命令，用一个 2 字节描述符包含前两个字段 `class` 和 `command`；
 - 对除 VIRTIO_NET_CTRL_MAC_TABLE_SET 之外的所有命令，用一个描述符包含
-  command-specific-data，不加填充。
+  `command-specific-data`，不加填充。
 
 - 对 VIRTIO_NET_CTRL_MAC_TABLE_SET 命令，正好用两个描述符包含
-  command-specific-data，不加填充：其中第一个描述符**必须**包含单播地址的
-  virtio_net_ctrl_mac 表结构（不加填充），第二个描述符**必须**包含组播地址的
-  virtio_net_ctrl_mac 表结构（不加填充）。
+  `command-specific-data`，不加填充：其中第一个描述符**必须**包含单播地址的
+  `virtio_net_ctrl_mac` 表结构（不加填充），第二个描述符**必须**包含组播地址的
+  `virtio_net_ctrl_mac` 表结构（不加填充）。
 
 - 对所有命令，用一个 1 字节描述符装 `ack` 字段。
 
@@ -2781,3 +2770,57 @@ IPsec SA 资源对象包含报文加解密所需的参数，包括 SPI、隧道�
 
 [^fn3]: 由于没有保证，如果给定的地址太多，设备可以用哈希过滤，
     或者干脆切到全组播或混杂模式。
+
+[^tn-ipsec-header]: **译注**　原文此处将 `struct ipsec_resource_hdr` 中的 `struct` 拼作 `sturct`。
+
+[^tn-speed]: **译注**　`speed` 的类型为 `le32`，此处原文给出的两个数值均超出 32 位无符号整数的范围。上文的配置字段说明将速率上限和未知值分别写作 `0x7fffffff` 和 `0xffffffff`。下文也要求驱动将大于 `0x7fffffff` 的值视为未知。
+
+[^tn-duplex]: **译注**　原文此处的双工状态编码与上文的配置字段说明相反。上文用 `0x01` 表示全双工，`0x00` 表示半双工。
+
+[^tn-geneve-offsets]: **译注**　按示例列出的各层头部长度，内层 IP 头的起始偏移 `inner_nh_offset` 为 14 + 20 + 8 + 8 + 14 = 64。外层 UDP 头的起始偏移 `outer_th_offset` 为 14 + 20 = 34。原文给出的 42 是紧随 UDP 头的 Geneve 头的起始偏移。
+
+[^tn-tunnel-flags]: **译注**　原文在这两条驱动要求中使用了 `VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV4` 和 `VIRTIO_NET_HDR_F_GSO_UDP_TUNNEL_IPV6`。上文 `gso_type` 的宏定义中没有中间的 `F_`，分别写作 `VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV4` 和 `VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV6`。
+
+[^tn-flag]: **译注**　原文在发送和接收两处要求中均写作 `flag`，`struct virtio_net_hdr` 中的字段名为 `flags`。
+
+[^tn-most-not]: **译注**　原文在发送侧的设备要求和接收侧的驱动要求中均写作 `MOST NOT`，疑为 `MUST NOT` 的笔误。译文按“不得”理解。
+
+[^tn-header-size]: **译注**　上文对合并接收缓冲区的说明只列出 12 和 20 字节，此处又列出 24 和 32 字节。另据 `struct virtio_net_hdr` 的字段说明，协商 VIRTIO_NET_F_HOST_UDP_TUNNEL_GSO 或 VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO 时均有 `outer_th_offset` 和 `inner_nh_offset`，但此处的 24 字节分支只提到了前者。
+
+[^tn-guest-udp]: **译注**　原文写作 `VIRTIO_NET_F_GUEST_UDP`。本节的特性位列表中没有这一名称，与 UDP 分片卸载对应的接收特性为 `VIRTIO_NET_F_GUEST_UFO`（位 10）。
+
+[^tn-mac-features]: **译注**　原文用 `VIRTIO_NET_F_CTRL_RX` 约束整个 `VIRTIO_NET_CTRL_MAC` 类。特性位列表另将“通过控制通道设置 MAC 地址”列为 `VIRTIO_NET_F_CTRL_MAC_ADDR`（位 23）的功能。此处未说明发送 `VIRTIO_NET_CTRL_MAC_ADDR_SET` 是否还需要协商该特性。
+
+[^tn-offload-bits]: **译注**　上方代码中的 46 和 47 是 64 位 `offloads` 掩码中的位号。在第 {numref}`{number} <sec:device-types-network-device-feature-bits>` 节的设备特性位列表中，同名的 `VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO` 和 `VIRTIO_NET_F_GUEST_UDP_TUNNEL_GSO_CSUM` 分别对应位 65 和 66。
+
+[^tn-eth-mask]: **译注**　下文的分类器示例将 14 字节以太网头的掩码范围写作 `mask[0-13]`。按从 0 开始且包含两端的下标计算，目的地址和源地址占第 0 至 11 字节，`EtherType` 占第 12 至 13 字节。原文此处的下标 14 已超出该范围。
+
+[^tn-actions]: **译注**　原文写作 `struct virtio_net_ff_cap_actions`，紧随其后的代码则定义了 `struct virtio_net_ff_actions`。
+
+[^tn-rule-limits]: **译注**　原文此处使用 `rules_limit`。按上文的资源能力定义，`rules_limit` 是所有组的规则总数上限，`rules_per_group_limit` 才是每个组的规则数上限。
+
+[^tn-third-selector]: **译注**　原文在分类器的说明中列出了 UDP、TCP 和 ESP 三种选择。第 {numref}`{number} <drivernormative:device-types-network-device-device-operation-flow-filter>` 节要求驱动在 `count` 大于 2 时将 `selectors[2].type` 设为 UDP 或 TCP，未列出 ESP。
+
+[^tn-selector]: **译注**　原文有几处将 `selectors[1]` 写作 `selector[1]`。分类器结构中的数组名为 `selectors`。
+
+[^tn-keys]: **译注**　原文此处将数组写作 `key`，规则结构中的数组名为 `keys`。
+
+[^tn-cap-query]: **译注**　原文写作 `VIRTIO_ADMIN_CMD_CAP_SUPPORT_QUERY`。第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>` 节中，返回 `supported_caps` 位图的命令为 `VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY`。
+
+[^tn-qualifier]: **译注**　原文在此使用 `status` 字段。第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands>` 节将 `VIRTIO_ADMIN_STATUS_Q_INVALID_OPCODE` 列为 `status_qualifier` 的取值。
+
+[^tn-group-limits]: **译注**　原文在创建组的条件中将组数与 `groups_limit` 和 `rules_per_group_limit` 中的较小值比较。这两个字段分别限制组数和每组的规则数。下文创建规则时又将规则 `id` 与总规则数上限和每组规则数上限比较。
+
+[^tn-classifier-limit]: **译注**　原文此处写的是选择器对象的数量。按上文的资源能力定义，`classifiers_limit` 限制的是分类器的数量，一个分类器可以包含多个选择器。
+
+[^tn-rule-priority]: **译注**　原文写作 `priority`，规则结构中的字段名为 `rule_priority`。上文将 `last_rule_priority` 定义为可分配的最高优先级，此处却建议在优先级大于或等于该值时拒绝创建规则。
+
+[^tn-eexist]: **译注**　原文此处写作 `VIRTIO_ADMIN_STATUS_EEXIT`，第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects>` 节在描述同一类型和 ID 的资源对象已存在的情况时使用的是 `VIRTIO_ADMIN_STATUS_EEXIST`。
+
+[^tn-sa-names]: **译注**　原文此处的两个名称以 `VIRTIO_CRYPTO_` 开头，却沿用了网络设备资源类型的 `OUTB_SA` 和 `INB_SA` 后缀。本节的资源类型以 `VIRTIO_NET_` 开头，加密设备中的相应名称则以 `OUTBOUND_SA` 和 `INBOUND_SA` 结尾。
+
+[^tn-cap-get]: **译注**　原文写作 `VIRTION_ADMIN_CMD_DEVICE_CAP_GET`，第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>` 节中的命令名为 `VIRTIO_ADMIN_CMD_DEVICE_CAP_GET`。
+
+[^tn-cap-set]: **译注**　原文写作 `VIRTIO_ADMIN_CMD_DEVICE_CAP_SET`。第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-and-driver-capabilities>` 节中，设置驱动能力的命令为 `VIRTIO_ADMIN_CMD_DRIVER_CAP_SET`。
+
+[^tn-sa-type]: **译注**　原文写作 `struct virtio_crypto_resource_obj_ipsec_sa`，第 {numref}`{number} <par:device-types-crypto-device-device-operation-ipsec-service-operation-resource-objects-virtio-crypto-resource-obj-ipsec-outbound-sa>` 节中定义的结构体名为 `struct virtio_crypto_resource_obj_ipsec_sa_256b_key`。

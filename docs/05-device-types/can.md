@@ -85,7 +85,7 @@ struct virtio_can_config {
 (sec:device-types-can-device-device-operation-controller-mode)=
 ### 控制器模式
 
-`Controlq` 中请求的通用格式如下
+`Controlq` 中请求的通用格式如下：
 
 ```c
 struct virtio_can_control_out {
@@ -151,11 +151,7 @@ CAN 报文标识符的类型由 `flags` 决定。`can_id` 的最高 3 位不承�
 
 如果参数有效，则调度该报文进行发送。
 
-如果已协商 VIRTIO_CAN_F_CAN_LATE_TX_ACK 特性，则**必须**在 CAN 控制器确认已在 CAN 总线上成功发送之后，才将该发送请求标记为已用，并将 `result` 设为 VIRTIO_CAN_OK。如果未协商此特性位，则在 virtio CAN 设备已处理该发送请求、并将其向下传递给协议栈以调度发送时，**可以**就将该发送请求标记为已用，并将 `result` 设为 VIRTIO_CAN_OK。
-
-::::{note}
-译注：原文此处的 VIRTIO_CAN_F_CAN_LATE_TX_ACK 与特性位定义中的 VIRTIO_CAN_F_LATE_TX_ACK、VIRTIO_CAN_OK 与结果码定义中的 VIRTIO_CAN_RESULT_OK 前后不一致，疑为笔误，此处忠实保留。
-::::
+如果已协商 VIRTIO_CAN_F_CAN_LATE_TX_ACK 特性，设备**必须**等到 CAN 控制器确认报文已在 CAN 总线上成功发送后，才将该发送请求标记为已用，并将 `result` 设为 VIRTIO_CAN_OK。如果未协商此特性，virtio CAN 设备在处理完该发送请求并将其沿协议栈向下传递以调度发送时，就**可以**将该请求标记为已用，并将 `result` 设为 VIRTIO_CAN_OK。[^tn-tx-ack]
 
 (sec:device-types-can-device-device-operation-can-message-reception)=
 ### CAN 报文接收
@@ -190,3 +186,5 @@ CAN 报文标识符的类型由 `flags` 决定，方式与发送的 CAN 报文�
 某些错误条件会导致物理 CAN 控制器必须停止参与总线上的 CAN 通信。如果出现此类错误条件，设备通过设置配置 `status` 字段中的 VIRTIO_CAN_S_CTRL_BUSOFF 位，告知驱动 CAN 控制器发生了未经请求的状态变化。
 
 检测到总线关闭之后，CAN 控制器处于 STOPPED 状态。CAN 控制器不再参与总线通信，因此所有等待发送的 CAN 报文都被放入已用队列，`result` 为 VIRTIO_CAN_RESULT_NOT_OK。
+
+[^tn-tx-ack]: **译注**　原文此处将特性名写作 `VIRTIO_CAN_F_CAN_LATE_TX_ACK`，将成功结果码写作 `VIRTIO_CAN_OK`。上文的定义分别为 `VIRTIO_CAN_F_LATE_TX_ACK` 和 `VIRTIO_CAN_RESULT_OK`。

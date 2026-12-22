@@ -184,7 +184,7 @@ struct virtio_iommu_req_tail {
 #define VIRTIO_IOMMU_S_NOMEM      8
 ```
 
-设备无法解析请求时（例如请求的长度不足以容纳其类型，设备找不到 tail 部分），就无法设置 `status`。这种情况下，设备不写入缓冲区，直接将其归还。
+设备无法解析请求时，就无法设置 `status`。例如，请求的长度小于该类型请求所需的长度，设备因而无法定位请求的尾部 `tail`。在这种情况下，设备直接归还缓冲区，不向其中写入任何内容。
 
 某些请求字段的取值范围限制在设备配置中给出：
 
@@ -201,17 +201,13 @@ struct virtio_iommu_req_tail {
 
 满足以下任一条件时，端点处于旁路模式：
 
-- 提供了 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性，并且：
+- 设备提供了 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性，且满足下列条件之一：
 
-  - 配置字段 `bypass` 为 1，且该端点未挂接到任何域。即使驱动不接受 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性，而设备把 `bypass` 字段初始化为 1，这一条同样适用。
-
-            或者
+  - 配置字段 `bypass` 为 1，且该端点未挂接到任何域。即使驱动未接受 VIRTIO_IOMMU_F_BYPASS_CONFIG 特性，只要设备将 `bypass` 初始化为 1，这一条件仍然适用。
 
   - 该端点挂接到了一个带 VIRTIO_IOMMU_ATTACH_F_BYPASS 标志的域。
 
-    或者
-
-- 协商了 VIRTIO_IOMMU_F_BYPASS 特性，且该端点未挂接到任何域。
+- 设备与驱动协商了 VIRTIO_IOMMU_F_BYPASS 特性，且该端点未挂接到任何域。
 
 处于旁路模式的端点发出的所有访问都被允许，并由 IOMMU 按恒等函数翻译。
 
@@ -358,9 +354,9 @@ struct virtio_iommu_req_map {
 
 把一段虚拟地址连续的范围映射到一段大小相同、物理地址连续的范围。请求成功后，挂接到该域的所有端点都能访问 `[virt_start; virt_end]`（含两端）范围内的内存。例如，如果端点访问地址 `VA` ∈ `[virt_start; virt_end]`，设备（或物理 IOMMU）按 `PA = VA - virt_start + phys_start` 翻译该地址。如果访问参数与 `flags` 相符（例如访问为写操作，而 `flags` 为 VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE），IOMMU 就允许该访问到达 `PA`。
 
-`virt_start` 和 `virt_end` 定义的范围应位于 `input_range` 规定的界限之内。令 `phys_end = phys_start + virt_end - virt_start`，则 `phys_start` 和 phys_end 定义的范围应位于客户机物理地址空间之内。这既包括上下限，也包括主机为自身使用而从客户机物理地址中划出的任何部分。客户机物理地址边界由主机以平台相关的方式设定。
+`virt_start` 和 `virt_end` 定义的范围应位于 `input_range` 规定的界限之内。令 `phys_end = phys_start + virt_end - virt_start`，则 `phys_start` 和 `phys_end` 定义的范围应位于客户机物理地址空间之内。这既包括上下限，也包括主机为自身使用而从客户机物理地址中划出的任何部分。客户机物理地址边界由主机以平台相关的方式设定。
 
-`flags` 是否可用以及允许哪些组合，取决于底层 IOMMU 体系结构。VIRTIO_IOMMU_MAP_F_READ 和 VIRTIO_IOMMU_MAP_F_WRITE 通常都会实现，不过有时 WRITE 隐含 READ。此外，"WRITE 而非 READ"之类的组合可能不受支持。
+`flags` 是否可用以及允许哪些组合，取决于底层 IOMMU 体系结构。VIRTIO_IOMMU_MAP_F_READ 和 VIRTIO_IOMMU_MAP_F_WRITE 通常都会实现，不过有时 WRITE 隐含 READ。此外，“WRITE 而非 READ”之类的组合可能不受支持。
 
 VIRTIO_IOMMU_MAP_F_MMIO 标志是一种内存类型，而不是保护标志。只有协商了 VIRTIO_IOMMU_F_MMIO 特性时，它才可用。对该映射的访问不会被推测执行、缓冲、缓存、拆分为多次访问，也不会与其他访问合并。例如，在没有可用的 VIRTIO_IOMMU_RESV_MEM_T_MSI 区域时，可以用它来映射消息信号中断（MSI）的门铃。端点通过向另一个外设（即 IRQ 芯片）执行直接内存写入来触发中断。
 
@@ -375,7 +371,7 @@ VIRTIO_IOMMU_MAP_F_MMIO 标志是一种内存类型，而不是保护标志。�
 
 驱动**不应当**在旁路域上发送 MAP 请求。
 
-`virt_end` **必须**严格大于 `virt_start`。
+`virt_end` **必须**严格大于 `virt_start`。[^tn-one-byte-map]
 
 当物理范围对应内存映射的设备寄存器时，驱动**应当**设置 VIRTIO_IOMMU_MAP_F_MMIO 标志。物理范围**应当**只具有一种内存类型：要么是普通内存，要么是内存映射 I/O。
 
@@ -414,7 +410,7 @@ struct virtio_iommu_req_unmap {
 };
 ```
 
-解除用 VIRTIO_IOMMU_T_MAP 映射的一段地址范围。这里把"一个映射"定义为由单条 MAP 请求创建的一块虚拟区域。`[virt_start; virt_end]`（含两端）范围覆盖的所有映射都会被移除。
+解除用 VIRTIO_IOMMU_T_MAP 映射的一段地址范围。这里把“一个映射”定义为由单条 MAP 请求创建的一块虚拟区域。`[virt_start; virt_end]`（含两端）范围覆盖的所有映射都会被移除。
 
 解除映射的语义在 {numref}`{number} <drivernormative:device-types-iommu-device-device-operations-unmap-request>` 和 {numref}`{number} <devicenormative:device-types-iommu-device-device-operations-unmap-request>` 中规定，并由下面的请求序列加以说明，这里假定每个示例序列都从空白地址空间开始。这里定义两个伪代码函数：`map(virt_start, virt_end) -> mapping` 和 `unmap(virt_start, virt_end)`。
 
@@ -588,7 +584,7 @@ VIRTIO_IOMMU_RESV_MEM_T_RESERVED (0)
 VIRTIO_IOMMU_RESV_MEM_T_MSI (1)
 : 该区域是消息信号中断（MSI）的门铃。它与 VIRTIO_IOMMU_RESV_MEM_T_RESERVED 类似，驱动不能映射该属性所描述的虚拟地址。
 
-      此外，它还提供有关 MSI 门铃的信息。如果端点没有 VIRTIO_IOMMU_RESV_MEM_T_MSI 属性，驱动会为 MSI 控制器的门铃建立一个 MMIO 映射。
+  此外，它还提供有关 MSI 门铃的信息。如果端点没有 VIRTIO_IOMMU_RESV_MEM_T_MSI 属性，驱动会为 MSI 控制器的门铃建立一个 MMIO 映射。
 
 (drivernormative:device-types-iommu-device-device-operations-probe-properties-resvmem)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -697,3 +693,5 @@ struct virtio_iommu_fault {
 例如，如果设备实现的是本规范的较新版本，其故障报告包含更多字段，就会出现这种情况。
 
 [^fn1]: 未来的扩展可能会增加不同的工作模式。目前只支持 VIRTIO_IOMMU_F_MAP_UNMAP。
+
+[^tn-one-byte-map]: **译注**　原文在此要求 `virt_end` 严格大于 `virt_start`，但上文又允许在 `page_size_mask` 的第 0 位置位时一次映射一个字节。由于映射范围包含两个端点，映射一个字节时两个端点应当相等。

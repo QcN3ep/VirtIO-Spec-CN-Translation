@@ -876,7 +876,7 @@ struct virtio_snd_ctl_info {
 该结构包含以下设备可写字段：
 
 `role`
-: 表示该控制项的角色。若该字段的值不等于 UNDEFINED，则最低有效位表示数据流方向（VIRTIO_SND_D_*），且 (`role` & 0xfffffffe) >> 1 等于下列值之一（VIRTIO_SND_CTL_ROLE_*）：
+: 表示该控制项的角色。若该字段的值不等于 UNDEFINED，则最低有效位表示数据流方向（`VIRTIO_SND_D_*`），且 `(role & 0xfffffffe) >> 1` 等于下列值之一（`VIRTIO_SND_CTL_ROLE_*`）：
 
   VOLUME
   : 音量控制。
@@ -993,7 +993,7 @@ struct virtio_snd_ctl_enum_item {
   : 1
 
 - 设备**必须**把 `name` 和 `item` 字段设为非空、以 0 结尾的 ASCII 字符串。
-- 设备**必须**确保（`name`, `index`）组合对每个可用控制项都是唯一的。
+- 设备**必须**确保每个可用控制项的 `name` 和 `index` 组合唯一。
 
 #### 取值
 

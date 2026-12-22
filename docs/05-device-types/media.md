@@ -262,7 +262,7 @@ struct virtio_media_resp_ioctl {
 有几个指针（用于 *SHARED_PAGES* 内存类型，见 {numref}`{number} <sec:device-types-media-device-device-operation-shared-pages>`）比较特殊，它们在原始 V4L2 规范中指向用户态内存。这些指针是：
 
 - *struct v4l2_buffer* 和 [struct v4l2_plane](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html#struct-v4l2-plane) 的 `m.userptr` 成员（严格来说是 unsigned long 类型，但被指定为用户态地址）。
-- *struct v4l2_ext_ctrl* 的 `ptr` 成员。
+- *struct v4l2_ext_ctrl* 的 `ptr` 成员。[^tn-ext-control]
 
 这些指针可能覆盖大片分散的内存，所需描述符的数量有可能超出 virtio 队列所能提供的数量。因此，仅针对这些指针，改用一个覆盖该指针所需内存量的 *struct virtio_media_sg_entry* 列表，而不是用描述符直接映射所指内存。
 
@@ -318,7 +318,7 @@ struct virtio_media_cmd_mmap {
 : 映射所用的标志位集合。如果需要读写映射，可以设置 `VIRTIO_MEDIA_MMAP_FLAG_RW`；不带该标志时，映射为只读。
 
 `offset`
-: 对应待映射平面的 *union v4l2_plane* 中的 `mem_offset` 字段。该字段可通过 *VIDIOC_QUERYBUF* ioctl 获得。
+: 对应待映射平面的 *union v4l2_plane* 中的 `mem_offset` 字段。[^tn-plane]该字段可通过 *VIDIOC_QUERYBUF* ioctl 获得。
 
 设备以 *virtio_media_resp_mmap* 响应 *VIRTIO_MEDIA_CMD_MMAP*。
 
@@ -523,3 +523,7 @@ struct virtio_media_event_event {
 
 `event`
 : 描述所发生事件的 *struct v4l2_event*。
+
+[^tn-ext-control]: **译注**　原文此处写作 `struct v4l2_ext_ctrl`，下文说明控制数据长度时写作 `struct v4l2_ext_control`。V4L2 在 `linux/videodev2.h` 中定义的结构体名为后者。
+
+[^tn-plane]: **译注**　原文此处写作 `union v4l2_plane`，本节其他地方写作 `struct v4l2_plane`。在 `linux/videodev2.h` 中，`v4l2_plane` 是结构体，`mem_offset` 是其中的联合体 `m` 的成员。

@@ -250,7 +250,7 @@ zone 从“不消耗某项资源”的状态转换到“消耗同一项资源”
           nr_zones = (capacity + zone_sectors - 1) / zone_sectors;
   ```
 
-      并按如下方式计算最后一个 zone 的大小：
+  最后一个 zone 的大小按下式计算：
 
   ```c
           zs_last = capacity - (nr_zones - 1) * zone_sectors;
@@ -402,7 +402,7 @@ VIRTIO_BLK_T_ZONE_OPEN、VIRTIO_BLK_T_ZONE_CLOSE、VIRTIO_BLK_T_ZONE_FINISH 和 
 
 VIRTIO_BLK_T_ZONE_RESET_ALL 请求作用于设备上所有适用的 zone。该请求不使用 `sector` 值。
 
-在 ZBD 标准中，VIRTIO_BLK_T_ZONE_REPORT 请求属于“Zone Management Receive”命令类；VIRTIO_BLK_T_ZONE_OPEN、VIRTIO_BLK_T_ZONE_CLOSE、VIRTIO_BLK_T_ZONE_FINISH 以及 VIRTIO_BLK_T_ZONE_RESET/VIRTIO_BLK_T_ZONE_RESET_ALL 请求归类为“Zone Management Send”命令。VIRTIO_BLK_T_ZONE_APPEND 与 zone 管理命令分开归类，并且是唯一使用 `virtio_blk_req_za` 的 `append_secctor` 字段向驱动返回数据被追加到 zone 中哪个扇区的请求。
+在 ZBD 标准中，VIRTIO_BLK_T_ZONE_REPORT 请求属于“Zone Management Receive”命令类；VIRTIO_BLK_T_ZONE_OPEN、VIRTIO_BLK_T_ZONE_CLOSE、VIRTIO_BLK_T_ZONE_FINISH 以及 VIRTIO_BLK_T_ZONE_RESET/VIRTIO_BLK_T_ZONE_RESET_ALL 请求归类为“Zone Management Send”命令。VIRTIO_BLK_T_ZONE_APPEND 单独归类，不属于 zone 管理命令。只有这种请求会通过 `virtio_blk_req_za` 的 `append_secctor` 字段告知驱动，数据追加到了该 zone 的哪个扇区。[^tn-append-sector]
 
 VIRTIO_BLK_T_ZONE_REPORT 是一个读请求，从请求 `sector` 所在 zone 开始，返回设备上各 zone 当前状态的信息。报告由一个头部加上零个或多个 zone 描述符组成。
 
@@ -505,7 +505,7 @@ zone 描述符的 `z_wp` 字段给出该 zone 下一次写操作应发往的扇�
 - VIRTIO_BLK_ZS_FULL：收到针对该 zone 的成功 VIRTIO_BLK_T_ZONE_FINISH 请求时；
 - VIRTIO_BLK_ZS_FULL：收到针对该 zone 的成功 VIRTIO_BLK_T_OUT 或 VIRTIO_BLK_T_ZONE_APPEND 请求、使该 zone 达到其可写容量时。
 
-对显式打开的 zone 发出 VIRTIO_BLK_T_ZONE_EOPEN 请求时，请求成功完成，zone 仍处于 VIRTIO_BLK_ZS_EOPEN 状态。
+对显式打开的 zone 发出 VIRTIO_BLK_T_ZONE_EOPEN 请求时，请求成功完成，zone 仍处于 VIRTIO_BLK_ZS_EOPEN 状态。[^tn-zone-open]
 
 处于 VIRTIO_BLK_ZS_CLOSED（已关闭）状态的 zone 从该状态转换到：
 
@@ -629,7 +629,7 @@ VIRTIO_BLK_T_ZONE_APPEND 请求成功完成后，驱动**可以**从请求的 `a
 如果设备以能提供寿命指标的存储（例如 eMMC 或 UFS 持久存储）为后端，设备**应当**提供 VIRTIO_BLK_F_LIFETIME 标志。如果设备的后端存储无法获取本文档所述的寿命指标，或者这些指标对其没有实际意义，则**不得**提供该标志。如果提供了这些指标，设备**不得**发送本规范定义为保留的任何取值。
 
 ::::{note}
-设备寿命指标 `pre_eol_info`、`device_lifetime_est_a` 和 `device_lifetime_est_b` 在 JESD84-B50 规范中有所讨论。
+设备寿命指标 `pre_eol_info`、`device_lifetime_est_a` 和 `device_lifetime_est_b` 在 JESD84-B50 规范中有所讨论。[^tn-lifetime-fields]
 
   完整的 JESD84-B50 规范可依照 JEDEC 的许可条款从 JEDEC 网站（https://www.jedec.org）获取。提供这些信息是为了简化基于 eMMC 设备的透传实现。
 ::::
@@ -776,3 +776,9 @@ struct virtio_scsi_pc_req {
 [^fn1]: 与 {numref}`{number} <devicenormative:device-types-block-device-device-operation>` 一致，直写缓存可以广义地定义为在报告写入完成之前就把写入提交到持久设备后端存储的缓存。例如，按照这一定义，带电池保护的回写缓存实际上也算作直写缓存。
 
 [^fn2]: 注意，这种情况下按 {numref}`{number} <devicenormative:device-types-block-device-device-initialization>` 所述，设备也不会提供 VIRTIO_BLK_F_CONFIG_WCE。
+
+[^tn-append-sector]: **译注**　原文此处写作 `append_secctor`，上文 `struct virtio_blk_req_za` 中的字段名为 `append_sector`。
+
+[^tn-zone-open]: **译注**　原文此处的请求名为 `VIRTIO_BLK_T_ZONE_EOPEN`。上文定义的打开请求为 `VIRTIO_BLK_T_ZONE_OPEN`，显式打开状态为 `VIRTIO_BLK_ZS_EOPEN`。
+
+[^tn-lifetime-fields]: **译注**　原文此处的两个寿命估算字段名均少了 `_typ`。上文结构体中的字段名为 `device_lifetime_est_typ_a` 和 `device_lifetime_est_typ_b`。

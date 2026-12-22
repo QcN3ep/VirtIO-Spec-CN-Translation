@@ -64,13 +64,9 @@ struct virtio_pmem_config {
 ```
 ### 驱动要求：设备初始化
 
-如果已协商 VIRTIO_PMEM_F_SHMEM_REGION，驱动**必须**通过共享内存 ID 0 查询物理地址范围，且**不得**使用 `start` 或 `stop`。
+如果已协商 VIRTIO_PMEM_F_SHMEM_REGION，驱动**必须**通过共享内存 ID 0 查询物理地址范围，且**不得**使用 `start` 或 `stop`。[^tn-stop]
 
-如果未协商 VIRTIO_PMEM_F_SHMEM_REGION，驱动**必须**从 `start` 和 `stop` 读取物理地址范围。
-
-::::{note}
-译注：原文此处及上一段中的 `stop` 疑应为 `size`（配置结构中并无 `stop` 字段），此处忠实保留。
-::::
+如果未协商 VIRTIO_PMEM_F_SHMEM_REGION，驱动**必须**从 `start` 和 `stop` 读取物理地址范围。[^tn-stop]
 
 (sec:device-types-pmem-driver-driver-operation-request-queues)=
 ## 驱动操作
@@ -148,3 +144,5 @@ struct virtio_pmem_resp {
 ### 防止缓存逐出
 
 使用 virtio pmem 时，不允许驱动的文件系统通过 trim 或 discard 之类的命令逐出设备的共享区域。这样，即使后备区域在多个设备之间以 SHARED 方式共享，也排除了“逐出—重载”（evict-reload）缓存侧信道攻击的任何可能。不过，如果每个设备使用各自的后备文件并采用共享映射，则不需要这一对策。
+
+[^tn-stop]: **译注**　原文在这两条驱动要求中均写作 `stop`。配置结构 `struct virtio_pmem_config` 只有 `start` 和 `size` 两个字段，分别表示起始地址和以字节为单位的长度，并无表示终止地址的字段。

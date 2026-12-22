@@ -20,11 +20,7 @@ VIRTIO_I2C_F_ZERO_LENGTH_REQUEST (0)
 : 设备支持零长度 I2C 请求和 `VIRTIO_I2C_FLAGS_M_RD` 标志。此特性必须实现。
 
 ::::{note}
-`VIRTIO_I2C_FLAGS_M_RD` 标志在本规范最初的实现中并不存在，当时传输方向（读或写）是根据缓冲区本身的权限（只读或只写）推断的。由于无需与旧版规范保持向后兼容，`VIRTIO_I2C_FLAGS_FAIL_NEXT` 特性被定为强制要求。如果设备不提供此特性，驱动应中止与设备的协商。
-::::
-
-::::{note}
-译注：原文此处的 `VIRTIO_I2C_FLAGS_FAIL_NEXT` 疑应指 `VIRTIO_I2C_F_ZERO_LENGTH_REQUEST` 特性，此处忠实保留。
+`VIRTIO_I2C_FLAGS_M_RD` 标志在本规范最初的实现中并不存在，当时传输方向（读或写）是根据缓冲区本身的权限（只读或只写）推断的。由于无需与旧版规范保持向后兼容，`VIRTIO_I2C_FLAGS_FAIL_NEXT` 特性被定为强制要求。[^tn-fail-next]如果设备不提供此特性，驱动应中止与设备的协商。
 ::::
 
 (sec:device-types-i2c-adapter-device-device-configuration-layout)=
@@ -137,7 +133,7 @@ VIRTIO_I2C_FLAGS_M_RD(1)
 
 `flags` 的其他位目前保留为零，以供将来扩展特性。
 
-`buf` 是可选的，零长度请求（例如 SMBus 的 "Quick" 命令）中不存在 `buf`。`buf` 包含一次 I2C 事务中从设备读取或向设备写入的一个段，具体取决于 `flags` 字段中 `VIRTIO_I2C_FLAGS_M_RD` 位的值。
+`buf` 是可选的，零长度请求（例如 SMBus 的“Quick”命令）中不存在 `buf`。`buf` 包含一次 I2C 事务中从设备读取或向设备写入的一个段，具体取决于 `flags` 字段中 `VIRTIO_I2C_FLAGS_M_RD` 位的值。
 
 请求末尾的 `status` 字节由设备写入：成功时为 VIRTIO_I2C_MSG_OK，出错时为 VIRTIO_I2C_MSG_ERR。
 
@@ -198,3 +194,5 @@ VIRTIO_I2C_FLAGS_M_RD(1)
 如果一次收到多个请求，设备**必须**保证 virtqueue 中的请求按顺序处理。
 
 如果一次收到多个请求，而其中部分请求处理失败，设备**必须**将第一个失败请求的 `status` 设为 VIRTIO_I2C_MSG_ERR，并且**可以**将与之同组的其余请求的 `status` 也设为 VIRTIO_I2C_MSG_ERR。
+
+[^tn-fail-next]: **译注**　原文在这里将 `VIRTIO_I2C_FLAGS_FAIL_NEXT` 称为特性。下文将其定义为请求的 `flags` 字段中的标志位。特性位列表和驱动要求中强制协商的特性是 `VIRTIO_I2C_F_ZERO_LENGTH_REQUEST`。
