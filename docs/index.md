@@ -10,24 +10,24 @@
 ::::{admonition} 非规范性译本免责声明 / Disclaimer Notice
 :class: important
 
-本文档译本由 VIRTIO 1.4 简体中文社区翻译组作为面向全球社区的信息服务提供。本文档是官方文件《Virtual I/O Device (VIRTIO) Version 1.4》（官方地址：https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html ，Copyright © OASIS Open 2023）的非官方、非规范性译本。本译本在知悉并同意遵守[《OASIS 翻译政策》](https://www.oasis-open.org/policies-guidelines/translation/)（OASIS Translation Policy）所规定条款的前提下发布。OASIS 与 VIRTIO 1.4 简体中文社区翻译组均不对本译本中包含的任何错误承担责任。
+本译本由 VIRTIO 1.4 简体中文社区翻译组作为面向全球社区的信息服务提供。本文档是官方文件《Virtual I/O Device (VIRTIO) Version 1.4》（官方地址：<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html>，Copyright © OASIS Open 2023）的非官方、非规范性译本。本译本在知悉并同意遵守[《OASIS 翻译政策》](https://www.oasis-open.org/policies-guidelines/translation/)（OASIS Translation Policy）所规定条款的前提下发布。OASIS 与 VIRTIO 1.4 简体中文社区翻译组均不对本译本中包含的任何错误承担责任。
 
-This translated document is provided by the VIRTIO 1.4 Simplified Chinese Community Translation Team as an informational service to the global community. This is an unofficial, non-normative translation of the official document, Virtual I/O Device (VIRTIO) Version 1.4, located at https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html, Copyright © OASIS Open 2023. This translation is published with acknowledgement of and in agreement with terms specified in the [OASIS Translation Policy](https://www.oasis-open.org/policies-guidelines/translation/). Neither OASIS nor the VIRTIO 1.4 Simplified Chinese Community Translation Team assume responsibility for any errors contained herein.
+This translated document is provided by the VIRTIO 1.4 Simplified Chinese Community Translation Team as an informational service to the global community. This is an unofficial, non-normative translation of the official document, Virtual I/O Device (VIRTIO) Version 1.4, located at <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html>, Copyright © OASIS Open 2023. This translation is published with acknowledgement of and in agreement with terms specified in the [OASIS Translation Policy](https://www.oasis-open.org/policies-guidelines/translation/). Neither OASIS nor the VIRTIO 1.4 Simplified Chinese Community Translation Team assume responsibility for any errors contained herein.
 
-The VIRTIO 1.4 Simplified Chinese Community Translation Team have translated Virtual I/O Device (VIRTIO) Version 1.4 into Simplified Chinese as a service to the community. This translation is publicly accessible at https://qcn3ep.github.io/VirtIO-Spec-CN-Translation/. The VIRTIO 1.4 Simplified Chinese Community Translation Team have read the OASIS Translation Policy and agreed to its terms. We also agree to the redistribution terms of the OASIS copyright notice. We acknowledge that this translation may be republished by OASIS or other entities if it is done in compliance with the terms of the notice and that OASIS may rescind our right to publish or distribute the derivative work if OASIS finds that it leads to confusion regarding the original document’s status or integrity. The VIRTIO 1.4 Simplified Chinese Community Translation Team acknowledges that the copyright of any translations of OASIS copyrighted documents are owned by OASIS.
+The VIRTIO 1.4 Simplified Chinese Community Translation Team have translated Virtual I/O Device (VIRTIO) Version 1.4 into Simplified Chinese as a service to the community. This translation is publicly accessible at <https://qcn3ep.github.io/VirtIO-Spec-CN-Translation/>. The VIRTIO 1.4 Simplified Chinese Community Translation Team have read the OASIS Translation Policy and agreed to its terms. We also agree to the redistribution terms of the OASIS copyright notice. We acknowledge that this translation may be republished by OASIS or other entities if it is done in compliance with the terms of the notice and that OASIS may rescind our right to publish or distribute the derivative work if OASIS finds that it leads to confusion regarding the original document’s status or integrity. The VIRTIO 1.4 Simplified Chinese Community Translation Team acknowledges that the copyright of any translations of OASIS copyrighted documents are owned by OASIS.
 ::::
 
 ```{rubric} 当前阶段：
 ```
 
-<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/tex/> （权威版本）  
+<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/tex/>（权威版本）\
 <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.pdf>  
 <https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html>
 
 ```{rubric} 上一阶段：
 ```
 
-<https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/tex/> （权威版本）  
+<https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/tex/>（权威版本）\
 <https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/virtio-v1.2-csd01.pdf>  
 <https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/virtio-v1.2-csd01.html>
 
@@ -62,7 +62,7 @@ Parav Pandit ([parav@nvidia.com](mailto:parav@nvidia.com)), [Nvidia](https://www
 
 本叙述性规范文档是工作产品（Work Product）的组成部分之一，该工作产品还包括：
 
-- 驱动示例列表（Example Driver Listing）：<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/listings/>
+- 示例驱动代码清单（Example Driver Listing）：<https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/listings/>
 
 ```{rubric} 相关工作：
 ```
@@ -77,7 +77,7 @@ Parav Pandit ([parav@nvidia.com](mailto:parav@nvidia.com)), [Nvidia](https://www
 ```{rubric} 摘要：
 ```
 
-本文档描述了 “virtio” 系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动和发现机制。
+本文档描述了“virtio”系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动和发现机制。
 
 virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直接、高效、标准且可扩展的虚拟设备机制，而不是每个环境或每个操作系统各自定制的小众机制。
 
@@ -115,7 +115,7 @@ Copyright © OASIS Open 2023. 保留所有权利。
 
 如《OASIS IPR 政策》所述，以下括号中的三段文字适用于 OASIS 标准最终交付文档（委员会规范、OASIS 标准或已批准的勘误）。
 
-[OASIS 请求任何 OASIS 成员或任何其他方，若认为其拥有某些专利权利要求，而本 OASIS 委员会规范或 OASIS 标准的实施必然侵犯该等权利要求，应通知 OASIS TC 管理员，并表明其愿意按照与产出本规范的 OASIS 技术委员会的 IPR 模式相符的方式，就此类专利权利要求授予专利许可。]
+[OASIS 请求任何 OASIS 成员及其关联方（OASIS Party）或任何其他方，若认为其拥有某些专利权利要求，而本 OASIS 委员会规范或 OASIS 标准的实施必然侵犯该等权利要求，应通知 OASIS TC 管理员，并表明其愿意按照与产出本规范的 OASIS 技术委员会的 IPR 模式相符的方式，就此类专利权利要求授予专利许可。]
 
 [OASIS 欢迎任何一方在知悉以下情形时联系 OASIS TC 管理员：某专利权人声称拥有某些专利权利要求，本规范的实施必然侵犯该等权利要求，而该专利权人不愿按照与产出本规范的 OASIS 技术委员会的 IPR 模式相符的方式，就此类专利权利要求提供许可。OASIS 可以将其知悉的该等权利要求列入其网站，但不承担必须这样做的任何义务。]
 
@@ -125,7 +125,7 @@ Copyright © OASIS Open 2023. 保留所有权利。
 
 ```{toctree}
 :maxdepth: 2
-:numbered: 5
+:numbered: 6
 :hidden:
 :caption: 规范正文
 
