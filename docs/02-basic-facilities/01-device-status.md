@@ -3,7 +3,7 @@
 
 驱动程序初始化设备时，遵循 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>` 中规定的步骤顺序。
 
-`device status` 字段以一种简单的底层方式，指示该序列中已完成的步骤。最直观的理解方式，是把它想象成接在控制台上、用来指示各设备状态的交通信号灯。定义了以下各个位（按通常的设置顺序列出）：
+`device status` 字段以一种简单的底层方式，指示该序列中已完成的步骤。最直观的理解方式，是把它想象成接在控制台上、用来指示各设备状态的交通信号灯。下列状态位按通常的置位顺序列出。[^tn-status-order]
 
 ACKNOWLEDGE (1)
 : 表示客户机操作系统已发现该设备，并将其识别为有效的 virtio 设备。
@@ -54,3 +54,5 @@ FAILED (128)
 
 (sec:basic-facilities-of-a-virtio-device-device-status-field-deviceneedsreset)=
 当设备进入需要复位的错误状态时，设备**应当**设置 DEVICE_NEEDS_RESET。如果 DRIVER_OK 已置位，设备在设置 DEVICE_NEEDS_RESET 之后，**必须**向驱动发送设备配置变更通知。
+
+[^tn-status-order]: **译注**　原文将 DRIVER_OK 列在 FEATURES_OK 之前。按第 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization>` 节的初始化流程，使用非传统接口的驱动先设置并确认 FEATURES_OK，再设置 DRIVER_OK。

@@ -13,7 +13,7 @@
 : 组内的设备。除 Self 组类型（`Self group type`）外，所属设备本身不是该组的成员。
 
 成员标识符
-: 每个成员都拥有此标识符，它在组内唯一，所属设备通过它寻址该成员。
+: 每个成员的标识符在组内唯一。驱动使用该标识符，通过所属设备寻址相应成员。
 
 组类型标识符
 : 指明组中有哪类成员设备、如何解释成员标识符，以及所属设备可以施加何种控制。一个给定的所属设备可以控制多个不同类型的组，但对给定类型只能控制一个组，因此类型与所属设备共同标识一个组。[^fn1]
@@ -89,10 +89,10 @@ struct virtio_admin_cmd {
   - 向设备提供此组类型所使用的命令列表
 * - 0x0002
   - {ref}`VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface-virtio-admin-cmd-legacy-common-cfg-write>`
-  - 写入传统公共配置结构
+  - 写入传统通用配置结构
 * - 0x0003
   - {ref}`VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface-virtio-admin-cmd-legacy-common-cfg-read>`
-  - 读取传统公共配置结构
+  - 读取传统通用配置结构
 * - 0x0004
   - {ref}`VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface-virtio-admin-cmd-legacy-dev-cfg-write>`
   - 写入传统设备配置结构
@@ -114,10 +114,10 @@ struct virtio_admin_cmd {
 * - 0x000a
   - {ref}`VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects-virtio-admin-cmd-resource-obj-create>`
   - 创建设备资源对象
-* - 0x000c
+* - 0x000c[^tn-resource-opcodes]
   - {ref}`VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects-virtio-admin-cmd-resource-obj-modify>`
   - 修改设备资源对象
-* - 0x000b
+* - 0x000b[^tn-resource-opcodes]
   - {ref}`VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects-virtio-admin-cmd-resource-obj-query>`
   - 查询设备资源对象
 * - 0x000d
@@ -135,7 +135,7 @@ struct virtio_admin_cmd {
 * - 0x0011
   - {ref}`VIRTIO_ADMIN_CMD_DEV_MODE_SET <par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-parts-device-parts-handling-commands-virtio-admin-cmd-dev-mode-set>`
   - 停止或恢复设备
-* - 0x0013 - 0x7FFF
+* - 0x0013 - 0x7FFF[^tn-opcode-gap]
   - \-
   - 使用 `struct virtio_admin_cmd` 的命令
 * - 0x8000 - 0xFFFF
@@ -224,7 +224,7 @@ struct virtio_admin_cmd {
 
 在向设备发送针对特定组任一成员的其他任何命令之前，驱动通过 VIRTIO_ADMIN_CMD_LIST_QUERY 查询所支持的命令，并通过 VIRTIO_ADMIN_CMD_LIST_USE 发送其能够使用的命令。
 
-VIRTIO_ADMIN_CMD_LIST_QUERY 和 VIRTIO_ADMIN_CMD_LIST_USE 这两个命令都使用以下描述命令操作码的结构：
+VIRTIO_ADMIN_CMD_LIST_QUERY 和 VIRTIO_ADMIN_CMD_LIST_USE 这两个命令都使用以下结构来描述命令操作码。[^tn-cmd-list-comment]
 
 ```c
 struct virtio_admin_cmd_list {
@@ -233,15 +233,17 @@ struct virtio_admin_cmd_list {
 };
 ```
 
-此结构是一个由小端序 64 位值组成的数组，若支持某个特定命令操作码，则对应位已置位。因此，`device_admin_cmd_opcodes[0]` 是数组中第一个 64 位值，对应操作码 0 到 63；`device_admin_cmd_opcodes[1]` 是第二个 64 位值，对应操作码 64 到 127，依此类推。例如，大小为 2 的数组中 `device_admin_cmd_opcodes[0]` 为 0x3、`device_admin_cmd_opcodes[1]` 为 0x1，表示仅支持操作码 0、1 和 64。数组的长度取决于所支持的操作码，其大小足以容纳所有受支持操作码对应的置位位；也就是说，长度可以这样计算：取最大的受支持操作码加一，除以 64 并向上取整。换言之，对于 VIRTIO_ADMIN_CMD_LIST_QUERY 和 VIRTIO_ADMIN_CMD_LIST_USE，`command_specific_result` 与 `command_specific_data` 的长度分别为 `DIV_ROUND_UP(max_cmd, 64) * 8`，其中 DIV_ROUND_UP 为向上取整的整数除法，`max_cmd` 为最大的可用命令操作码。
+此结构是一个由小端序 64 位值组成的数组，若支持某个特定命令操作码，则对应位已置位。因此，`device_admin_cmd_opcodes[0]` 是数组中第一个 64 位值，对应操作码 0 到 63；`device_admin_cmd_opcodes[1]` 是第二个 64 位值，对应操作码 64 到 127，依此类推。例如，大小为 2 的数组中 `device_admin_cmd_opcodes[0]` 为 0x3、`device_admin_cmd_opcodes[1]` 为 0x1，表示仅支持操作码 0、1 和 64。
+
+数组的长度取决于所支持的操作码，足以容纳每个受支持的操作码所对应的位。将支持的最大操作码加一，除以 64 并向上取整，即可得出数组所需的 64 位元素个数。换算成字节后，对于 VIRTIO_ADMIN_CMD_LIST_QUERY 和 VIRTIO_ADMIN_CMD_LIST_USE，`command_specific_result` 与 `command_specific_data` 的长度分别为 `DIV_ROUND_UP(max_cmd, 64) * 8`，其中 DIV_ROUND_UP 为向上取整的整数除法，`max_cmd` 为最大的可用命令操作码。[^tn-bitmap-size]
 
 数组也可以更大，额外包含任意数量的全零条目。
 
 相应地，在 VIRTIO_ADMIN_CMD_LIST_QUERY 返回的 `device_admin_cmd_opcodes[0]` 中，对应操作码 0（VIRTIO_ADMIN_CMD_LIST_QUERY）和 1（VIRTIO_ADMIN_CMD_LIST_USE）的位 0 和位 1 始终已置位。
 
-对于命令 VIRTIO_ADMIN_CMD_LIST_QUERY，`opcode` 设置为 0x0。`group_member_id` 未使用，由驱动置零。此命令没有命令特定数据。命令成功时，设备在 `command_specific_result` 中以 `struct virtio_admin_cmd_list` 格式返回结果，描述 `group_type` 所指定组类型支持的组管理命令列表。
+对于命令 VIRTIO_ADMIN_CMD_LIST_QUERY，`opcode` 设置为 0x0。`group_member_id` 未使用，由驱动置零。[^tn-group-member]此命令没有命令特定数据。命令成功时，设备在 `command_specific_result` 中以 `struct virtio_admin_cmd_list` 格式返回结果，描述 `group_type` 所指定组类型支持的组管理命令列表。
 
-对于命令 VIRTIO_ADMIN_CMD_LIST_USE，`opcode` 设置为 0x1。`group_member_id` 未使用，由驱动置零。`command_specific_data` 采用 `struct virtio_admin_cmd_list` 格式，描述驱动将对 `group_type` 所指定组类型使用的组管理命令列表。
+对于命令 VIRTIO_ADMIN_CMD_LIST_USE，`opcode` 设置为 0x1。`group_member_id` 未使用，由驱动置零。[^tn-group-member] `command_specific_data` 采用 `struct virtio_admin_cmd_list` 格式，描述驱动将对 `group_type` 所指定组类型使用的组管理命令列表。
 
 此命令没有命令特定结果。
 
@@ -249,7 +251,7 @@ struct virtio_admin_cmd_list {
 
 随后，驱动向设备发送 VIRTIO_ADMIN_CMD_LIST_USE 命令，启用其中部分操作码；该命令携带 VIRTIO_ADMIN_CMD_LIST_QUERY 所返回列表的一个子集，即驱动既理解又会使用的那些命令。
 
-如果设备支持驱动所使用的命令列表，则以状态 VIRTIO_ADMIN_STATUS_OK 完成该命令。如果设备不支持该命令列表（例如，驱动无法使用某些必需的命令），则以状态 VIRTIO_ADMIN_STATUS_INVALID_FIELD 完成该命令。
+如果设备支持驱动所使用的命令列表，则以状态 VIRTIO_ADMIN_STATUS_OK 完成该命令。如果设备不支持该命令列表（例如，驱动无法使用某些必需的命令），则以状态 VIRTIO_ADMIN_STATUS_INVALID_FIELD 完成该命令。[^tn-invalid-field]
 
 注：假定驱动在不熟悉某个命令操作码的用法时，不会在 device_admin_cmd_opcodes 中设置对应的位，因为设备的命令操作码之间可能存在依赖关系。
 
@@ -277,7 +279,7 @@ struct virtio_admin_cmd_list {
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface-virtio-admin-cmd-legacy-common-cfg-write)=
 #### VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE
 
-此命令的效果与通过传统接口写入 virtio 公共配置结构相同。`command_specific_data` 采用 `struct virtio_admin_cmd_legacy_common_cfg_wr_data` 格式，描述要执行的访问。
+此命令的效果与通过传统接口写入 virtio 通用配置结构相同。`command_specific_data` 采用 `struct virtio_admin_cmd_legacy_common_cfg_wr_data` 格式，描述要执行的访问。
 
 ```c
 struct virtio_admin_cmd_legacy_common_cfg_wr_data {
@@ -287,16 +289,16 @@ struct virtio_admin_cmd_legacy_common_cfg_wr_data {
 };
 ```
 
-对于命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE，`opcode` 设置为 0x2。`group_member_id` 指明要访问的成员设备。`offset` 指写入操作在 virtio 公共配置结构内的偏移，不包括设备特定配置。要写入的数据长度就是 `data` 的长度。
+对于命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE，`opcode` 设置为 0x2。`group_member_id` 指明要访问的成员设备。`offset` 指写入操作在 virtio 通用配置结构内的偏移，不包括设备特定配置。要写入的数据长度就是 `data` 的长度。
 
-`offset` 的值与 `data` 的长度不受长度或对齐方面的限制，唯一的要求是由此产生的访问指向单个字段，并且完全位于 virtio 公共配置结构之内（不包括设备特定配置）。
+`offset` 的值与 `data` 的长度不受长度或对齐方面的限制，唯一的要求是由此产生的访问指向单个字段，并且完全位于 virtio 通用配置结构之内（不包括设备特定配置）。
 
 此命令没有命令特定结果。
 
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface-virtio-admin-cmd-legacy-common-cfg-read)=
 #### VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ
 
-此命令的效果与通过传统接口读取 virtio 公共配置结构相同。`command_specific_data` 采用 `struct virtio_admin_cmd_legacy_common_cfg_rd_data` 格式，描述要执行的访问。
+此命令的效果与通过传统接口读取 virtio 通用配置结构相同。`command_specific_data` 采用 `struct virtio_admin_cmd_legacy_common_cfg_rd_data` 格式，描述要执行的访问。
 
 ```c
 struct virtio_admin_cmd_legacy_common_cfg_rd_data {
@@ -304,7 +306,7 @@ struct virtio_admin_cmd_legacy_common_cfg_rd_data {
 };
 ```
 
-对于命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ，`opcode` 设置为 0x3。`group_member_id` 指明要访问的成员设备。`offset` 指读取操作在 virtio 公共配置结构内的偏移，不包括设备特定配置。
+对于命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ，`opcode` 设置为 0x3。`group_member_id` 指明要访问的成员设备。`offset` 指读取操作在 virtio 通用配置结构内的偏移，不包括设备特定配置。
 
 ```c
 struct virtio_admin_cmd_legacy_common_cfg_rd_result {
@@ -312,7 +314,7 @@ struct virtio_admin_cmd_legacy_common_cfg_rd_result {
 };
 ```
 
-`offset` 的值与 `data` 的长度不受长度或对齐方面的限制，唯一的要求是由此产生的访问指向单个字段，并且完全位于 virtio 公共配置结构之内（不包括设备特定配置）。
+`offset` 的值与 `data` 的长度不受长度或对齐方面的限制，唯一的要求是由此产生的访问指向单个字段，并且完全位于 virtio 通用配置结构之内（不包括设备特定配置）。
 
 命令成功完成时，`command_specific_result` 采用设备返回的 `struct virtio_admin_cmd_legacy_common_cfg_rd_result` 格式。读取的数据长度就是 `data` 的长度。
 
@@ -396,7 +398,7 @@ struct virtio_admin_cmd_legacy_notify_info_result {
 
 `offset` 表示相对于 `bar` 所指示 BAR 的通知地址偏移。该值按 2 字节对齐。
 
-命令成功完成时，`command_specific_result` 采用 `struct virtio_admin_cmd_legacy_notify_info_result` 格式。设备最多可以提供 4 个条目，每个条目带有不同的通知地址。此时，驱动可以使用其中任意一个条目。条目的顺序是给驱动的偏好提示：预期驱动优先使用数组中排在前面的条目，而非靠后的条目，并忽略任何无效条目、列表结束条目（如果存在）以及列表结束之后的任何条目。
+命令成功完成时，`command_specific_result` 采用 `struct virtio_admin_cmd_legacy_notify_info_result` 格式。设备最多可以提供 4 个条目，每个条目带有不同的通知地址。[^tn-notify-count]此时，驱动可以使用其中任意一个条目。条目的顺序是给驱动的偏好提示：预期驱动优先使用数组中排在前面的条目，而非靠后的条目，并忽略任何无效条目、列表结束条目（如果存在）以及列表结束之后的任何条目。
 
 (devicenormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface)=
 ```{rst-class} virtio-normative virtio-device-normative
@@ -407,13 +409,13 @@ struct virtio_admin_cmd_legacy_notify_info_result {
 
 对于 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE、VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ、VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ 命令，设备**必须**按小端序分别解码（写命令）和编码（读命令）`data` 的值。
 
-对于 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ 命令，若 `offset` 的值与 `data` 的长度未指向单个字段，或未完全位于 virtio 公共配置（不包括设备特定配置）之内，设备**必须**使该命令失败。
+对于 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ 命令，若 `offset` 的值与 `data` 的长度未指向单个字段，或未完全位于 virtio 通用配置（不包括设备特定配置）之内，设备**必须**使该命令失败。
 
 对于 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ 命令，若 `offset` 的值与 `data` 的长度未指向单个字段，或未完全位于 virtio 设备特定配置之内，设备**必须**使该命令失败。
 
-命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE **必须**与通过传统接口写入 virtio 公共配置结构具有相同的效果。
+命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE **必须**与通过传统接口写入 virtio 通用配置结构具有相同的效果。
 
-命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ **必须**与通过传统接口读取 virtio 公共配置结构具有相同的效果。
+命令 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ **必须**与通过传统接口读取 virtio 通用配置结构具有相同的效果。
 
 命令 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE **必须**与通过传统接口写入 virtio 设备特定配置具有相同的效果。
 
@@ -431,7 +433,7 @@ struct virtio_admin_cmd_legacy_notify_info_result {
 
 - 设备还**必须**支持全部 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE、VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ、VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ 命令。
 
-- 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，最后一个 `struct virtio_pci_legacy_notify_info` 条目的 `flags` **必须**为零。
+- 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，最后一个 `struct virtio_pci_legacy_notify_info` 条目的 `flags` **必须**为零。[^tn-notify-count]
 
 - 在 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 的命令结果中，有效条目的 `bar` **必须**指向未硬连线为零的 BAR。
 
@@ -448,9 +450,9 @@ struct virtio_admin_cmd_legacy_notify_info_result {
 
 对于 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE、VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ、VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ 命令，驱动**必须**按小端序分别编码（写命令）和解码（读命令）`data` 的值。
 
-对于 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ 命令，驱动**应当**设置 `offset` 与 `data` 的长度，使其指向 virtio 公共配置结构内（不包括设备特定配置）的单个字段。
+对于 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_COMMON_CFG_READ 命令，驱动**应当**设置 `offset` 的值和 `data` 的长度，使其指向 virtio 通用配置结构内（不包括设备特定配置）的单个字段。
 
-对于 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ 命令，驱动**应当**设置 `offset` 与 `data` 的长度，使其指向设备特定配置内的单个字段。
+对于 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_WRITE 和 VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ 命令，驱动**应当**设置 `offset` 的值和 `data` 的长度，使其指向设备特定配置内的单个字段。
 
 如果支持 VIRTIO_ADMIN_CMD_LEGACY_NOTIFY_INFO 命令，驱动**应当**使用通知地址向设备发送所有驱动通知。
 
@@ -535,7 +537,9 @@ struct virtio_admin_cmd_query_cap_id_result {
 
 命令成功完成时，`command_specific_result` 采用 `struct virtio_admin_cmd_query_cap_id_result` 格式。
 
-`supported_caps` 是一个由小端序 64 位值组成的数组，若支持某个特定能力，则对应位已置位。因此，`supported_caps[0]` 是数组中第一个 64 位值，对应能力 ID 0 到 63；`supported_caps[1]` 是第二个 64 位值，对应能力 ID 64 到 127，依此类推。例如，大小为 2 的数组中 `supported_caps[0]` 为 0x3、`supported_caps[1]` 为 0x1，表示仅支持能力 ID 0、1 和 64。数组的长度取决于所支持的能力，其大小足以容纳所有受支持能力 ID 对应的置位位；也就是说，长度可以这样计算：取最大的受支持能力 ID 加一，除以 64 并向上取整。换言之，对于 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY，`command_specific_result` 的长度为 `DIV_ROUND_UP(max_cap_id, 64) * 8`，其中 DIV_ROUND_UP 为向上取整的整数除法，`max_cap_id` 为最大的可用能力 ID。
+`supported_caps` 是一个由小端序 64 位值组成的数组，若支持某个特定能力，则对应位已置位。因此，`supported_caps[0]` 是数组中第一个 64 位值，对应能力 ID 0 到 63；`supported_caps[1]` 是第二个 64 位值，对应能力 ID 64 到 127，依此类推。例如，大小为 2 的数组中 `supported_caps[0]` 为 0x3、`supported_caps[1]` 为 0x1，表示仅支持能力 ID 0、1 和 64。
+
+数组的长度取决于所支持的能力，足以容纳每个受支持的能力 ID 所对应的位。将支持的最大能力 ID 加一，除以 64 并向上取整，即可得出数组所需的 64 位元素个数。换算成字节后，对于 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY，`command_specific_result` 的长度为 `DIV_ROUND_UP(max_cap_id, 64) * 8`，其中 DIV_ROUND_UP 为向上取整的整数除法，`max_cap_id` 为最大的可用能力 ID。[^tn-bitmap-size]
 
 数组也可以更大，额外包含任意数量的全零条目。
 
@@ -603,11 +607,7 @@ struct virtio_admin_cmd_cap_set_data {
 
 如果命令不是针对 Self 组类型，设备**必须**以 `status` 为 VIRTIO_ADMIN_STATUS_EINVAL 完成 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY、VIRTIO_ADMIN_CMD_DRIVER_CAP_GET 和 VIRTIO_ADMIN_CMD_DRIVER_CAP_SET 命令。
 
-如果命令不是针对 Self 组类型，设备**应当**以 `status` 为 VIRTIO_ADMIN_STATUS_EINVAL 完成 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY、VIRTIO_ADMIN_CMD_DRIVER_CAP_GET、VIRTIO_ADMIN_CMD_DRIVER_CAP_SET 命令。
-
-::::{note}
-译注：原文在此先后以 MUST 与 SHOULD 重复表述了同一要求，疑为编辑残留；两处中的 VIRTIO_ADMIN_CMD_DRIVER_CAP_GET 疑应为 VIRTIO_ADMIN_CMD_DEVICE_CAP_GET。此处均忠实保留。
-::::
+如果命令不是针对 Self 组类型，设备**应当**以 `status` 为 VIRTIO_ADMIN_STATUS_EINVAL 完成 VIRTIO_ADMIN_CMD_CAP_ID_LIST_QUERY、VIRTIO_ADMIN_CMD_DRIVER_CAP_GET、VIRTIO_ADMIN_CMD_DRIVER_CAP_SET 命令。[^tn-cap-commands]
 
 如果命令请求禁用某个能力，而设备仍拥有与待禁用能力相关的有效资源对象，设备**应当**以 `status` 为 VIRTIO_ADMIN_STATUS_EBUSY 完成 VIRTIO_ADMIN_CMD_DRIVER_CAP_SET 命令。
 
@@ -728,7 +728,7 @@ struct virtio_admin_cmd_resource_obj_create_data {
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects-virtio-admin-cmd-resource-obj-modify)=
 #### VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY
 
-此命令修改现有设备资源对象的属性。命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY 的 `opcode` 设置为 0xb。`command_specific_data` 的格式为 `struct virtio_admin_cmd_resource_modify_data`。Self 组类型下，`group_member_id` 置零；SR-IOV 组类型下，则设置为要访问的成员设备。`id` 标识要修改的 `type` 类型资源对象。此命令按 `resource_obj_specific_data` 中提供的值修改该对象的属性。
+此命令修改现有设备资源对象的属性。命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY 的 `opcode` 设置为 0xb。[^tn-resource-opcodes] `command_specific_data` 的格式为 `struct virtio_admin_cmd_resource_modify_data`。Self 组类型下，`group_member_id` 置零；SR-IOV 组类型下，则设置为要访问的成员设备。`id` 标识要修改的 `type` 类型资源对象。此命令按 `resource_obj_specific_data` 中提供的值修改该对象的属性。
 
 ```c
 struct virtio_admin_cmd_resource_modify_data {
@@ -743,7 +743,7 @@ struct virtio_admin_cmd_resource_modify_data {
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects-virtio-admin-cmd-resource-obj-query)=
 #### VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY
 
-此命令查询现有资源对象的属性。命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 的 `opcode` 设置为 0xc。Self 组类型下，`group_member_id` 置零；SR-IOV 组类型下，则设置为要访问的成员设备。`command_specific_data` 的格式为 `struct virtio_admin_cmd_resource_obj_query_data`。`id` 标识要查询的现有 `type` 类型资源对象。
+此命令查询现有资源对象的属性。命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY 的 `opcode` 设置为 0xc。[^tn-resource-opcodes] Self 组类型下，`group_member_id` 置零；SR-IOV 组类型下，则设置为要访问的成员设备。`command_specific_data` 的格式为 `struct virtio_admin_cmd_resource_obj_query_data`。`id` 标识要查询的现有 `type` 类型资源对象。
 
 ```c
 struct virtio_admin_cmd_resource_obj_query_data {
@@ -760,7 +760,7 @@ struct virtio_admin_cmd_resource_obj_query_result {
 
 `command_specific_result` 的格式为 `virtio_admin_cmd_resource_obj_query_result`。
 
-命令成功完成后，设备会把指定资源对象的属性设置到 `resource_obj_specific_data` 中。
+命令成功完成后，设备会把指定资源对象的属性设置到 `resource_obj_specific_data` 中。[^tn-resource-result]
 
 (par:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-resource-objects-virtio-admin-cmd-resource-obj-destroy)=
 #### VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY
@@ -776,9 +776,9 @@ struct virtio_admin_cmd_resource_obj_query_result {
 ```
 #### 设备要求：设备资源对象
 
-如果指定 `type` 下已存在使用所提供资源 `id` 的资源对象，设备**应当**完成命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE，并将 `status` 设置为 VIRTIO_ADMIN_STATUS_EEXIST。
+如果指定 `type` 下已存在使用所提供资源 `id` 的资源对象，设备**应当**完成命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE，并将 `status` 设置为 VIRTIO_ADMIN_STATUS_EEXIST。[^tn-eexist]
 
-如果指定的资源对象不存在，设备**应当**完成命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_QUERY 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY，并将 `status` 设置为 VIRTIO_ADMIN_STATUS_ENXIO。
+如果指定的资源对象不存在，设备**应当**完成命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY、VIRTIO_ADMIN_CMD_RESOURCE_QUERY[^tn-resource-query] 和 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_DESTROY，并将 `status` 设置为 VIRTIO_ADMIN_STATUS_ENXIO。
 
 如果设备未能创建资源对象，则**应当**将命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 的 `status` 设置为 VIRTIO_ADMIN_STATUS_ENOSPC。
 
@@ -794,7 +794,7 @@ struct virtio_admin_cmd_resource_obj_query_result {
 
 若命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY 失败，设备**不得**对该资源对象产生任何副作用。
 
-设备**必须**完成命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY，其中 `resource_obj_specific_data` 须与最近一次 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 或 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY 命令的 `resource_obj_specific_data` 一致。
+设备**必须**完成命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY，其中 `resource_obj_specific_data` 须与最近一次 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 或 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY 命令的 `resource_obj_specific_data` 一致。[^tn-resource-result]
 
 设备复位时**必须**销毁所有已创建的资源对象。
 
@@ -809,7 +809,7 @@ struct virtio_admin_cmd_resource_obj_query_result {
 
 驱动**不应当**修改、查询或销毁先前已销毁的资源对象。
 
-驱动**不应当**销毁其他资源对象所依赖的资源对象；**应当**销毁所有不依赖其他对象的资源对象。
+驱动**不应当**销毁其他资源对象所依赖的资源对象；**应当**销毁所有不依赖其他对象的资源对象。[^tn-resource-dependencies]
 
 如果资源对象已使用命令 VIRTIO_ADMIN_CMD_RESOURCE_OBJ_CREATE 创建且尚未销毁，驱动**不得**设置与这些资源对象相关的能力。
 
@@ -1023,7 +1023,7 @@ struct virtio_admin_cmd_dev_mode_set_data {
   - 无
 * - VIRTIO_DEV_PART_DRV_FEATURES
   - \-
-  - 无
+  - 无[^tn-part-order]
 * - VIRTIO_DEV_PART_PCI_COMMON_CFG
   - \-
   - VIRTIO_DEV_PART_DEV_FEATURES, VIRTIO_DEV_PART_DRV_FEATURES
@@ -1089,9 +1089,9 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 - 如果成员设备在电源管理状态转换进行期间收到命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 和 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 中的任何一个，成员设备**必须**在设备的电源管理状态转换完成之后响应这些命令。
 
-若命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 中的 `flags` 设置为 VIRTIO_ADMIN_CMD_DEV_MODE_FLAGS_STOPPED，且设备此前已经停止，设备**必须**成功完成该命令。
+若命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 中的 `flags` 设置为 VIRTIO_ADMIN_CMD_DEV_MODE_FLAGS_STOPPED，且设备此前已经停止，设备**必须**成功完成该命令。[^tn-stopped-flag]
 
-若命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 中 `flags` 的 VIRTIO_ADMIN_CMD_DEV_MODE_FLAGS_STOPPED 位清零，且设备此前未停止，设备**必须**成功完成该命令。
+若命令 VIRTIO_ADMIN_CMD_DEV_MODE_SET 中 `flags` 的 VIRTIO_ADMIN_CMD_DEV_MODE_FLAGS_STOPPED 位清零，且设备此前未停止，设备**必须**成功完成该命令。[^tn-stopped-flag]
 
 对于 SR-IOV 组类型，成员设备复位或经历 PCI FLR 时，设备**必须**将所有设备部件恢复为默认值。
 
@@ -1099,23 +1099,19 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 对于命令 VIRTIO_ADMIN_CMD_DEV_PARTS_GET 和 VIRTIO_ADMIN_CMD_DEV_PARTS_METADATA_GET，设备响应以下内容时：
 
-- VIRTIO_DEV_PART_DRV_FEATURES 或 VIRTIO_DEV_PART_PCI_COMMON_CFG，其前面**必须**有 VIRTIO_DEV_PART_DEV_FEATURES。
+- VIRTIO_DEV_PART_DRV_FEATURES 或 VIRTIO_DEV_PART_PCI_COMMON_CFG，其前面**必须**有 VIRTIO_DEV_PART_DEV_FEATURES。[^tn-part-order]
 
 - VIRTIO_DEV_PART_PCI_COMMON_CFG，其前面**必须**有 VIRTIO_DEV_PART_DEV_FEATURES。
 
 - VIRTIO_DEV_PART_PCI_COMMON_CFG，其前面**必须**有 VIRTIO_DEV_PART_DEV_FEATURES 和 VIRTIO_DEV_PART_DRV_FEATURES。
 
-- VIRTIO_DEV_PART_DEV_CFG，其前面**必须**有 VIRTIO_DEV_PART_DEV_FEATURES。
+- VIRTIO_DEV_PART_DEV_CFG，其前面**必须**有 VIRTIO_DEV_PART_DEV_FEATURES。[^tn-cfg-parts]
 
 - VIRTIO_DEV_PART_DRV_CFG，其前面须有 VIRTIO_DEV_PART_DEV_FEATURES、VIRTIO_DEV_PART_DRV_FEATURES 和 VIRTIO_DEV_PART_DEV_CFG。
 
-- VIRTIO_DEV_PART_DEVICE_STAtUS，其前面为 VIRTIO_DEV_PART_DEV_FEATURES、VIRTIO_DEV_PART_DRV_FEATURES 和 VIRTIO_DEV_PART_DEV_CFG。
+- VIRTIO_DEV_PART_DEVICE_STAtUS[^tn-status-spelling]，其前面为 VIRTIO_DEV_PART_DEV_FEATURES、VIRTIO_DEV_PART_DRV_FEATURES 和 VIRTIO_DEV_PART_DEV_CFG。
 
-::::{note}
-译注：原文此处 VIRTIO_DEV_PART_DEVICE_STAtUS 大小写异常（STAtUS），疑应为 VIRTIO_DEV_PART_DEVICE_STATUS，此处忠实保留。
-::::
-
-设备收到包含部件 VIRTIO_DEV_PART_DEV_FEATURES、VIRTIO_DEV_PART_PCI_COMMON_CFG 和 VIRTIO_DEV_PART_DEV_CFG 的 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 命令时，**应当**只验证所提供的配置是否正确，而**不应当**应用它，对指定为只读和不可变的字段尤其如此。这样，设备既能执行必要的验证检查，又能保持某些配置的不可变性。
+设备收到包含部件 VIRTIO_DEV_PART_DEV_FEATURES、VIRTIO_DEV_PART_PCI_COMMON_CFG 和 VIRTIO_DEV_PART_DEV_CFG[^tn-cfg-parts] 的 VIRTIO_ADMIN_CMD_DEV_PARTS_SET 命令时，**应当**只验证所提供的配置是否正确，而**不应当**应用它，对指定为只读和不可变的字段尤其如此。这样，设备既能执行必要的验证检查，又能保持某些配置的不可变性。
 
 (drivernormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-parts)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -1165,7 +1161,7 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 设备报告的受支持命令列表**不得**缩小（但**可以**扩大）：在通过 VIRTIO_ADMIN_CMD_LIST_QUERY 报告某个命令受支持之后，设备**不得**再报告该命令不受支持。此外，若一组给定的命令已由一次成功的 VIRTIO_ADMIN_CMD_LIST_USE 投入使用，则在设备或系统复位之后，设备**应当**成功完成后续以相同命令列表对 VIRTIO_ADMIN_CMD_LIST_USE 的任何调用；如果该 VIRTIO_ADMIN_CMD_LIST_USE 命令在设备或系统复位后失败，设备**不得**仅因所使用的命令列表而使其失败。否则将妨碍从挂起状态恢复以及错误恢复。如果系统配置能以某种方式保证驱动不会缓存 VIRTIO_ADMIN_CMD_LIST_USE 的先前值（例如在固件升级或降级时），则**可以**有例外。
 
-在处理 SR-IOV 组类型的命令时，如果设备不具备 SR-IOV 扩展能力，或者 `VF Enable` 已清零，则设备**必须**使所有命令失败，将 `status` 设置为 VIRTIO_ADMIN_STATUS_EINVAL，并将 `status_qualifier` 设置为 VIRTIO_ADMIN_STATUS_Q_INVALID_GROUP；否则，如果 `group_member_id` 不在 1 到 `NumVFs` 的范围内（含两端），设备**必须**使所有命令失败，将 `status` 设置为 VIRTIO_ADMIN_STATUS_EINVAL，并将 `status_qualifier` 设置为 VIRTIO_ADMIN_STATUS_Q_INVALID_MEMBER；`NumVFs`、`VF Migration Capable` 和 `VF Enable` 指 {ref}`[PCIe] <intro:pcie>` 中规定的 SR-IOV 扩展能力寄存器。
+在处理 SR-IOV 组类型的命令时，如果设备不具备 SR-IOV 扩展能力，或者 `VF Enable` 已清零，则设备**必须**使所有命令失败，将 `status` 设置为 VIRTIO_ADMIN_STATUS_EINVAL，并将 `status_qualifier` 设置为 VIRTIO_ADMIN_STATUS_Q_INVALID_GROUP；否则，如果 `group_member_id` 不在 1 到 `NumVFs` 的范围内（含两端），设备**必须**使所有命令失败，将 `status` 设置为 VIRTIO_ADMIN_STATUS_EINVAL，并将 `status_qualifier` 设置为 VIRTIO_ADMIN_STATUS_Q_INVALID_MEMBER[^tn-group-member]；`NumVFs`、`VF Migration Capable` 和 `VF Enable` 指 {ref}`[PCIe] <intro:pcie>` 中规定的 SR-IOV 扩展能力寄存器。
 
 (drivernormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -1190,8 +1186,40 @@ struct virtio_admin_cmd_dev_mode_set_data {
 
 如果命令错误的 `status_qualifier` 是保留值，驱动**必须**按 `status_qualifier` 设置为 VIRTIO_ADMIN_STATUS_Q_INVALID_COMMAND 的情况处理（错误报告/诊断消息可以不同）。
 
-发送 SR-IOV 组类型的命令时，驱动为 `group_member_id` 指定 1 到 `NumVFs` 范围内（含两端）的值，同时**必须**确保只要有任何此类命令尚未完成，`VF Migration Capable` 保持清零、`VF Enable` 保持置位；`NumVFs`、`VF Migration Capable` 和 `VF Enable` 指 {ref}`[PCIe] <intro:pcie>` 中规定的 SR-IOV 扩展能力寄存器。
+发送 SR-IOV 组类型的命令时，驱动为 `group_member_id` 指定 1 到 `NumVFs` 范围内（含两端）的值[^tn-group-member]，同时**必须**确保只要有任何此类命令尚未完成，`VF Migration Capable` 保持清零、`VF Enable` 保持置位；`NumVFs`、`VF Migration Capable` 和 `VF Enable` 指 {ref}`[PCIe] <intro:pcie>` 中规定的 SR-IOV 扩展能力寄存器。
 
 [^fn1]: 尽管某些组类型仅支持特定的传输方式，但组类型标识符是全局的，并非特定于某种传输方式，预计不会涌现大量新的组类型。
 
 [^fn2]: 术语“administration”（管理）应作宽泛理解，以涵盖任何形式的控制。详见具体命令。
+
+[^tn-resource-opcodes]: **译注**　原文的操作码表将 `VIRTIO_ADMIN_CMD_RESOURCE_OBJ_MODIFY` 和 `VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY` 的操作码分别列为 `0x000c` 和 `0x000b`。两条命令的正文却分别写作 `0xb` 和 `0xc`，正好与表中的取值对调。
+
+[^tn-opcode-gap]: **译注**　原文的操作码表从 `0x0011` 跳到 `0x0013`，未列出 `0x0012`。
+
+[^tn-cmd-list-comment]: **译注**　原文中 `struct virtio_admin_cmd_list` 的注释缺少结束符 `*/`，导致后面的 `device_admin_cmd_opcodes` 声明和右花括号也被视为注释。
+
+[^tn-bitmap-size]: **译注**　原文在操作码位图和能力 ID 位图的说明中都要求先将最大编号加一，但两处公式都省略了这一步。以文中的编号 0、1 和 64 为例，编号 64 对应的位在第二个 64 位元素中，数组至少需要 16 字节。将最大编号 64 代入原文公式，只得到 8 字节。
+
+[^tn-group-member]: **译注**　原文规定 `VIRTIO_ADMIN_CMD_LIST_QUERY` 和 `VIRTIO_ADMIN_CMD_LIST_USE` 不使用 `group_member_id`，由驱动置零。本节末尾的 SR-IOV 组要求将该字段的取值限定在 1 到 `NumVFs` 之间，并要求设备拒绝超出范围的命令，未说明这两条组级命令是否例外。
+
+[^tn-invalid-field]: **译注**　原文的 `status` 表中未列出 `VIRTIO_ADMIN_STATUS_INVALID_FIELD`。本节末尾的设备要求规定，若命令列表违反设备内部的依赖关系，设备可将 `status` 设为 `VIRTIO_ADMIN_STATUS_EINVAL`，将 `status_qualifier` 设为 `VIRTIO_ADMIN_STATUS_Q_INVALID_FIELD`。
+
+[^tn-notify-count]: **译注**　原文称设备最多可提供 4 个不同的通知地址。结果数组共 4 项，设备要求规定最后一项的 `flags` 必须为 0，而从 `flags` 为 0 的条目起所有条目均无效。按此计算，最多只有 3 个有效地址。
+
+[^tn-cap-commands]: **译注**　原文先后用 MUST 和 SHOULD 表述同一要求，强度不同。两处均写作 `VIRTIO_ADMIN_CMD_DRIVER_CAP_GET`，本节列出的获取能力命令为 `VIRTIO_ADMIN_CMD_DEVICE_CAP_GET`。
+
+[^tn-resource-result]: **译注**　原文在查询命令的结果结构中将字段命名为 `resource_obj_specific_result`，在命令说明和设备要求中却用 `resource_obj_specific_data` 指称查询返回的数据。
+
+[^tn-eexist]: **译注**　原文在此使用 `VIRTIO_ADMIN_STATUS_EEXIST`。前面的 `status` 表有“其他”一项，但未单独列出该状态及其数值。
+
+[^tn-resource-query]: **译注**　原文此处写作 `VIRTIO_ADMIN_CMD_RESOURCE_QUERY`，操作码表和命令定义中均写作 `VIRTIO_ADMIN_CMD_RESOURCE_OBJ_QUERY`。
+
+[^tn-resource-dependencies]: **译注**　原文两项要求中的依赖方向不同。在上文的例子中，B 依赖 A。若 A 本身不依赖任何对象，则按前半句不应当销毁 A，按后半句却应当销毁 A。上文给出的销毁顺序是先 B 后 A。
+
+[^tn-part-order]: **译注**　原文的“设备部件顺序”表将 `VIRTIO_DEV_PART_DRV_FEATURES` 的前置部件列为“无”，后面的设备要求却规定返回此部件之前必须先返回 `VIRTIO_DEV_PART_DEV_FEATURES`。
+
+[^tn-stopped-flag]: **译注**　原文在这两条设备要求中写作 `VIRTIO_ADMIN_CMD_DEV_MODE_FLAGS_STOPPED`，宏定义和驱动要求中则写作 `VIRTIO_ADMIN_CMD_DEV_MODE_F_STOPPED`。
+
+[^tn-cfg-parts]: **译注**　原文在这里提到的 `VIRTIO_DEV_PART_DEV_CFG` 和 `VIRTIO_DEV_PART_DRV_CFG` 均未列入“设备部件顺序”表或表 {numref}`{number} <table:basic-facilities-of-a-virtio-device-device-parts-common-device-parts>` 的通用设备部件列表。设备状态的前置部件在此处包括 `VIRTIO_DEV_PART_DEV_CFG`，顺序表中相应位置则为 `VIRTIO_DEV_PART_PCI_COMMON_CFG`。
+
+[^tn-status-spelling]: **译注**　原文此处将 `VIRTIO_DEV_PART_DEVICE_STATUS` 中的 `STATUS` 拼作 `STAtUS`。

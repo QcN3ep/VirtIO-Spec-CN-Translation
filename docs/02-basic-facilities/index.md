@@ -11,7 +11,7 @@ virtio 设备通过总线特定的方式发现和识别（参见各总线对应�
 
 - 设备配置空间
 
-- 一个或多个 virtqueue（虚拟队列）
+- 一个或多个 virtqueue（虚拟队列）[^tn-queue-count]
 
 ```{toctree}
 :maxdepth: 1
@@ -31,3 +31,5 @@ virtio 设备通过总线特定的方式发现和识别（参见各总线对应�
 13-admin-virtqueues
 14-device-parts
 ```
+
+[^tn-queue-count]: **译注**　原文在此写作“一个或多个”，在第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues>` 节则写作“零个或多个”。

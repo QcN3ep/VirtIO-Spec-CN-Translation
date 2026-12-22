@@ -8,7 +8,7 @@
 特性位分配如下：
 
 0 到 23、41、42 以及 50 到 127
-: 特定设备类型的特性位
+: 特定设备类型的特性位[^tn-feature-41]
 
 24 到 40 以及 43
 : 为扩展队列和特性协商机制而保留的特性位，参见 {numref}`{number} <sec:reserved-feature-bits>`
@@ -43,7 +43,7 @@
 
 - 该设备类型未定义的。
 
-如果设备未提供驱动理解的某个特性，驱动**应当**进入向后兼容模式，否则**必须**设置 FAILED `device status` 位并停止初始化。
+如果设备未提供驱动理解的某个特性，驱动**应当**进入向后兼容模式。若在这种情况下不进入向后兼容模式，驱动**必须**设置 `device status` 中的 FAILED 位并停止初始化。
 
 相反，驱动**不得**仅仅因为设备提供了自己不理解的某个特性而失败。
 
@@ -70,3 +70,5 @@
 针对过渡设备和驱动的要求，写在本节这类标题为“传统接口”的章节里。
 
 通过传统接口使用设备时，过渡设备和过渡驱动**必须**按照这些传统接口章节中记载的要求运行。这些章节中的规范文本通常不适用于非过渡设备。
+
+[^tn-feature-41]: **译注**　原文在此将特性位 41 归入特定设备类型的特性位。第 {numref}`{number} <sec:reserved-feature-bits>` 章将该位定义为与设备类型无关的 VIRTIO_F_ADMIN_VQ，第 {numref}`{number} <sec:device-types-network-device-feature-bits-legacy-interface-feature-bits>` 节则在网络设备的传统接口下列出 VIRTIO_NET_F_GUEST_RSC4（第 41 位）。

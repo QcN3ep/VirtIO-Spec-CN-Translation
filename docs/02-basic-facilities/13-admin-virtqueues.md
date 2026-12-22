@@ -5,7 +5,7 @@
 
 如果已协商 VIRTIO_F_ADMIN_VQ，所属设备会暴露一个或多个管理 virtqueue。管理 virtqueue 的数量和位置由所属设备暴露，具体方式由传输方式决定。
 
-驱动把请求入队到任意一个管理 virtqueue，设备也在同一个 virtqueue 上处理这些请求。命令的严格顺序要由驱动自己保证，因为设备处理这些命令时不受任何顺序约束。例如，若需要保证一致性，驱动可以等设备处理完第一条命令，再提交依赖它的另一条命令。
+驱动把请求入队到任意一个管理 virtqueue，设备也在同一个 virtqueue 上处理这些请求。命令的严格顺序要由驱动自己保证，因为设备处理这些命令时不受任何顺序约束。[^tn-admin-order]例如，若需要保证一致性，驱动可以等设备处理完第一条命令，再提交依赖它的另一条命令。
 
 管理 virtqueue 的使用方式如下：
 
@@ -50,7 +50,7 @@
 
 设备**不得**仅因提供的缓冲区比本规范描述的更短或更长而使命令失败。
 
-设备**必须**初始化 `struct virtio_admin_cmd` 中大小为 64 位整数倍的设备可写部分。
+设备**必须**初始化 `struct virtio_admin_cmd` 的设备可写部分，该部分的长度为 64 位的整数倍。[^tn-init-length]
 
 设备**必须**初始化 `struct virtio_admin_cmd` 中的 `status` 和 `status_qualifier`。
 
@@ -71,14 +71,16 @@
 
 驱动**必须**提供长度均为 64 位整数倍的 `struct virtio_admin_cmd` 设备可读和设备可写两部分。
 
-设备**必须**提供长度均大于零的 `struct virtio_admin_cmd` 设备可读和设备可写两部分。不过，除非某条命令另有规定，`command_specific_data` 和 `command_specific_result` 的长度**可以**为零。
-
-::::{note}
-译注：本条位于驱动要求之下，原文却作 “The device MUST supply”，疑应为 driver（驱动），此处忠实保留。
-::::
+设备**必须**提供长度均大于零的 `struct virtio_admin_cmd` 设备可读和设备可写两部分。[^tn-supply]不过，除非某条命令另有规定，`command_specific_data` 和 `command_specific_result` 的长度**可以**为零。
 
 驱动**不得**假定设备会按本规范的描述初始化 `struct virtio_admin_cmd` 的整个设备可写部分；相反，**必须**将该结构中超出设备已用缓冲区的那部分内容视为置零。
 
 如果配置了多个管理 virtqueue，驱动**必须**保证放在不同管理 virtqueue 上的命令之间的顺序。
 
 驱动**应当**重试那些完成时 `status` 为 VIRTIO_ADMIN_STATUS_EAGAIN 的命令。
+
+[^tn-admin-order]: **译注**　原文此处未区分同一队列与不同队列。按第 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-administration-virtqueues>` 节的设备要求，设备必须按入队顺序处理同一管理 virtqueue 上的命令，不同管理 virtqueue 上的命令则可以无序处理。
+
+[^tn-init-length]: **译注**　原文未明确“64 位的整数倍”修饰的是驱动提供的设备可写部分的长度，还是设备实际初始化的长度。上文建议按结构长度与缓冲区长度中的较小值初始化。下文要求驱动提供的两部分长度均为 64 位的整数倍，并明确驱动不得假定设备已初始化整个可写部分。
+
+[^tn-supply]: **译注**　本条列在驱动要求下，原文却写作“The device MUST supply”，其中的“device”疑应为“driver”（驱动）。

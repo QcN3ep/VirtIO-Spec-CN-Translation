@@ -12,7 +12,7 @@
 
 设备在收到复位后**必须**将 `device status` 重新初始化为 0。
 
-设备把 `device status` 重新初始化为 0，表示复位已经完成；此后在驱动重新初始化设备之前，**不得**发送通知，也不得与队列交互。
+设备将 `device status` 重新初始化为 0，表示复位已完成。从此时起，直到驱动重新初始化设备，设备**不得**发送通知或与队列交互。
 
 (drivernormative:basic-facilities-of-a-virtio-device-device-reset)=
 ```{rst-class} virtio-normative virtio-driver-normative

@@ -201,11 +201,7 @@ struct pvirtq_indirect_descriptor_table {
 : 若事件标志设置为描述符特定事件：环内偏移（以描述符大小为单位）。仅当该描述符设为可用/已用时才会触发事件。
 
 描述符环变更事件回绕计数器
-: 若事件标志设置为描述符特定事件：环内偏移（以描述符大小为单位）。仅当环回绕计数器与该值匹配且描述符设为可用/已用时才会触发事件。
-
-::::{note}
-译注：原文此处对“回绕计数器”的解释误写为“环内偏移（以描述符大小为单位）”，与上一字段完全相同，疑为复制粘贴错误，此处忠实保留。
-::::
+: 若事件标志设置为描述符特定事件：环内偏移（以描述符大小为单位）。仅当环回绕计数器与该值匹配且描述符设为可用/已用时才会触发事件。[^tn-event-wrap]
 
 在写出一些描述符之后，设备和驱动都应查阅相应的结构，分别确定是否应发送已用缓冲区通知和可用缓冲区通知。
 
@@ -251,7 +247,7 @@ virtqueue 各部分的内存对齐与大小要求（以字节为单位）汇总�
 ```
 ## 设备要求：virtqueue
 
-设备**必须**按照驱动描述符在环中出现的顺序开始处理它们。设备**必须**按照完成顺序开始将设备描述符写入环中。设备**可以**在描述符写入开始后对其重新排序。
+设备**必须**按照驱动描述符在环中出现的顺序开始处理它们。设备**必须**按照完成顺序开始将设备描述符写入环中。设备**可以**对已经开始的描述符写操作进行重排序。
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-the-virtqueue-descriptor-format)=
 ## virtqueue 描述符格式
@@ -318,7 +314,7 @@ struct pvirtq_event_suppress {
 
 驱动**必须**将所有设备可写描述符元素放在所有设备可读描述符元素之后。
 
-驱动**不得**依赖设备使用更多描述符来写出列表中的全部描述符。驱动**必须**确保环中有足够空间容纳整个列表，然后才能将列表中的第一个描述符设为对设备可用。
+驱动写入整个描述符列表时，**不得**依赖设备先使用更多描述符来腾出空间。驱动**必须**确保环中有足够空间容纳整个列表，然后才能将列表中的第一个描述符设为对设备可用。
 
 在构成列表的所有后续描述符都变为可用之前，驱动**不得**将列表中的第一个描述符设为可用。
 
@@ -336,15 +332,11 @@ struct pvirtq_event_suppress {
 ```
 ## 驱动要求：间接描述符
 
-除非已协商 VIRTIO_F_INDIRECT_DESC 特性，驱动**不得**设置 VIRTQ_DESC_F_INDIRECT 标志。驱动**不得**在间接描述符中设置除 DESC_F_WRITE 之外的任何标志。
+除非已协商 VIRTIO_F_INDIRECT_DESC 特性，驱动**不得**设置 VIRTQ_DESC_F_INDIRECT 标志。驱动**不得**在间接描述符中设置除 DESC_F_WRITE 之外的任何标志。[^tn-write-flag]
 
 驱动**不得**创建超过设备允许长度的描述符链。
 
-驱动**不得**在由 VIRTQ_DESC_F_NEXT 链接的分散/聚集列表中写入设置了 VIRTQ_DESC_F_INDIRECT 的直接描述符。`flags`。
-
-::::{note}
-译注：句末孤立的 `flags` 为原文编辑残留，此处忠实保留。
-::::
+驱动**不得**在由 VIRTQ_DESC_F_NEXT 链接的分散/聚集列表中写入设置了 VIRTQ_DESC_F_INDIRECT 的直接描述符。`flags`。[^tn-stray-flags]
 
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-virtqueue-operation)=
 ## virtqueue 操作
@@ -418,7 +410,7 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 (sec:basic-facilities-of-a-virtio-device-packed-virtqueues-supplying-buffers-to-the-device-implementation-example)=
 ### 实现示例
 
-下面是一个驱动代码示例。它不尝试减少可用缓冲区通知的数量，也不支持 VIRTIO_F_EVENT_IDX 特性。
+下面是一个驱动代码示例。[^tn-desc-addr]它不尝试减少可用缓冲区通知的数量，也不支持 VIRTIO_F_EVENT_IDX 特性。
 
 ```c
 /* Note: vq->avail_wrap_count is initialized to 1 */
@@ -547,3 +539,11 @@ for (;;) {
 ```
 
 [^fn1]: 例如，若队列大小为 4，则任意给定时刻最多可以有 4 个缓冲区排队。
+
+[^tn-event-wrap]: **译注**　原文对回绕计数器的说明重复了上一字段的“环内偏移（以描述符大小为单位）”。按后一句的触发条件，此字段用于与环回绕计数器比较。
+
+[^tn-write-flag]: **译注**　原文此处写作 `DESC_F_WRITE`，第 {numref}`{number} <sec:packed-virtqueues-write-flag>` 节中定义的标志名为 `VIRTQ_DESC_F_WRITE`。
+
+[^tn-stray-flags]: **译注**　原文句末有一个孤立的 `flags`，疑为编辑残留。
+
+[^tn-desc-addr]: **译注**　原文示例使用 `.address`，第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-packed-virtqueues-the-virtqueue-descriptor-format>` 节的 `struct pvirtq_desc` 中对应的字段名为 `addr`。

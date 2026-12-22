@@ -87,7 +87,7 @@ struct virtio_dev_part {
   - Virtqueue 通知配置，见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-vq-notify-cfg>`
 * - 0x106 - 0x2FF
   - \-
-  - 为未来保留的通用设备部件范围
+  - 为未来保留的通用设备部件范围[^tn-part-range]
 ::::
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-dev-features)=
@@ -110,16 +110,12 @@ struct virtio_dev_part_features {
 
 VIRTIO_DEV_PART_DRV_FEATURES 的 `part_type` 为 0x101。该字段表示驱动设置的特性。`value` 采用 `struct virtio_dev_part_features` 的格式。`feature_bits` 采用 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits>` 中所列的格式。`length` 是 `struct virtio_dev_part_features` 的长度。
 
-若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。
-
-::::{note}
-译注：原文此处写作 VIRTIO_DEV_PART_DEV_FEATURES，与本小节部件 VIRTIO_DEV_PART_DRV_FEATURES 不符，疑为复制粘贴错误，此处忠实保留。
-::::
+若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。[^tn-driver-features]
 
 (sec:basic-facilities-of-a-virtio-device-device-parts-common-device-parts-virtio-dev-part-pci-common-cfg)=
 ### VIRTIO_DEV_PART_PCI_COMMON_CFG
 
-VIRTIO_DEV_PART_PCI_COMMON_CFG 的 `part_type` 为 0x102。该部件指通用设备配置中的各字段。`offset` 是通用配置布局中单个字段的字节偏移，该布局由 `struct virtio_pci_common_cfg` 描述。`value` 的格式取决于 `offset`，例如 `cfg_offset = 18` 时，`value` 采用 `num_queues` 的格式。`length` 表示 `value` 的字节长度，该 `value` 对应偏移为 `offset` 的单个结构字段。
+VIRTIO_DEV_PART_PCI_COMMON_CFG 的 `part_type` 为 0x102。该部件指通用设备配置中的各字段。`offset` 是通用配置布局中单个字段的字节偏移，该布局由 `struct virtio_pci_common_cfg` 描述。`value` 的格式取决于 `offset`，例如 `cfg_offset = 18`[^tn-cfg-offset] 时，`value` 采用 `num_queues` 的格式。`length` 表示 `value` 的字节长度，该 `value` 对应偏移为 `offset` 的单个结构字段。
 
 获取或设置命令中可以存在一个或多个 VIRTIO_DEV_PART_PCI_COMMON_CFG 部件。每个这样的部件对应一个唯一的 `offset`。
 
@@ -128,11 +124,7 @@ VIRTIO_DEV_PART_PCI_COMMON_CFG 的 `part_type` 为 0x102。该部件指通用设
 
 VIRTIO_DEV_PART_DEVICE_STATUS 的 `part_type` 为 0x103。该字段表示设备状态，如 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-device-status-field>` 中所列。`value` 采用 `struct virtio_pci_common_cfg` 中 `device_status` 的格式。
 
-若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。
-
-::::{note}
-译注：原文此处写作 VIRTIO_DEV_PART_DEV_FEATURES，与本小节部件 VIRTIO_DEV_PART_DEVICE_STATUS 不符，疑为复制粘贴错误，此处忠实保留。
-::::
+若存在 VIRTIO_DEV_PART_DEV_FEATURES 设备部件，则获取或设置命令中恰好包含它的一个实例。[^tn-device-status]
 
 该部件在获取或设置命令中只能出现一个。
 
@@ -179,3 +171,11 @@ struct virtio_dev_part_vq_notify_data {
 ## 前提假设
 
 对于 SR-IOV 组类型，某些虚拟机监控器（hypervisor）不允许驱动直接访问 PCI 配置空间和 MSI-X 表空间。这类虚拟机监控器不借助这些设备部件，就能查询并保存这些字段，因此本版本规范的设备部件不包含它们。未来的设备部件扩展可能会将它们作为新的设备部件纳入。
+
+[^tn-part-range]: **译注**　原文将通用部件的范围定为 `0x0000–0x01FF`，将设备类型特定部件的范围定为 `0x0200–0x05FF`。表中为通用部件保留的范围却延伸至 `0x2FF`，两类范围在 `0x0200–0x02FF` 重叠。
+
+[^tn-driver-features]: **译注**　原文此处写作 `VIRTIO_DEV_PART_DEV_FEATURES`，与本小节的驱动特性部件 `VIRTIO_DEV_PART_DRV_FEATURES` 不符。
+
+[^tn-cfg-offset]: **译注**　原文示例写作 `cfg_offset`，本节的字段说明和 `struct virtio_dev_part_hdr` 中对应的字段名均为 `offset`。
+
+[^tn-device-status]: **译注**　原文此处写作 `VIRTIO_DEV_PART_DEV_FEATURES`，与本小节的设备状态部件 `VIRTIO_DEV_PART_DEVICE_STATUS` 不符。

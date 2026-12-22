@@ -3,7 +3,7 @@
 
 本标准 1.0 版（及更早版本）只支持分离式 virtqueue 格式。
 
-分离式 virtqueue 格式将 virtqueue 分成若干部分，每一部分只能由驱动或设备中的一方写入，不能由双方同时写入。使缓冲区可用、把它标记为已用时，需要更新多个部分和/或同一部分内的多个位置。
+分离式 virtqueue 格式将 virtqueue 分成若干部分，每一部分只能由驱动或设备中的一方写入。使缓冲区可用、把它标记为已用时，需要更新多个部分和/或同一部分内的多个位置。
 
 每个队列都有一个 16 位的队列大小参数，用于设定表项数量，并隐含队列的总大小。
 
@@ -65,7 +65,7 @@ Queue Size 对应 virtqueue 中缓冲区的最大数量[^fn1]，其值总是 2 �
   - 已用环
 ::::
 
-由总线规定的 Queue Size 字段决定 virtqueue 的总字节数。使用传统接口时，过渡驱动**必须**从设备获取 Queue Size 字段，并**必须**按照以下公式为 virtqueue 分配总字节数（Queue Align 由 qalign 给出，Queue Size 由 qsz 给出）：
+由总线规定的 Queue Size 字段决定 virtqueue 的总字节数。使用传统接口时，过渡驱动**必须**从设备获取 Queue Size 字段，并**必须**按照以下公式[^tn-queue-align]为 virtqueue 分配总字节数（Queue Align 由 qalign 给出，Queue Size 由 qsz 给出）：
 
 ```c
 #define ALIGN(x) (((x) + qalign) & ~qalign)
@@ -125,7 +125,7 @@ struct virtq {
 (sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing-legacy-interface-message-framing)=
 ### 传统接口：消息分帧
 
-遗憾的是，尽管本规范有上述表述，最初的驱动实现还是使用了简单的布局，设备也逐渐依赖了这种布局。此外，virtio_blk SCSI 命令的规范要求从帧边界推断字段长度（见 {numref}`{number} {name} <sec:device-types-block-device-device-operation-legacy-interface-device-operation>`）
+遗憾的是，尽管本规范有上述表述，最初的驱动实现还是使用了简单的布局，设备也逐渐依赖了这种布局。此外，virtio_blk SCSI 命令的规范要求从帧边界推断字段长度（见 {numref}`{number} {name} <sec:device-types-block-device-device-operation-legacy-interface-device-operation>`）。
 
 因此，使用传统接口时，VIRTIO_F_ANY_LAYOUT 特性向设备和驱动双方表明不对分帧做任何假设。未协商该特性时对过渡驱动的要求在各设备章节中给出。
 
@@ -306,7 +306,7 @@ struct virtq_avail {
   - 否则设备**不应当**发送通知。
 
 ::::{note}
-例如，若 `used_event` 为 0，使用 VIRTIO_F_EVENT_IDX 的设备会在使用第一个缓冲区后向驱动发送已用缓冲区通知（并在第 65536 个缓冲区之后再次发送，依此类推）。
+例如，若 `used_event` 为 0，使用 VIRTIO_F_EVENT_IDX 的设备会在使用第一个缓冲区后向驱动发送已用缓冲区通知（并在第 65536 个缓冲区之后再次发送，依此类推）。[^tn-used-event]
 ::::
 
 (sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring)=
@@ -361,9 +361,9 @@ struct virtq_used_elem {
 ```
 ### 设备要求：virtqueue 已用环
 
-设备**必须**在更新已用 `idx` 之前设置 `len`。
+设备**必须**在更新已用环中的 `idx` 之前设置 `len`。
 
-设备**必须**在更新已用 `idx` 之前，从第一个设备可写的缓冲区开始，向描述符写入至少 `len` 字节。
+设备**必须**在更新已用环中的 `idx` 之前，从第一个设备可写的缓冲区开始，向描述符写入至少 `len` 字节。[^tn-descriptor-write]
 
 设备**可以**向描述符写入超过 `len` 字节的数据。
 
@@ -383,9 +383,9 @@ struct virtq_used_elem {
 
 某些设备总是按描述符变为可用的顺序使用它们。这些设备可以提供 VIRTIO_F_IN_ORDER 特性。如果协商了该特性，设备就可以利用这一点，仅写出一个已用环表项，就向驱动告知一批缓冲区已被使用，该表项的 `id` 对应描述该批中最后一个缓冲区的描述符链的头部表项。
 
-设备随后按该批的大小在环中向前跳过这段距离，并把已用 `idx` 增加该批的大小。
+设备随后在环中向前移动，移动的表项数等于该批的缓冲区数量。已用环中的 `idx` 也相应增加该数值。
 
-驱动需要查找已用 `id` 并计算批大小，才能推进到设备下一次写入已用环表项的位置。
+驱动需要查找已用环表项中的 `id` 并计算批大小，才能推进到设备下一次写入已用环表项的位置。
 
 这样，已用环表项的偏移将与该批中第一个可用环表项的偏移一致，下一批的已用环表项的偏移与下一批中第一个可用环表项的偏移一致，依此类推。
 
@@ -453,7 +453,7 @@ Linux 内核源代码在 include/uapi/linux/virtio_ring.h 中包含上述定义�
 virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及处理来自设备的已用缓冲区。
 
 ::::{note}
-举例来说，最简单的 virtio 网络设备有两个 virtqueue：发送 virtqueue 和接收 virtqueue。驱动将发出的（设备可读）数据包加入发送 virtqueue，待设备使用后释放。类似地，驱动将收到的（设备可写）缓冲区加入接收 virtqueue，待设备使用后处理。
+举例来说，最简单的 virtio 网络设备有两个 virtqueue：发送 virtqueue 和接收 virtqueue。驱动将待发送的数据包（设备可读）加入发送 virtqueue，待设备使用后释放。类似地，驱动将用于接收数据的缓冲区（设备可写）加入接收 virtqueue，待设备写入数据后再处理。
 ::::
 
 下面更详细地给出使用分离式 virtqueue 格式时这两部分各自的要求。
@@ -473,7 +473,7 @@ virtqueue 操作分为两部分：向设备提供新的可用缓冲区，以及�
 
 4. 驱动执行适当的内存屏障，以确保设备在下一步之前看到更新后的描述符表和可用环。
 
-5. 可用的 `idx` 按加入可用环的描述符链头部数量递增。
+5. 可用环中的 `idx` 按加入可用环的描述符链头部数量递增。
 
 6. 驱动执行适当的内存屏障，以确保先更新 `idx` 字段，再检查通知是否被抑制。
 
@@ -532,7 +532,7 @@ avail->ring[(avail->idx + added++) % qsz] = head;
 avail->idx += added;
 ```
 
-一旦驱动更新了可用的 `idx`，描述符及其内容就对设备可见了。设备**可以**立即访问驱动创建的描述符链及其引用的内存。
+一旦驱动更新了可用环中的 `idx`，描述符及其内容就对设备可见了。设备**可以**立即访问驱动创建的描述符链及其引用的内存。
 
 (drivernormative:basic-facilities-of-a-virtio-device-virtqueues-supplying-buffers-to-the-device-updating-idx)=
 ```{rst-class} virtio-normative virtio-driver-normative
@@ -561,7 +561,7 @@ avail->idx += added;
 一旦设备使用了描述符所引用的缓冲区（对其读取或写入，或两者兼有，取决于 virtqueue 和设备的性质），就向驱动发送已用缓冲区通知，详见 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-used-buffer-notification-suppression>` 节。
 
 ::::{note}
-为获得最佳性能，驱动**可以**在处理已用环期间禁用已用缓冲区通知，但要小心在清空环与重新启用通知之间错过通知的问题。通常的做法是在重新启用通知后再次检查是否有更多已用缓冲区：
+为获得最佳性能，驱动**可以**在处理已用环期间禁用已用缓冲区通知，但要小心在清空环与重新启用通知之间错过通知的问题。通常的做法是在重新启用通知后再次检查是否有更多已用缓冲区。[^tn-used-loop]
 
 ```c
 virtq_disable_used_buffer_notifications(vq);
@@ -585,3 +585,11 @@ for (;;) {
 ::::
 
 [^fn1]: 例如，如果 Queue Size 为 4，那么任意时刻最多只能有 4 个缓冲区排队。
+
+[^tn-queue-align]: **译注**　按原文对 `qalign` 的定义，取 `qalign = 4096`、`qsz = 4`，第一项的对齐前长度为 16 × 4 + 2 × (3 + 4) = 78 字节。代入原文的宏得到 `ALIGN(78) = 78`，未对齐到 4096 字节边界。
+
+[^tn-used-event]: **译注**　原文写作“第 65536 个”。若 `used_event` 保持为 0，已用环的 16 位 `idx` 从 0 开始，每使用一个缓冲区就递增 1，则写入第 65536 个缓冲区的已用环表项前，`idx` 的值为 65535。写入第 65537 个缓冲区的表项前，`idx` 才再次为 0。
+
+[^tn-descriptor-write]: **译注**　原文这两条都写作“向描述符写入”。第 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-descriptor-table>` 节明确禁止设备写入描述符表项。结合本节对 `len` 的定义，此处的写入对象应为描述符链所引用的设备可写缓冲区。
+
+[^tn-used-loop]: **译注**　原文示例中的两处 `!=` 判断疑似写反。假设检查期间 `used.idx` 不变，当 `last_seen_used` 和 `used.idx` 均为 0 时，循环会直接处理尚无新完成项的槽位。当两者分别为 0 和 1 时，循环反而会在处理该表项之前退出。
