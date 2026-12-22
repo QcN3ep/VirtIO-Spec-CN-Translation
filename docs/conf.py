@@ -1,3 +1,5 @@
+from docutils import nodes
+
 project = "Virtual I/O Device (VIRTIO) 1.4 非官方简体中文译本"
 copyright = "OASIS Open 2023. All Rights Reserved"
 author = "OASIS Virtual I/O Device (VIRTIO) TC"
@@ -116,3 +118,39 @@ OuterLinkColor={RGB}{24,100,171},
 """,
     "printindex": "",
 }
+
+
+def format_latex_appendices(app, doctree, _docname):
+    if app.builder.format != "latex":
+        return
+
+    for appendix in doctree.findall(nodes.document):
+        if appendix.get("docname") not in app.config.latex_appendices:
+            continue
+
+        # Sphinx starts a footnote scope for each included file, but skips appendices.
+        appendix.insert(0, nodes.raw("", r"\sphinxstepscope", format="latex"))
+
+        # A longtable row cannot break across pages. Some revisions span several.
+        for table in list(appendix.findall(nodes.table)):
+            if "virtio-changelog" not in table["classes"]:
+                continue
+            # Keep ASCII diagrams together and allow breaks in long message URLs.
+            entries = [
+                nodes.raw(
+                    "",
+                    r"\begingroup\small\sphinxverbatimwithminipagetrue"
+                    r"\appto\UrlBreaks{\do\-}",
+                    format="latex",
+                )
+            ]
+            for revision, date, editor, changes in next(table.findall(nodes.tbody)):
+                heading = "　·　".join(cell.astext() for cell in (revision, date, editor))
+                entries.append(nodes.rubric("", heading))
+                entries.extend(changes.children)
+            entries.append(nodes.raw("", r"\par\endgroup", format="latex"))
+            table.replace_self(entries)
+
+
+def setup(app):
+    app.connect("doctree-resolved", format_latex_appendices)

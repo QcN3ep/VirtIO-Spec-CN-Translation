@@ -1,8 +1,9 @@
 # 修订历史
 
-以下是自本规范 1.2 版以来所作的更改：
+## 自 1.2 版以来的更改
 
 ::::{list-table}
+:class: virtio-changelog
 :header-rows: 1
 
 * - **修订版本**
@@ -14,7 +15,7 @@
   - Cornelia Huck
   - 回退“iommu: 将 offered 改为 negotiated”
 
-    本次更改回退了提交 071d283887352e5353e3d212fbd672861b1e550b。
+    回退提交 `071d283887352e5353e3d212fbd672861b1e550b` 所做的更改。
 
     这一更改还需要更多讨论，并经过正式投票。
 
@@ -32,9 +33,9 @@
 * - a987975583fd
   - 20 Apr 2022
   - Michael S. Tsirkin
-  - packed-ring.tex: 链接符合性声明
+  - packed-ring.tex: 链接一致性声明
 
-    将符合性声明链接到符合性章节中。
+    将一致性声明链接到一致性章节中。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -42,9 +43,9 @@
 * - 81a54ad91fdb
   - 20 Apr 2022
   - Michael S. Tsirkin
-  - content.tex: 删除 \\ field 后的空格
+  - content.tex: 删除 `\field` 后的空格
 
-    始终使用 \\ field{foo}，而不是 \\ field {foo}；后者会使 latexdiff 混淆。
+    应始终写作 `\field{foo}`。写成 `\field {foo}` 会使 latexdiff 解析出错。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -54,19 +55,20 @@
   - Michael S. Tsirkin
   - fixupdiff: 转义脱字符
 
-    自以下提交起：
+    自以下提交起，代码清单中出现了未转义的脱字符。
 
+    ```text
     commit 1e30753d53d222fbe955f0643583d756105d557e
-    Author: Jan Kiszka \<jan.kiszka@siemens.com\>
-
+    Author: Jan Kiszka <jan.kiszka@siemens.com>
     Date:   Fri Oct 11 13:43:41 2019 +0200
 
         试图在这里转义脱字符，只会在输出中留下反斜杠。
 
-        Signed-off-by: Jan Kiszka \<jan.kiszka@siemens.com\>
-        Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
+        Signed-off-by: Jan Kiszka <jan.kiszka@siemens.com>
+        Signed-off-by: Michael S. Tsirkin <mst@redhat.com>
+    ```
 
-    listing 中出现了未转义的脱字符。现改用 textbackslash 对其转义，但仅在它尚未被转义时才这样做（与旧源码做 diff 的输出中，它已是转义形式）。
+    现在用 `\textbackslash` 转义脱字符。如果已经转义过（例如与旧源码比较得到的差异），则不再重复转义。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -86,7 +88,7 @@
 * - ad2e1674bb69
   - 13 Jun 2022
   - Laura Loghin
-  - vsock: 补充 len 头部字段的文档
+  - vsock: 补充头部字段 `len` 的说明
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/137>
 
@@ -100,7 +102,7 @@
   - Xuan Zhuo
   - virtio-net: 支持复位队列
 
-    Virtqueue Reset 引入了独立的队列复位功能。
+    virtqueue 复位机制允许单独复位某个队列。
 
     然而，当 virtio-net 在多队列模式下进行流量引导时，如果目标队列正在复位，目前尚未定义应如何处理。
 
@@ -118,7 +120,7 @@
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/120>
 
-    添加从设备到驱动的大 UDP 数据包的定义。
+    补充从设备发往驱动的大型 UDP 报文的定义。
 
     Signed-off-by: Yuri Benditovich \<yuri.benditovich@daynix.com\>
 
@@ -128,7 +130,7 @@
   - Anton Yakovlev
   - virtio-snd: 添加对音频控制的支持
 
-    本补丁通过添加音频控制支持，扩展了 virtio sound 设备规范。音频控制可用于设置音量、将音频信号静音或取消静音、切换虚拟声音设备的不同模式或状态等。
+    本补丁通过添加音频控制支持，扩展了 virtio 声音设备规范。音频控制可用于设置音量、将音频信号静音或取消静音、切换虚拟声音设备的不同模式或状态等。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/107>
 
@@ -140,17 +142,17 @@
   - Alvaro Karsz
   - 引入 virtio 网络设备通知合并特性。
 
-    使用控制 virtqueue 控制网络设备的通知合并参数。新增了一个控制类：VIRTIO_NET_CTRL_NOTF_COAL。
+    通过控制 virtqueue 设置网络设备的通知合并参数。为此新增了控制类 `VIRTIO_NET_CTRL_NOTF_COAL`。
 
-    此类提供 2 个命令：
+    该类提供 2 个命令。
 
-    - VIRTIO_NET_CTRL_NOTF_COAL_TX_SET: 要求网络设备更改 tx_usecs 和 tx_max_packets 参数。
-      - tx_usecs: 延迟 TX 通知的最大微秒数。
-      - tx_max_packets: 发出 TX 通知前最多发送的数据包数。
+    - `VIRTIO_NET_CTRL_NOTF_COAL_TX_SET` 要求网络设备更改 `tx_usecs` 和 `tx_max_packets` 参数。
+      - `tx_usecs` 表示延迟 TX 通知的最大微秒数。
+      - `tx_max_packets` 表示发出 TX 通知前最多发送的报文数。
 
-    - VIRTIO_NET_CTRL_NOTF_COAL_RX_SET: 要求网络设备更改 rx_usecs 和 rx_max_packets 参数。
-      - rx_usecs: 延迟 RX 通知的最大微秒数。
-      - rx_max_packets: 发出 RX 通知前最多接收的数据包数。
+    - `VIRTIO_NET_CTRL_NOTF_COAL_RX_SET` 要求网络设备更改 `rx_usecs` 和 `rx_max_packets` 参数。
+      - `rx_usecs` 表示延迟 RX 通知的最大微秒数。
+      - `rx_max_packets` 表示发出 RX 通知前最多接收的报文数。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/141>
 
@@ -159,6 +161,7 @@
     Signed-off-by: Alvaro Karsz \<alvaro.karsz@solid-run.com\>
 
     [CH：修正了提交信息]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 685a46bd33dd
   - 20 Jul 2022
@@ -191,11 +194,11 @@
 
     seqpacket 是 stream 的扩展，因此可能会被隐含地认为：只要支持 seqpacket，也就支持 stream；但对于其他类型，这种推断未必成立。
 
-    正如我们在此处 [1] 所讨论的，最好新增 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM 特性位，以避免这种隐含关系。
+    正如 [\[1\]](http://markmail.org/message/2s3qd74drgjxkvte) 中所讨论的，最好新增 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM 特性位，以避免这种隐含关系。
 
     我们还应当添加规范性章节，更明确地定义协商或不协商 VIRTIO_VSOCK_F_NO_IMPLIED_STREAM 时的行为。
 
-    [1] <http://markmail.org/message/2s3qd74drgjxkvte>
+    \[1\] <http://markmail.org/message/2s3qd74drgjxkvte>
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/142>
 
@@ -284,7 +287,7 @@
   - Parav Pandit
   - virtio-net: 将网络设备规范维护在独立目录中
 
-    将 virtio 网络设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 网络设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -310,7 +313,7 @@
   - Parav Pandit
   - virtio-blk: 将块设备规范维护在独立目录中
 
-    将 virtio 块设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 块设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -324,7 +327,7 @@
   - Parav Pandit
   - virtio-console: 将控制台设备规范维护在独立目录中
 
-    将 virtio 控制台设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 控制台设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -338,7 +341,7 @@
   - Parav Pandit
   - virtio-entropy: 将熵设备规范维护在独立目录中
 
-    将 virtio 熵设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 熵设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -352,7 +355,7 @@
   - Parav Pandit
   - virtio-balloon: 将内存气球设备规范维护在独立目录中
 
-    将 virtio 内存气球设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 内存气球设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -366,7 +369,7 @@
   - Parav Pandit
   - virtio-scsi: 将 SCSI 主机设备规范维护在独立目录中
 
-    将 virtio SCSI 主机设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio SCSI 主机设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -380,7 +383,7 @@
   - Parav Pandit
   - virtio-gpu: 将 GPU 设备规范维护在独立目录中
 
-    将 virtio GPU 设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio GPU 设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -394,7 +397,7 @@
   - Parav Pandit
   - virtio-input: 将输入设备规范维护在独立目录中
 
-    将 virtio 输入设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 输入设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -408,7 +411,7 @@
   - Parav Pandit
   - virtio-crypto: 将加密设备规范维护在独立目录中
 
-    将 virtio 加密设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将 virtio 加密设备规范移至独立文件，做法与近期的 virtio 设备一致。同时，将该设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -422,7 +425,7 @@
   - Parav Pandit
   - virtio-vsock: 将套接字设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -438,7 +441,7 @@
   - Parav Pandit
   - virtio-fs: 将文件系统设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -452,7 +455,7 @@
   - Parav Pandit
   - virtio-rpmb: 将 RPMB 设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -466,7 +469,7 @@
   - Parav Pandit
   - virtio-iommu: 将 IOMMU 设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -480,7 +483,7 @@
   - Parav Pandit
   - virtio-sound: 将声音设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -494,7 +497,7 @@
   - Parav Pandit
   - virtio-mem: 将内存设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -508,7 +511,7 @@
   - Parav Pandit
   - virtio-i2c: 将 I2C 设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -522,7 +525,7 @@
   - Parav Pandit
   - virtio-scmi: 将 SCMI 设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -536,7 +539,7 @@
   - Parav Pandit
   - virtio-gpio: 将 GPIO 设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -550,7 +553,7 @@
   - Parav Pandit
   - virtio-pmem: 将持久内存设备规范维护在独立目录中
 
-    将设备规范及其驱动和设备符合性要求放入独立目录，使设备规范自成一体。
+    将设备规范及其驱动和设备一致性要求放入独立目录，使设备规范自成一体。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/153>
 
@@ -564,11 +567,11 @@
   - Parav Pandit
   - virtio-net: 阐明 VLAN 过滤表配置
 
-    如线程 [1] 中所讨论，VLAN 过滤命令的过滤行为并不十分明确。
+    正如邮件讨论串 [\[1\]](https://lists.oasis-open.org/archives/virtio-dev/202301/msg00210.html) 中所述，VLAN 过滤命令的过滤行为尚不明确。
 
     因此，补充其命令说明和设备要求。
 
-    [1] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00210.html>
+    \[1\] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00210.html>
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/147>
 
@@ -588,10 +591,11 @@
 
     Fixes 标签所指提交中新增的文本在 VLAN 过滤描述的语境下既冗余又令人困惑。
 
-    因此，如 [1] 和 [2] 中所讨论的，将其删除。
+    因此，按照 [\[1\]](https://lists.oasis-open.org/archives/virtio-dev/202301/msg00282.html) 和 [\[2\]](https://lists.oasis-open.org/archives/virtio-dev/202301/msg00286.html) 中的讨论结果，将其删除。
 
-    [1] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00282.html>
-    [2] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00286.html>
+    \[1\] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00282.html>
+
+    \[2\] <https://lists.oasis-open.org/archives/virtio-dev/202301/msg00286.html>
 
     Fixes: 296303444f6b ("virtio-net: Clarify VLAN filter table configuration")
 
@@ -602,6 +606,7 @@
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     [CH：已作为编辑性更改应用]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 3b9b6acb0936
   - 09 Feb 2023
@@ -645,13 +650,14 @@
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 2ea4627093fb
   - 20 Feb 2023
   - Alvaro Karsz
   - virtio-net: 提及 VIRTIO_NET_F_HASH_REPORT 对 VIRTIO_NET_F_CTRL_VQ 的依赖
 
-    如果协商了 VIRTIO_NET_F_HASH_REPORT 特性，驱动可以发送 VIRTIO_NET_CTRL_MQ_HASH_CONFIG 命令，因此还应协商控制 VQ 特性位。
+    如果协商了 VIRTIO_NET_F_HASH_REPORT 特性，驱动可以发送 VIRTIO_NET_CTRL_MQ_HASH_CONFIG 命令，因此还应协商控制 virtqueue 特性位。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/158>
 
@@ -673,7 +679,7 @@
 
     - 说明这些命令应适用于所有接收/发送 virtqueue。
 
-    - 说明每个接收/发送 virtqueue 都应统计自己的数据包数量。
+    - 说明每个接收/发送 virtqueue 都应统计自己的报文数量。
 
     - 新增一段引言，解释整个合并操作。
 
@@ -691,9 +697,9 @@
   - Parav Pandit
   - virtio-net: 改进引言说明
 
-    virtio 网络设备的控制 VQ 不仅用于高级流量引导控制。控制 VQ 会动态更改已初始化设备的多个功能。
+    virtio 网络设备的控制 virtqueue 除了用于高级流量引导，还可以动态更改已初始化设备的多项功能。
 
-    因此，在几处更新控制 VQ 引言说明中的这部分内容，并添加指向其说明的链接。
+    因此，更新引言中几处关于控制 virtqueue 的说明，并添加指向详细说明的链接。
 
     同时更新引言章节，更好地描述接收和发送 virtqueue。
 
@@ -731,9 +737,9 @@
 * - 0af264f9d4ea
   - 10 Mar 2023
   - Parav Pandit
-  - transport-ccw: 将通道 IO 传输拆分为独立文件
+  - transport-ccw: 将通道 I/O 传输拆分为独立文件
 
-    将通道 IO 传输规范放入独立文件，以便更好地维护。
+    将通道 I/O 传输规范放入独立文件，以便更好地维护。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/157>
 
@@ -805,9 +811,9 @@
 
     目前，virtio_net_config 结构体的某些字段在该结构体引入之前就已定义，另一些字段则在引入之后才定义。更好的做法是先定义配置布局，再逐一说明所有字段。
 
-    设备配置字段在本节中进行说明。按照补丁 [1] 中的建议，将措辞从“列出”改为“说明”。
+    设备配置字段在本节中进行说明。按照补丁 [\[1\]](https://lists.oasis-open.org/archives/virtio-dev/202302/msg00004.html) 中的建议，将措辞从“列出”改为“说明”。
 
-    [1] <https://lists.oasis-open.org/archives/virtio-dev/202302/msg00004.html>
+    \[1\] <https://lists.oasis-open.org/archives/virtio-dev/202302/msg00004.html>
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/161>
 
@@ -830,6 +836,7 @@
     Reviewed-by: Jiri Pirko \<jiri@nvidia.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 2d5495083c12
   - 15 Mar 2023
@@ -847,6 +854,7 @@
     Reviewed-by: Jiri Pirko \<jiri@nvidia.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - f6fe1647aab6
   - 15 Mar 2023
@@ -895,11 +903,11 @@
   - Heng Qi
   - virtio-net: 支持按 virtqueue 进行合并调节
 
-    目前，合并参数是针对所有发送和接收 virtqueue 统一分组的。本补丁支持设置或获取指定 virtqueue 的参数，该功能的一个典型应用是 netdim[1]。
+    目前，合并参数是针对所有发送和接收 virtqueue 统一分组的。本补丁支持设置或获取指定 virtqueue 的参数，该功能的一个典型应用是 netdim [\[1\]](https://docs.kernel.org/networking/net_dim.html)。
 
     当各个 virtqueue 之间的流量不均衡时，例如一个 virtqueue 很忙而另一个空闲，以 virtqueue 为粒度控制合并参数将非常有用。
 
-    [1] <https://docs.kernel.org/networking/net_dim.html>
+    \[1\] <https://docs.kernel.org/networking/net_dim.html>
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/166>
 
@@ -940,6 +948,7 @@
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - aadefe688680
   - 19 May 2023
@@ -968,7 +977,7 @@
 
     注意：对于这种新的设备组处理功能（本补丁及后续补丁），它到底更接近一种新的设备类型还是新的传输类型，人们可以有不同看法。
 
-    不过，预计我们将在不久的将来添加更多功能。为尽可能方便后续扩展，大部分文本都放在新的 admin 章节中。
+    不过，预计我们将在不久的将来添加更多功能。为尽可能方便后续扩展，大部分文本都放在新增的管理章节中。
 
     已尽量减少传输特定的文本。
 
@@ -986,9 +995,11 @@
 
     后续补丁将引入具体命令，以及向所属设备提交这些命令的接口。
 
-    请注意，这些命令专注于控制设备组：这正是与组相关的字段位于该结构通用部分的原因。否则，admin vq 就会变成一种“whatever”vq，不再有任何具体用途，而只是一个类似通用传输的机制。我认为这种方向会把设计空间打开到这样的程度：我们不再清楚哪些内容应放在 config space、哪些应放在控制 q、哪些应放在 admin q。按照现在的设计，凡是与组相关的内容都放在 admin q 中，其他内容则不放在 admin q 中。
+    这些命令专门用于控制设备组，因此与组相关的字段放在命令结构的通用部分。否则，管理 virtqueue 就会变成一个什么都能往里放的队列，失去明确的用途，只剩下类似通用传输的功能。
 
-    存在诸如 query 之类的特定例外，不过这是一个能证明规则的例外 ;)
+    我认为，这样一来，设计上的选择就太多了，很难再判断哪些内容该放在配置空间、控制 virtqueue 或管理 virtqueue 中。按照目前的设计，管理 virtqueue 只处理与组相关的内容。
+
+    个别情况（例如查询）是例外，不过这恰好印证了这条规则 ;)
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -1006,7 +1017,7 @@
 
     将设备特定的 virtqueue 与管理 virtqueue 分开更简单，潜在问题也更少。我认为，跨设备类型为设备特定的控制 virtqueue 构建公共基础设施并不值得，也不在本补丁系列的范围内。
 
-    为了以更通用的方式支持这一需求，本补丁引入了一种新的管理 virtqueue 接口。管理 virtqueue 可被视为一种 virtqueue 形式的传输机制。因此，管理队列不执行任何特定于设备类型（net、scsi 等）的操作，而是专注于传输管理命令。
+    为了更通用地满足这一需求，本补丁引入了管理 virtqueue 接口。管理 virtqueue 可以看作一种以 virtqueue 为载体的传输机制。它专门用于传输管理命令，不执行任何特定于设备类型（如 net、scsi）的操作。
 
     为满足 QoS 和可扩展性要求，我们也支持多个管理 virtqueue。
 
@@ -1016,9 +1027,9 @@
 * - 677aeaebf6a7
   - 19 May 2023
   - Michael S. Tsirkin
-  - pci: 为 PCI 上的 virtio 添加管理 vq 寄存器
+  - pci: 为 PCI 上的 virtio 添加管理 virtqueue 寄存器
 
-    向 PCI 公共配置结构体添加新寄存器。
+    向 PCI 通用配置结构体添加新寄存器。
 
     这些寄存器用于查询所属设备的管理 virtqueue 的索引。要配置、复位或启用管理 virtqueue，驱动应遵循现有的队列配置/设置顺序。
 
@@ -1064,7 +1075,7 @@
 
     添加若干命令，用于查明每个组支持哪些命令，并使驱动能够使用这些命令。一旦有多个组类型，这将特别有用。
 
-    另一种方案是按类型使用独立的 VQ。这样做可行，但需要为每种传输做更多工作。通过 vq 进行发现有助于把相关逻辑集中起来。
+    另一种方案是为每种类型单独设置一个 virtqueue。这样做可行，但每种传输方式都需要做更多工作。通过 virtqueue 进行发现有助于集中处理相关逻辑。
 
     例如，如果不支持某个命令，可以切换到传统模式
 
@@ -1078,9 +1089,9 @@
 * - bf1d6b0d24ae
   - 19 May 2023
   - Michael S. Tsirkin
-  - admin: 符合性条款
+  - admin: 一致性条款
 
-    为管理命令和管理 virtqueue 添加符合性条款。
+    为管理命令和管理 virtqueue 添加一致性条款。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/171>
 
@@ -1092,7 +1103,7 @@
   - Michael S. Tsirkin
   - ccw: 记录更多保留特性
 
-    vq reset 和共享内存也都尚不支持。
+    目前也不支持 virtqueue 复位和共享内存。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -1108,9 +1119,9 @@
 
     本补丁包含三项修正。
 
-    1. Opcode 表有 3 列，但只枚举了其中两列。这会导致 PDF 生成脚本停止。修复该问题，并将 description 列设为可调整大小，因为它需要自动换行。
+    1. 操作码表有 3 列，却只列出了其中两列，导致 PDF 生成脚本中止。修复此问题，并允许调整“说明”列的宽度，以便自动换行。
 
-    2. Status description 列的内容需要换行。没有换行时，PDF 的阅读效果不好。现将 description 列设为可调整大小来修复。
+    2. 状态表的“说明”列也需要换行，否则会影响 PDF 的阅读效果。为此，也将该列的宽度设为可调。
 
     3. 修正指向设备组的失效链接。
 
@@ -1162,9 +1173,9 @@
 * - b0fbccd4062f
   - 19 May 2023
   - Parav Pandit
-  - content: 添加 vq 索引文本
+  - content: 补充 virtqueue 索引的说明
 
-    引入 vq 索引及其范围，以便后续补丁可以引用它。
+    引入 virtqueue 索引及其范围，以便后续补丁可以引用它。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
 
@@ -1202,17 +1213,16 @@
 
     当协商了 VIRTIO_F_NOTIFICATION_DATA 特性位时，通知实际上会携带与队列进度相关的附加信息（而非队列标识符或索引）。
 
-    因此：
-    1. 为避免任何误解，以及避免将 queue_notify_data 与名称相似的 VIRTIO_F_NOTIFICATION_DATA 关联起来，
+    此处改名有两个目的。
 
-    以及：
-    2. 为了体现 queue_notify_data 是设备内部实际的 virtqueue identifier/index/data/cookie，
+    1. 避免读者误将 `queue_notify_data` 与名称相似的 VIRTIO_F_NOTIFICATION_DATA 特性关联起来。
+    2. 表明 `queue_notify_data` 在设备内部实际用作 virtqueue 的标识符、索引、数据或 cookie。
 
-    a. 将 queue_notify_data 重命名为 queue_notif_config_data。
+    具体改动如下。
 
-    b. 将含义不明确的 vqn 重命名为由 vq_index 和 vq_config_data 组成的联合体。
-
-    c. 驱动通知章节假定队列通知始终包含 vq index。引入 CONFIG_DATA 特性位时遗漏了更新驱动通知章节。因此，现予以修正。
+    - 将 `queue_notify_data` 重命名为 `queue_notif_config_data`。
+    - 将含义不明确的 `vqn` 改为由 `vq_index` 和 `vq_config_data` 组成的联合体。
+    - 修正驱动通知一节。该节假定队列通知始终包含 virtqueue 索引，引入 CONFIG_DATA 特性位时漏改了这一处。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
 
@@ -1226,7 +1236,7 @@
 * - fbb119dad56d
   - 19 May 2023
   - Parav Pandit
-  - transport-pci: 避免引用第一个 vq 索引
+  - transport-pci: 避免引用第一个 virtqueue 索引
 
     删除对第一个 virtqueue 的引用，因为现在首个补丁中的通用章节已经涵盖了该内容。
 
@@ -1264,7 +1274,7 @@
   - Parav Pandit
   - transport-mmio: 避免引用基于零的索引
 
-    VQ 范围已在首个补丁的基础 virtqueue 章节中说明。因此，删除对它的重复引用。
+    第一个补丁已在介绍 virtqueue 的基础章节中说明索引的取值范围，因此删去这里的重复说明。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/163>
 
@@ -1292,7 +1302,7 @@
 * - c3092410ac51
   - 19 May 2023
   - Parav Pandit
-  - transport-ccw: 通过索引引用 vq
+  - transport-ccw: 通过索引引用 virtqueue
 
     目前，规范混用 virtqueue 索引和编号来指代 virtqueue。
 
@@ -1324,9 +1334,9 @@
 * - da0e16928d0b
   - 19 May 2023
   - Parav Pandit
-  - virtio-net: 使用 rss rq id 描述 RSS
+  - virtio-net: 使用 RSS 接收队列 ID 描述 RSS
 
-    间接表和 unclassified_queue 的内容最初是基于数学运算来描述的。为了更易于理解，并避免将数组索引与 vq 索引混为一谈，引入一个结构体 rss_rq_id（RSS 接收队列 ID），并用它来描述 unclassified_queue 和 indirection_table 字段。
+    间接表和 unclassified_queue 的内容最初是基于数学运算来描述的。为了更易于理解，并避免将数组索引与 virtqueue 索引混为一谈，引入一个结构体 rss_rq_id（RSS 接收队列 ID），并用它来描述 unclassified_queue 和 indirection_table 字段。
 
     作为其中一部分，让示例使用非零的 virtqueue 索引，这有助于更清楚地说明 receiveX 对象、virtqueue 索引和间接表中的实际值之间的对应关系。
 
@@ -1340,7 +1350,7 @@
 * - f9ff777fba59
   - 19 May 2023
   - Parav Pandit
-  - virtio-net: 将 cvq 命令的 vqn 更新为 vq_index
+  - virtio-net: 将控制 virtqueue 命令的 vqn 更新为 vq_index
 
     针对近期的 virtqueue 级命令，将字段名 vqn 替换为 vq_index。
 
@@ -1380,7 +1390,7 @@
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/172>
 
-    Message-ID: <20230505014614.571520-4-parav@nvidia.com>
+    Message-ID: `<20230505014614.571520-4-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -1397,6 +1407,7 @@
     Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 1518c9ce2cde
   - 07 Jul 2023
@@ -1410,29 +1421,32 @@
     Reviewed-by: Cornelia Huck \<cohuck@redhat.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 9c3ba1ec6acb
   - 14 Jul 2023
   - Heng Qi
-  - virtio-net: 支持内层头哈希
+  - virtio-net: 支持内层头部哈希
 
-    1. 目前，接收到的封装数据包具有外层头部和内层头部，但 virtio 设备无法计算内层头部的哈希。同一流可能经过不同隧道，导致封装后的数据包被分散到多个接收队列（参见下图）。然而，在某些场景下，我们可能需要将同一流的这些封装数据包定向到单个接收队列。这样便于由同一个 CPU 处理该流，从而提高性能（缓存更热、锁竞争更少等）。
+    1. 目前，收到的封装报文既有外层头部，也有内层头部，但 virtio 设备无法计算内层头部的哈希。同一流可能经过不同隧道，导致封装后的报文被分散到多个接收队列（参见下图）。然而，在某些场景下，我们可能需要将同一流的这些封装报文定向到单个接收队列。这样便于由同一个 CPU 处理该流，从而提高性能（例如提高缓存命中率、减少锁竞争）。
 
-                   client1                    client2
-                      |        +-------+         |
-                      +------->|tunnels|<--------+
-                               +-------+
-                                  |  |
-                                  v  v
-                          +-----------------+
-                          | monitoring host |
-                          +-----------------+
+       ```text
+       client1                    client2
+          |        +-------+         |
+          +------->|tunnels|<--------+
+                   +-------+
+                      |  |
+                      v  v
+              +-----------------+
+              | monitoring host |
+              +-----------------+
+       ```
 
-    为此，设备可以基于同一流的内层头部计算对称哈希。
+       为此，设备可以根据同一流中报文的内层头部计算对称哈希。
 
     2. 传统系统可能缺少现代协议在外层头部中提供的熵字段，导致多个流具有相同的外层头部但不同的内层头部，并被定向到同一接收队列。这会造成接收性能不佳。
 
-    为解决这一局限，可以使用内层头哈希，使设备能够宣告其具备计算内层数据包哈希的能力，从而恢复更好的接收性能。
+       为了解决这一问题，可以引入内层头部哈希，让设备能够通告其计算内层报文头部哈希的能力，从而改善接收性能。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/173>
 
@@ -1443,13 +1457,14 @@
     Reviewed-by: Parav Pandit \<parav@nvidia.com\>
 
     [CH：补充了遗漏的 lstlisting 和 hyperref 转义，并修正了引用]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 73c2fd96af96
   - 17 Jul 2023
   - Haixu Cui
-  - virtio-spi: 定义 virtio SPI master 的 DEVICE ID
+  - virtio-spi: 定义 virtio SPI 主设备的设备 ID
 
-    将 virtio SPI master 设备的 DEVICE ID 定义为 45。
+    将 virtio SPI 主设备的设备 ID 定义为 45。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/174>
 
@@ -1463,74 +1478,77 @@
 
     借助组成员传统寄存器访问命令，组所属设备的驱动软件能够代表客户机虚拟机访问传统寄存器。
 
-    用例：
+    **用例**
 
-    ========
     1. 虚拟机监控器/系统需要向客户机虚拟机大规模提供过渡 virtio 设备，数量可达数千个，通常每台虚拟机需要一到八个设备。
 
     2. 虚拟机监控器/系统需要使用虚拟机监控器系统内的厂商中立驱动来提供此类设备。
 
     3. 虚拟机监控器系统希望无论 virtio 设备类型（net/blk）为何，都使用同一套栈，并保持向前兼容：通过 SR-IOV 或其他可扩展设备虚拟化技术，使用单一的 vfio 栈将 PCI 设备映射到客户机虚拟机（无论作为过渡设备还是其他形式）。
 
-    动机/背景：
-    =====================
+    **动机和背景**
+
     现有 virtio 过渡 PCI 设备缺少对基于 PCI SR-IOV 的设备的支持。目前，它实际上只能在 PCI PF 上工作，或作为软件模拟设备工作，并存在以下系统级限制：
 
-    [a] PCIe 规范引用：
-    VF 不支持 I/O 空间，因此 VF BAR 不得表示 I/O 空间。
+    [a] PCIe 规范摘录
 
-    [b] CPU 架构引用：
-    《Intel 64 与 IA-32 架构软件开发人员手册》：
-    处理器的 I/O 地址空间与物理内存地址空间相互独立且不同。I/O 地址空间由 64K 个可独立寻址的 8 位 I/O 端口组成，编号从 0 到 FFFFH。
+    > VF 不支持 I/O 空间，因此 VF BAR 不得表示 I/O 空间。
 
-    [c] PCIe 规范引用：
-    如果桥接器实现 I/O 地址范围，……该 I/O 地址范围将按 4 KB 边界对齐。
+    [b] CPU 架构手册摘录
 
-    概述：
+    > 《Intel 64 与 IA-32 架构软件开发人员手册》
+    >
+    > 处理器的 I/O 地址空间与物理内存地址空间相互独立且不同。I/O 地址空间由 64K 个可独立寻址的 8 位 I/O 端口组成，编号从 0 到 FFFFH。
 
-    =========
+    [c] PCIe 规范摘录
+
+    > 如果桥接器实现 I/O 地址范围，……该 I/O 地址范围将按 4 KB 边界对齐。
+
+    **概述**
+
     上述用例需求的解决方式是：作为组所属设备的 PCI PF 使用自身的管理命令，访问其组成员 PCI VF 的传统寄存器。
 
     新增两类用于读写 PCI VF 寄存器的管理命令。
 
-    软件使用示例：
-    =======================
+    **软件使用示例**
 
-    1. 一种使用并映射到客户机虚拟机的方式是使用 Linux 内核中的 vfio 驱动框架。
+    1. 可以使用 Linux 内核中的 vfio 驱动框架，将设备映射到客户机虚拟机中供其使用。
 
-                    +----------------------+
-                    |pci_dev_id = 0x100X   |
-    +---------------|pci_rev_id = 0x0      |-----+
-    |vfio device    |BAR0 = I/O region     |     |
-    |               |Other attributes      |     |
-    |               +----------------------+     |
-    |                                            |
-    +   +--------------+     +-----------------+ |
-    |   |I/O BAR to AQ |     | Other vfio      | |
-    |   |rd/wr mapper& |     | functionalities | |
-    |   | forwarder    |     |                 | |
-    |   +--------------+     +-----------------+ |
-    |                                            |
-    +------+-------------------------+-----------+
-           |                         |
-       Config region                 |
-         access                Driver notifications
-           |                         |
-      +----+------------+       +----+------------+
-      | +-----+         |       | PCI VF device A |
-      | | AQ  |-------------+---->+-------------+ |
-      | +-----+         |   |   | | legacy regs | |
-      | PCI PF device   |   |   | +-------------+ |
-      +-----------------+   |   +-----------------+
-                            |
-                            |   +----+------------+
-                            |   | PCI VF device N |
-                            +---->+-------------+ |
-                                | | legacy regs | |
-                                | +-------------+ |
-                                +-----------------+
+       ```text
+                       +----------------------+
+                       |pci_dev_id = 0x100X   |
+       +---------------|pci_rev_id = 0x0      |-----+
+       |vfio device    |BAR0 = I/O region     |     |
+       |               |Other attributes      |     |
+       |               +----------------------+     |
+       |                                            |
+       +   +--------------+     +-----------------+ |
+       |   |I/O BAR to AQ |     | Other vfio      | |
+       |   |rd/wr mapper& |     | functionalities | |
+       |   | forwarder    |     |                 | |
+       |   +--------------+     +-----------------+ |
+       |                                            |
+       +------+-------------------------+-----------+
+              |                         |
+          Config region                 |
+            access                Driver notifications
+              |                         |
+         +----+------------+       +----+------------+
+         | +-----+         |       | PCI VF device A |
+         | | AQ  |-------------+---->+-------------+ |
+         | +-----+         |   |   | | legacy regs | |
+         | PCI PF device   |   |   | +-------------+ |
+         +-----------------+   |   +-----------------+
+                               |
+                               |   +----+------------+
+                               |   | PCI VF device N |
+                               +---->+-------------+ |
+                                   | | legacy regs | |
+                                   | +-------------+ |
+                                   +-----------------+
+       ```
 
-    2. 继续使用 virtio pci 驱动绑定到列出的设备 ID，并像在主机上那样使用它。
+    2. 像在主机上一样，继续使用 virtio PCI 驱动绑定并使用所列设备 ID 对应的设备。
 
     3. 在轻量级虚拟机监控器中使用它来运行裸机操作系统。
 
@@ -1560,9 +1578,10 @@
   - Michael S. Tsirkin
   - changelog: 调整列宽
 
-    让 description 列变宽、其他列变窄。如果更改页面大小，这很可能无法正常生效，不过只好如此。
+    加宽“说明”列，缩窄其他列。如果改变页面大小，这种做法很可能就不再适用，不过也只好如此。
 
     [CH：调整了这项调整]
+
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
@@ -1574,6 +1593,7 @@
     使用 lstlisting 处理 ASCII 图形。注意：如果需要，我们也可以把后半部分的大幅 ASCII 图形拆开。对补丁主题强制关闭索引（我觉得那样不好看）。在主题之后、签名标签之前添加 vspace。使用 itemize 重新格式化某个提交中的嵌套列表（没有全部处理，但欢迎自行处理）。在看起来合适的地方大量添加段落分隔。
 
     [CH：又添加了多处 enumerate/itemize 环境，只有我无法弄清楚的地方例外]
+
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
@@ -1582,7 +1602,7 @@
   - Michael S. Tsirkin
   - 处理多余行问题
 
-    latex 似乎认为表格中多了一行。没能弄清原因，但至少可以通过添加单元格边界让它看起来更整洁。
+    LaTeX 似乎认为表格中多了一行。没能弄清原因，但至少可以通过添加单元格边界让它看起来更整洁。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -1621,9 +1641,10 @@
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 ::::
 
-以下是自本规范 1.3wd01 版以来所作的更改：
+## 自 1.3wd01 版以来的更改
 
 ::::{list-table}
+:class: virtio-changelog
 :header-rows: 1
 
 * - **修订版本**
@@ -1635,7 +1656,7 @@
   - Cornelia Huck
   - 回退“移除会让工具不高兴的 enumerate 用法”
 
-    本次更改回退了提交 3abace87db23ddceaf9688a405dd3fd540023977。
+    回退提交 `3abace87db23ddceaf9688a405dd3fd540023977` 所做的更改。
 
     我们可以改为妥善修复它。
 
@@ -1645,23 +1666,25 @@
   - Michael S. Tsirkin
   - html: 添加遗漏的 enumitem 宏包
 
-    makediffhtml.sh 目前会失败并报出：
+    目前运行 `makediffhtml.sh` 会失败，错误信息如下。
 
+    ```text
     ! Missing number, treated as zero.
-    \<to be read again\>
-                       \\ c@*
-    l.25850 \\ begin{enumerate}[label=\\ alph*
+    <to be read again>
+                       \c@*
+    l.25850 \begin{enumerate}[label=\alph*
                                           .]
     ?
     ! Emergency stop.
-    \<to be read again\>
-                       \\ c@*
-    l.25850 \\ begin{enumerate}[label=\\ alph*
+    <to be read again>
+                       \c@*
+    l.25850 \begin{enumerate}[label=\alph*
                                           .]
+    ```
 
-    一些网络搜索给出的建议是使用 enumitem；事实上，virtio.tex 已经这样做了，但 virtio-html.tex 没有。
+    网上有人建议使用 `enumitem` 宏包。其实 `virtio.tex` 已经用了这个宏包，`virtio-html.tex` 还没有用。
 
-    在 virtio-html.tex 中也加上 \\ usepackage{enumitem} 同样可以解决该问题。
+    在 `virtio-html.tex` 中也加上 `\usepackage{enumitem}`，同样能解决这个问题。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -1721,35 +1744,37 @@
 * - 925b42e3f72f
   - 30 Oct 2023
   - Parav Pandit
-  - conformance: 添加遗漏的 virtqueue 复位符合性引用
+  - conformance: 添加遗漏的 virtqueue 复位一致性引用
 
-    添加对 virtqueue 复位相关符合性要求的遗漏引用。
+    添加对 virtqueue 复位相关一致性要求的遗漏引用。
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
 
     [CH：作为编辑性更改推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 68d5cc4fe408
   - 30 Oct 2023
   - Parav Pandit
   - packed-ring: 将主机、客户机改为设备、驱动
 
-    紧凑环的其余描述已经使用设备和驱动术语。现将引言行中的主机和客户机也分别改为设备和驱动。
+    紧凑式环一节的其余部分已使用“设备”和“驱动”这两个术语。现将引言中的“主机”和“客户机”也分别改为“设备”和“驱动”。
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - c8249d73d2fd
   - 30 Oct 2023
   - Cornelia Huck
-  - editorial: 允许更长的设备 ID 表
+  - editorial: 允许设备 ID 表跨页
 
-    改用“longtable”使表格可以跨越多页（最近一次新增内容后，它变得太长，无法放在一页内。）
+    改用 `longtable`，使表格可以跨页。上一次添加内容后，表格已经长到一页放不下了。
 
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - eb16e3397177
@@ -1757,22 +1782,23 @@
   - Cornelia Huck
   - editorial: 1.3-csd01 的各类修正
 
-    - 将批准日期设为 2023 年 10 月 6 日。（适用于首页副标题、引文格式和 PDF 页脚）
+    - 将批准日期设为 2023 年 10 月 6 日（适用于首页副标题、引文格式和 PDF 页脚）。
 
-    - 将文件名和 URI 改为显示 csd01 而非 wd01（也包括 PDF 页脚）
+    - 将文件名和 URI 改为显示 csd01 而非 wd01（也包括 PDF 页脚）。
 
-    - 将“上一阶段”设为“不适用”（N/A）（不要列出另一个带编号的版本）
+    - 将“上一阶段”设为“不适用”（N/A）（不要列出另一个带编号的版本）。
 
-    - 在“相关工作”中，将（3 处）文本“最新版本”改为“最新阶段”
+    - 将“相关工作”中的 3 处“最新版本”改为“最新阶段”。
 
     - 在“声明”中，将版权年份设为 2023。
 
-    - 在附录 D“修订历史”的第一行，将“上一版本”替换为“1.2 版”
+    - 在附录 D“修订历史”的第一行，将“上一版本”替换为“1.2 版”。
 
-    - 在第 1.3 节中，采用当前 IETF 推荐的文本：“本文件中的关键词‘MUST’、‘MUST NOT’、‘REQUIRED’、‘SHALL’、‘SHALL NOT’、‘SHOULD’、‘SHOULD NOT’、‘RECOMMENDED’、‘NOT RECOMMENDED’、‘MAY’和‘OPTIONAL’仅当它们像这里所示那样全部以大写形式出现时，才按 BCP 14 [[RFC2119]\(\#link)] 和 [[RFC8174]\(\#link)] 所述进行解释。”
+    - 在第 1.3 节中，采用当前 IETF 推荐的文本：“本文件中的关键词‘MUST’、‘MUST NOT’、‘REQUIRED’、‘SHALL’、‘SHALL NOT’、‘SHOULD’、‘SHOULD NOT’、‘RECOMMENDED’、‘NOT RECOMMENDED’、‘MAY’和‘OPTIONAL’仅当它们像这里所示那样全部以大写形式出现时，才按 BCP 14 `[[RFC2119](#link)]` 和 `[[RFC8174](#link)]` 所述进行解释。”
 
-    - 同时，添加 RFC 8174 参考文献：
-    [RFC8174] Leiba, B.，《RFC 2119 关键词中大写与小写的歧义》，BCP 14，RFC 8174，DOI 10.17487/RFC8174，2017 年 5 月，<https://www.rfc-editor.org/info/rfc8174.>
+    - 同时添加 RFC 8174 的参考文献条目。
+
+      [RFC8174] Leiba, B.，《RFC 2119 关键词中大写与小写的歧义》，BCP 14，RFC 8174，DOI 10.17487/RFC8174，2017 年 5 月，<https://www.rfc-editor.org/info/rfc8174>。[^tn-changelog-urls]
 
     Reported-by: Paul Knight \<paul.knight@oasis-open.org\>
 
@@ -1782,9 +1808,9 @@
   - Cornelia Huck
   - editorial: 更新“计算机语言定义”的 URL
 
-    为了让差异可以修正，将其从 1.3-csd01 的其他修正中拆分出来。
+    为便于修正差异文件，将这项改动从 1.3-csd01 的其他修正中拆分出来。
 
-    - 在“状态”一节（第四段）中，将“计算机语言定义”下的超链接改为“<https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/\#wpComponentsCompLang>”
+    - 在“状态”一节的第四段中，将“计算机语言定义”的链接改为 <https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/#wpComponentsCompLang>。[^tn-changelog-urls]
 
     Reported-by: Paul Knight \<paul.knight@oasis-open.org\>
 
@@ -1807,11 +1833,12 @@
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     [CH：作为编辑性更改应用]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 * - 878a5e7287d7
   - 13 Feb 2024
   - Shujun Xue
-  - 将 Virtio CPU 气球设备的 DEVICE ID 定义为 47。
+  - 将 Virtio CPU 气球设备的设备 ID 定义为 47。
 
     Virtio CPU 气球设备是一种用于管理客户机 CPU 容量的基础设备：设备要求某些 CPU 核心上线、下线或限流，驱动执行所请求的操作。这使客户机能够适应底层 CPU 容量配额的变化。
 
@@ -1839,35 +1866,48 @@
   - Heng Qi
   - virtio-net: 支持 RSS 上下文
 
-    提交 84a1d9c48200（“net: ethtool: 扩展 RXNFC API 以支持过滤匹配的 RSS 分发”）添加了对 RSS 上下文作为接收流过滤器目标的支持（参见进行中的工作：<https://lists.oasis-open.org/archives/virtio-comment/202308/msg00194.html).>）。
+    提交 84a1d9c48200（“net: ethtool: 扩展 RXNFC API 以支持对匹配过滤规则的流量进行 RSS 分发”）增加了对将 RSS 上下文用作接收流过滤器目标的支持（参见[正在进行的工作](https://lists.oasis-open.org/archives/virtio-comment/202308/msg00194.html)）。[^tn-changelog-urls]
 
-    RSS 上下文由接收端缩放所指定的一组可配置参数组成。
+    RSS 上下文由接收端缩放（RSS）指定的一组可配置参数组成。
 
-    一些用例：
-    1. 当用户希望将某些数据流引导到特定的多个 rxq 时，可以为这些数据流设置接收流过滤规则，将其指向具有所需 rxq 的 RSS 上下文。
-    2. 流量隔离。当用户希望某些应用的流量占用多个队列而不受打扰时使用。
+    RSS 上下文的用例包括以下两种。
 
-    如何设置/配置 RSS 上下文：假设之前尚未创建 RSS 上下文。
-    1. ethtool -X eth0 context new start 5 equal 8
+    1. 将某些流量引导到指定的多个接收队列。用户可以为这些流设置接收流过滤规则，将其指向包含所需接收队列的 RSS 上下文。
+    2. 隔离流量。用户可以让特定应用的流量独占几个队列，避免其他流量干扰。
 
-    此命令为 eth0 创建一个 id=1 的 RSS 上下文，并以循环方式用 rxq 索引 5-8 填充间接表。哈希键和哈希类型沿用默认 RSS 配置。
+    下面以此前未创建过 RSS 上下文的情况为例，说明如何设置和配置 RSS 上下文。
 
-    然后，我们可以使用 'ethtool -x eth0 context 1' 查询上述配置。
+    1. ```text
+       ethtool -X eth0 context new start 5 equal 8
+       ```
 
-    2. ethtool -X eth0 context new start 6 equal 7 \\
-       hkey 8f:bf:dd:11:23:58:d2:8a:00:31:d0:32:a3:b5:1f:\\
+       此命令为 `eth0` 创建 ID 为 1 的 RSS 上下文，用接收队列索引 5 至 8 循环填充间接表。哈希键和哈希类型沿用默认的 RSS 配置。
+
+       可以用 `ethtool -x eth0 context 1` 查询上述配置。
+
+    2. ```text
+       ethtool -X eth0 context new start 6 equal 7 \
+          hkey 8f:bf:dd:11:23:58:d2:8a:00:31:d0:32:a3:b5:1f:\
        1f:e4:d1:fe:47:7f:64:42:fd:d0:61:16:b8:b0:f9:71:e8:2d:36:7f:18:dd:4d:c8:f3
+       ```
 
-    此命令为 eth0 创建一个 id=2 的 RSS 上下文，并以循环方式用 rxq 索引 6-7 填充间接表。哈希键为 8f:bf:dd:11:23:58:d2:8a:00:31:d0\\
-    \:32:a3:b5:1f:1f:e4:d1:fe:47:7f:64:42:fd:d0:61:16:b8:b0:f9:71:e8:2d:36:7f:18:dd:4d:c8:f3。哈希类型沿用默认 RSS 配置。
+       此命令为 `eth0` 创建 ID 为 2 的 RSS 上下文，用接收队列索引 6 至 7 循环填充间接表。哈希类型沿用默认的 RSS 配置，哈希键取以下值。
 
-    3. ethtool -N eth0 rx-flow-hash tcp4 sdfn context 1
+       ```text
+       8f:bf:dd:11:23:58:d2:8a:00:31:d0:32:a3:b5:1f:1f:e4:d1:fe:47:7f:64:42:fd:d0:61:16:b8:b0:f9:71:e8:2d:36:7f:18:dd:4d:c8:f3
+       ```
 
-    此命令为 eth0 上 id=1 的 RSS 上下文指定哈希类型。现在，该 RSS 上下文只有哈希键仍沿用默认 RSS 配置。
+    3. ```text
+       ethtool -N eth0 rx-flow-hash tcp4 sdfn context 1
+       ```
 
-    4. ethtool -N eth0 flow-type udp4 src-ip 1.1.1.1 context 1
+       此命令为 `eth0` 上 ID 为 1 的 RSS 上下文指定哈希类型。此时，该上下文中只有哈希键仍沿用默认的 RSS 配置。
 
-    此命令为 eth0 配置一条接收流过滤规则，匹配该规则的数据流将继续根据 id=1 的 RSS 上下文配置选择最终的 rxq。
+    4. ```text
+       ethtool -N eth0 flow-type udp4 src-ip 1.1.1.1 context 1
+       ```
+
+       此命令为 `eth0` 配置一条接收流过滤规则。匹配该规则的数据流会根据 ID 为 1 的 RSS 上下文的配置选择最终的接收队列。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/178>
 
@@ -1935,9 +1975,9 @@
 
     借此机会说明何时以及如何使用每个邮件列表。
 
-    哦对了，设备编号是通过 virtio-comment 而不是 virtio-dev 预留的。现予以更正。
+    另外，预留设备 ID 应当联系 virtio-comment。原先写成了 virtio-dev，现予以更正。
 
-    Message-Id: <8f5db33c96d685fcebca3579b05d09b64dd720d9.1715766697.git.mst@redhat.com>
+    Message-Id: `<8f5db33c96d685fcebca3579b05d09b64dd720d9.1715766697.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 6678bbf0ac15
@@ -1953,19 +1993,19 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240612073522.2571082-1-parav@nvidia.com>
+    Message-Id: `<20240612073522.2571082-1-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 550b76062270
   - 11 Jul 2024
   - Michael S. Tsirkin
-  - can: 删除损坏的符合性链接
+  - can: 删除损坏的一致性链接
 
-    CAN 设备只有一个设备符合性章节，因此删除指向不存在章节的链接，从而修复一个 LaTeX 错误。
+    CAN 设备只有一个设备一致性章节，因此删除指向不存在章节的链接，从而修复一个 LaTeX 错误。
 
     Fixes: 07bb9f7 ("virtio-can: Device specification.")
 
-    Message-ID: <87a6c3c4463e9f304cdd5dd5fac2194a95a8bcd2.1720724591.git.mst@redhat.com>
+    Message-ID: `<87a6c3c4463e9f304cdd5dd5fac2194a95a8bcd2.1720724591.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - d7c486b49283
@@ -1977,7 +2017,7 @@
 
     予以修正。
 
-    Message-Id: <52b6fc16793e3b24284aefafda94322c739b9f7f.1720725332.git.mst@redhat.com>
+    Message-Id: `<52b6fc16793e3b24284aefafda94322c739b9f7f.1720725332.git.mst@redhat.com>`
 
     Fixes: eb16e33 ("editorial: various fixes for 1.3-csd01")
 
@@ -1989,7 +2029,7 @@
 
     标签更改往往会让 makediff 出错——这一处会导致已删除章节出现未定义引用。为修复此问题，对该提交执行 cherry-pick。
 
-    Message-Id: <216774e3fa811e0a6e994a3815f0804ddfc0bb03.1720731399.git.mst@redhat.com>
+    Message-Id: `<216774e3fa811e0a6e994a3815f0804ddfc0bb03.1720731399.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - b495841a8e80
@@ -1999,7 +2039,7 @@
 
     我们此前修正了标签名中的一个拼写错误：在 diff 中，旧链接因此变成未定义引用。暂时将旧标签加回来，以后可以将其删除。
 
-    Message-Id: <fc98549666e0fe74e890a7a62ca71248e709712b.1720731329.git.mst@redhat.com>
+    Message-Id: `<fc98549666e0fe74e890a7a62ca71248e709712b.1720731329.git.mst@redhat.com>`
 
     Fixes: ca97719 ("transport-mmio: Fix spellings and white spaces")
 
@@ -2015,9 +2055,9 @@
 * - 61b65cbade3e
   - 11 Jul 2024
   - Cornelia Huck
-  - editorial: 允许更长的设备 ID 表：makediff 1.3
+  - editorial: 允许设备 ID 表跨页：makediff 1.3
 
-    改用“longtable”使表格可以跨越多页（最近一次新增内容后，它变得太长，无法放在一页内。）
+    改用 `longtable`，使表格可以跨页。上一次添加内容后，表格已经长到一页放不下了。
 
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 
@@ -2055,31 +2095,32 @@
 
     Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
 
-    Message-Id: <20240521122119.2004071-1-parav@nvidia.com>
+    Message-Id: `<20240521122119.2004071-1-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 008068153853
   - 11 Jul 2024
   - Parav Pandit
-  - virtio-net: 修正接收缓冲区大小计算的文本
+  - virtio-net: 修正接收缓冲区大小的计算说明
 
-    接收缓冲区大小的计算基于以下协商得到的特性。
+    接收缓冲区的大小取决于协商的特性。
 
-    该文本对 IPv6 的计算有误，并且遗漏了 VIRTIO_NET_F_HASH_REPORT 特性。
+    原文中针对 IPv6 的计算有误，还遗漏了 VIRTIO_NET_F_HASH_REPORT 特性。
 
-    忽略 VIRTIO_NET_F_HASH_REPORT 的问题已在 [1] 中报告，但也必须考虑对 IPv6 有效载荷长度的修正。
+    [\[1\]](https://github.com/oasis-tcs/virtio-spec/issues/170) 已报告遗漏 VIRTIO_NET_F_HASH_REPORT 的问题，但还需要修正 IPv6 有效载荷长度的计算。
 
-    由于这两项修复涉及相同的要求，因此创建了一个新问题 [2]。
+    这两项修正涉及同一条要求，因此又创建了一个新问题 [\[2\]](https://github.com/oasis-tcs/virtio-spec/issues/183)。
 
-    本补丁带来以下修复。
+    本补丁作了以下修正。
 
-    1. 修正将 struct virtio_net_hdr 标注为字段的问题
-    2. 修正客户机 GSO 情形下接收缓冲区的计算，以考虑 IPv6 有效载荷长度
-    3. 对冠词用法做小幅语法修正
-    4. 改写该要求，以考虑取决于已协商特性的 virtio_ndr_hdr，因此先澄清 struct virtio_net_hdr 的大小
+    1. 补上 `struct virtio_net_hdr` 的字段标注。
+    2. 修正客户机使用 GSO 时接收缓冲区大小的计算，将 IPv6 有效载荷长度计入其中。
+    3. 对冠词的用法稍作修正。
+    4. 改写这条要求。由于 `virtio_ndr_hdr`[^tn-changelog-net-hdr] 取决于协商的特性，先说明 `struct virtio_net_hdr` 的大小。
 
-    [1] <https://github.com/oasis-tcs/virtio-spec/issues/170>
-    [2] <https://github.com/oasis-tcs/virtio-spec/issues/183>
+    \[1\] <https://github.com/oasis-tcs/virtio-spec/issues/170>
+
+    \[2\] <https://github.com/oasis-tcs/virtio-spec/issues/183>
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/170>
 
@@ -2089,7 +2130,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240606102014.2103986-2-parav@nvidia.com>
+    Message-Id: `<20240606102014.2103986-2-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - bf0fdf8ba828
@@ -2097,9 +2138,9 @@
   - Parav Pandit
   - virtio-net: 澄清发送方向 struct virtio_net_hdr 的大小
 
-    VIRTIO_NET_F_HASH_REPORT 特性只适用于接收侧。然而，在引入 VIRTIO_NET_F_HASH_REPORT 特性时，并未说明在协商该特性后，数据包传输方向上 struct virtio_net_hdr 的大小也会使用较大的值。
+    VIRTIO_NET_F_HASH_REPORT 只适用于接收方向。不过，引入该特性时漏掉了一点。协商 VIRTIO_NET_F_HASH_REPORT 后，发送报文时也需要使用较大的 `struct virtio_net_hdr`。
 
-    明确澄清这一点。
+    本补丁对此作了明确说明。
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/183>
 
@@ -2107,7 +2148,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240606102014.2103986-3-parav@nvidia.com>
+    Message-Id: `<20240606102014.2103986-3-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 6abd42fd2398
@@ -2121,7 +2162,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240606102014.2103986-4-parav@nvidia.com>
+    Message-Id: `<20240606102014.2103986-4-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - fdd39cfa7d76
@@ -2141,7 +2182,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-2-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-2-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - bfe175d9e018
@@ -2159,7 +2200,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-3-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-3-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 88a24d28db5b
@@ -2181,7 +2222,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-4-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-4-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 72a91e6d6365
@@ -2195,7 +2236,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-5-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-5-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - d60a39072890
@@ -2217,7 +2258,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-6-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-6-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 738f0a213307
@@ -2235,7 +2276,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-7-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-7-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 5040f36bd8c9
@@ -2257,7 +2298,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-8-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-8-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 7b3bdd63d821
@@ -2265,32 +2306,33 @@
   - Parav Pandit
   - virtio-net: 添加流过滤器的工作原理
 
-    目前的数据包允许/丢弃接口存在以下限制。
+    现有的报文放行和丢弃接口有以下限制。
 
-    1. 驱动可以选择允许/丢弃数据包时要考虑哪些 MAC 和 VLAN，但这里存在限制：驱动必须为每种类型提供完整的 MAC 表或完整的 VLAN 表。驱动无法添加或删除单个条目。
+    1. 驱动可以根据 MAC 地址或 VLAN 选择放行或丢弃报文，但必须提供完整的 MAC 地址表或 VLAN 表，无法单独添加或删除表项。
 
-    2. 驱动无法选择用于允许/丢弃数据包的 mac+vlan 组合。
+    2. 驱动无法按 MAC 地址和 VLAN 的组合来决定放行还是丢弃报文。
 
-    3. 驱动无法设置其他常用的数据包匹配字段，例如 IP 头部字段、TCP、UDP、SCP 头部字段。
+    3. 驱动无法设置其他常用的报文匹配字段，例如 IP 头部字段、TCP、UDP、SCP 头部字段。
 
-    4. 驱动无法根据匹配字段将特定数据包引导到特定 receiveq。
+    4. 驱动无法根据匹配字段将特定报文引导到特定 receiveq。
 
     5. 驱动没有多个或专用的 virtqueue，无法在设备中加速执行流过滤器请求。
 
     作为一种通用框架，流过滤器可以克服上述限制。
 
-    作为起点，至少支持以下两个用例是有用的：
-    a. ARFS
-    b. ethtool ntuple 引导
+    初期至少需要支持以下两个用例。
 
-    未来还可以进一步扩展到诸如交换机、连接跟踪等用例，甚至更多。
+    - ARFS
+    - ethtool ntuple 流量引导
+
+    以后还可以扩展到交换设备、连接跟踪等场景。
 
     流过滤器具有以下属性。
 
     1. 它是驱动可以创建和销毁的可扩展对象。
     2. 它属于某个流过滤器组。
     3. 每条流过滤规则都使用唯一 ID 标识，具有优先级、匹配键、目标（rq）和动作（allow/drop）。
-    4. 流过滤器键还引用掩码，用于确定要匹配数据包的哪些字段。
+    4. 流过滤器键还引用掩码，用于确定要匹配报文的哪些字段。
 
     本补丁为流过滤器功能添加工作原理说明。
 
@@ -2304,7 +2346,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-9-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-9-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 899bb0ca24d8
@@ -2314,9 +2356,10 @@
 
     添加第一个流过滤器能力，用于指示设备资源限额，例如流过滤规则、组和选择器的数量。
 
-    添加第二个能力，用于指示支持的选择器，这些选择器定义了支持哪些数据包头部及其字段。
+    添加第二个能力，用于指示支持的选择器，这些选择器定义了支持哪些报文头部及其字段。
 
     [Parav Pandit：解决冲突：规范链接中的编辑性修改]
+
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/179>
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
@@ -2327,7 +2370,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-10-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-10-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 224e98b0f53c
@@ -2335,9 +2378,9 @@
   - Parav Pandit
   - virtio-net: 添加流过滤器组、分类器和规则资源对象
 
-    流过滤规则依赖流过滤器组资源对象。设备可以有一个或多个流过滤器组。每个流过滤器组都有自己的顺序。组顺序定义了流过滤器域中的数据包处理顺序。
+    流过滤规则依赖流过滤器组资源对象。设备可以有一个或多个流过滤器组。每个流过滤器组都有自己的顺序。组顺序定义了流过滤器域中的报文处理顺序。
 
-    定义流过滤器分类器对象，它包含一种或多种用于匹配的数据包头部字段类型。如果设备支持对给定掩码类型进行部分掩码，则掩码可以匹配字段的一部分或整个字段。
+    定义流过滤器分类器对象，它包含一种或多种用于匹配的报文头部字段类型。如果设备支持对给定掩码类型进行部分掩码，则掩码可以匹配字段的一部分或整个字段。
 
     定义流过滤规则资源，其中包含匹配键、对组对象和掩码对象的引用，以及一个动作。
 
@@ -2353,7 +2396,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-11-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-11-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 3b7b7371dbed
@@ -2371,7 +2414,7 @@
 
     Acked-by: Satananda Burla \<sburla@marvell.com\>
 
-    Message-Id: <20240604132903.2093195-12-parav@nvidia.com>
+    Message-Id: `<20240604132903.2093195-12-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 9b3129fe7236
@@ -2387,7 +2430,7 @@
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/196>
 
-    Message-Id: <DF89BB0F-6BA4-4DAB-AEC3-03AAF858EC8E@eonerc.rwth-aachen.de>
+    Message-Id: `<DF89BB0F-6BA4-4DAB-AEC3-03AAF858EC8E@eonerc.rwth-aachen.de>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 67141d1cb0fe
@@ -2405,7 +2448,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240601145042.2074739-2-parav@nvidia.com>
+    Message-Id: `<20240601145042.2074739-2-parav@nvidia.com>`
 * - a1281addd9b2
   - 12 Jul 2024
   - Parav Pandit
@@ -2417,7 +2460,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240601145042.2074739-3-parav@nvidia.com>
+    Message-Id: `<20240601145042.2074739-3-parav@nvidia.com>`
 * - aa4f6f069ab3
   - 12 Jul 2024
   - Parav Pandit
@@ -2429,20 +2472,21 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240601145042.2074739-4-parav@nvidia.com>
+    Message-Id: `<20240601145042.2074739-4-parav@nvidia.com>`
 * - 617aa2d62a88
   - 12 Jul 2024
   - Parav Pandit
-  - admin: 定义常见设备部件
+  - admin: 定义通用设备部件
 
-    定义表示设备状态的常见设备部件。驱动可以使用管理命令获取和设置这些设备部件。
+    定义表示设备状态的通用设备部件。驱动可以使用管理命令获取和设置这些设备部件。
 
     [Parav Pandit：解决冲突：编辑性修改：newdevice.tex 文件末尾的空行]
+
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/176>
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240601145042.2074739-5-parav@nvidia.com>
+    Message-Id: `<20240601145042.2074739-5-parav@nvidia.com>`
 * - 52d320c8b3c5
   - 12 Jul 2024
   - Parav Pandit
@@ -2454,13 +2498,13 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240601145042.2074739-6-parav@nvidia.com>
+    Message-Id: `<20240601145042.2074739-6-parav@nvidia.com>`
 * - 24e93e10fdd4
   - 15 Jul 2024
   - Parav Pandit
   - editorial: 将 hyperref 替换为 ref
 
-    将超引用替换为名称引用，并修复 DEVICE_STATUS 部分的失效引用链接。
+    将超链接引用（`hyperref`）替换为名称引用（`ref`），并修复指向 `DEVICE_STATUS` 部件的失效链接。
 
     Fixes: aa4f6f069ab3 ("admin: Add admin commands for device parts")
 
@@ -2470,7 +2514,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240714144023.3291803-1-parav@vr-arch-host06.mtvr.labs.mlnx>
+    Message-Id: `<20240714144023.3291803-1-parav@vr-arch-host06.mtvr.labs.mlnx>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 737935487b9e
@@ -2484,7 +2528,7 @@
 
     如果将来确实需要更复杂的逻辑，我们再考虑。
 
-    Message-Id: <1130700f4ae71a93d9887af35cf105731219f057.1721062136.git.mst@redhat.com>
+    Message-Id: `<1130700f4ae71a93d9887af35cf105731219f057.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 98ad5fcc88ab
@@ -2496,7 +2540,7 @@
 
     Fixes: 72a91e6 ("admin: Prepare table for multipage listing")
 
-    Message-Id: <c210d1bf4c64145ad3aae7155ef6050433f23346.1721062136.git.mst@redhat.com>
+    Message-Id: `<c210d1bf4c64145ad3aae7155ef6050433f23346.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 849b421941a4
@@ -2506,7 +2550,7 @@
 
     xltabular 似乎会让 htlatex 混淆。改用较旧的 tabularx；它似乎足以满足我们的用途。
 
-    Message-Id: <29ebb999f6d3808edbf32cd6e95b69fefc1a6e34.1721062136.git.mst@redhat.com>
+    Message-Id: `<29ebb999f6d3808edbf32cd6e95b69fefc1a6e34.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 8e81624195ba
@@ -2516,7 +2560,7 @@
 
     xltabular 似乎会让 htlatex 混淆。改用较旧的 tabularx；它似乎足以满足我们的用途。
 
-    Message-Id: <bd3cf4e620485271d777f9cfc51d1ae9ee1b8169.1721062136.git.mst@redhat.com>
+    Message-Id: `<bd3cf4e620485271d777f9cfc51d1ae9ee1b8169.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 886fc333de8b
@@ -2526,7 +2570,7 @@
 
     xltabular 似乎会让 htlatex 混淆。改用较旧的 tabularx；它似乎足以满足我们的用途。
 
-    Message-Id: <00f72154c624fbbe8c3da9dbdb4e4369c36b7f10.1721062136.git.mst@redhat.com>
+    Message-Id: `<00f72154c624fbbe8c3da9dbdb4e4369c36b7f10.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - a5fb7b5edd8a
@@ -2536,7 +2580,7 @@
 
     xltabular 似乎会让 htlatex 混淆。改用较旧的 tabularx；它似乎足以满足我们的用途。
 
-    Message-Id: <3f7be88a42af0a384621ef07b65c7a31755ef42e.1721062136.git.mst@redhat.com>
+    Message-Id: `<3f7be88a42af0a384621ef07b65c7a31755ef42e.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 459f1aa9ef74
@@ -2546,7 +2590,7 @@
 
     既然现在只使用 tabularx，就改用 ltablex，使 tabularx 表格能够正确分页。
 
-    Message-Id: <15b11ce5ac9bbe1aaa7818403b999ff39c74a479.1721062136.git.mst@redhat.com>
+    Message-Id: `<15b11ce5ac9bbe1aaa7818403b999ff39c74a479.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - e48de848f976
@@ -2554,7 +2598,7 @@
   - Michael S. Tsirkin
   - makediff: cherry-pick 改用 tabularx 的更改
 
-    Message-Id: <88cdb7020f5b2771a6d201b1f65005da97e54f16.1721062136.git.mst@redhat.com>
+    Message-Id: `<88cdb7020f5b2771a6d201b1f65005da97e54f16.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 6c2340547951
@@ -2562,21 +2606,23 @@
   - Michael S. Tsirkin
   - admin: 去掉标签中的下划线
 
-    我们已经不止一次发现，生成 HTML 时标签中的下划线会干扰 latexdiff 机制。错误如下：
+    我们多次发现，生成 HTML 时，标签中的下划线会干扰 latexdiff 的处理，导致以下错误。
 
-    ! Missing \\ endcsname inserted.
-    \<to be read again\>
-                       \\ unhbox
+    ```text
+    ! Missing \endcsname inserted.
+    <to be read again>
+                       \unhbox
     ....
 
     ?
     ! Emergency stop.
-    \<to be read again\>
-                       \\ unhbox
+    <to be read again>
+                       \unhbox
+    ```
 
     为修复此问题，将标签中的下划线改为连字符。
 
-    Message-Id: <3e773fcfd4246e66e6f39d3be95d2c0335e34532.1721062136.git.mst@redhat.com>
+    Message-Id: `<3e773fcfd4246e66e6f39d3be95d2c0335e34532.1721062136.git.mst@redhat.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - 2a5a957a2571
@@ -2716,7 +2762,7 @@
   - Parav Pandit
   - 回退“virtio-gpu: 修正拼写错误”
 
-    本次更改回退了提交 417fb28849c6ecac3b18a35e8a154c03f8dba66f。因提交日志中缺少 Link 而回退。
+    回退提交 `417fb28849c6ecac3b18a35e8a154c03f8dba66f` 所做的更改。因提交日志中缺少 Link 而回退。
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 * - 4a5df407eca3
@@ -2742,10 +2788,11 @@
 
     此前，挂起到深度睡眠状态以及唤醒时的行为并未规定。例如，在 x86 QEMU VM 中，所有设备在唤醒期间都会收到复位请求。这会导致所有已插入的内存块被拔出。因此，当存在已插入的内存且 virtio-mem 设备未通告 VIRTIO_MEM_F_PERSISTENT_SUSPEND 特性标志时，Linux 内核禁止挂起。
 
-    这个新标志应当向客户机驱动表明：设备可以正确挂起到深度睡眠状态，并在唤醒后不破坏已插入的内存块。该特性标志已在 Linux 内核 [1] 中得到支持，也在 QEMU [2] 中得到支持。
+    这个新标志用于告知客户机驱动，设备可以正常挂起到深度睡眠状态，并在唤醒后保持已插入的内存块完好无损。Linux 内核 [\[1\]](https://lore.kernel.org/all/20240318120645.105664-1-david@redhat.com/) 和 QEMU [\[2\]](https://lore.kernel.org/all/20240904103722.946194-1-jmarcin@redhat.com/) 均已支持该特性标志。
 
-    [1]: <https://lore.kernel.org/all/20240318120645.105664-1-david@redhat.com/>
-    [2]: <https://lore.kernel.org/all/20240904103722.946194-1-jmarcin@redhat.com/>
+    \[1\] <https://lore.kernel.org/all/20240318120645.105664-1-david@redhat.com/>
+
+    \[2\] <https://lore.kernel.org/all/20240904103722.946194-1-jmarcin@redhat.com/>
 
     Reviewed-by: David Hildenbrand \<david@redhat.com\>
 
@@ -2791,9 +2838,9 @@
 * - b2990c8a6642
   - 25 Nov 2024
   - Parav Pandit
-  - virtio-net: 定义与 cvq 配置相关的设备部件
+  - virtio-net: 定义与控制 virtqueue 配置相关的设备部件
 
-    virtio net 驱动会为设备配置发送控制 virtqueue 命令。此类驱动配置目前未记录在设备部件中。
+    virtio-net 驱动通过控制 virtqueue 命令配置设备。目前，设备部件中尚未记录驱动所做的这些配置。
 
     本系列补丁添加若干此类设备部件，用于表示网络设备特定的配置。
 
@@ -2811,9 +2858,9 @@
 * - 8e443f483843
   - 20 Jan 2025
   - Paolo Abeni
-  - virtio-net: 澄清 GSO 数据包中 NEEDS_CSUM 的语义。
+  - virtio-net: 澄清 GSO 报文中 NEEDS_CSUM 的语义。
 
-    当前措辞不够明确，暗示可能存在额外的嵌套头部。对于 GSO 数据包，virtio net（目前）仅支持对单个传输头部的校验和进行卸载；现在驱动和设备两个章节中明确说明这一点。
+    当前措辞不够明确，可能让人以为还存在额外的嵌套头部。对于 GSO 报文，virtio-net 目前仅支持卸载一个传输层头部的校验和计算。本补丁在驱动和设备两节中都明确了这一点。
 
     Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
 
@@ -2847,15 +2894,15 @@
 
     VIRTIO_NET_HDR_GSO_UDP_TUNNEL_IPV{4,6} 是两个 gso_type 标志，分别允许在 UDPv4 隧道和 UDPv6 隧道上使用 GSO。它们可以在主机侧和客户机侧协商。
 
-    这里要解决的一个约束是，接收到 UDP 隧道 GSO 数据包的 virtio 一侧（设备或驱动）必须能够完整重建内层和外层头部的偏移，以便后续进行 GSO。
+    这里要解决的一个约束是，接收到 UDP 隧道 GSO 报文的 virtio 一侧（设备或驱动）必须能够完整重建内层和外层头部的偏移，以便后续进行 GSO。
 
     为满足这一需求，在 virtio_net 头部中引入新字段：outer_th_offset 和 inner_nh_offset。它们直接映射到对应的头部信息。内层传输头部由（内层）校验和卸载隐含确定。
 
-    需要这些字段，是因为对 UDP 隧道数据包执行分段的 virtio 设备硬件实现需要修改外层传输协议（以更新 UDP 长度字段）以及内层网络协议（在 IPv4 情况下更新总长度字段）。
+    需要这些字段，是因为对 UDP 隧道报文执行分段的 virtio 设备硬件实现需要修改外层传输协议（以更新 UDP 长度字段）以及内层网络协议（在 IPv4 情况下更新总长度字段）。
 
     请注意，分段还需要修改外层网络协议和内层传输协议。前者通过简单的解析即可推断或容易找到，后者则由现有的 csum_start 字段标识。
 
-    请注意，不存在 UDP 隧道类型协商的概念（例如 vxlan、geneve、vxlan-gpe 等），因为 virtio 设备硬件实现可以根据指定的新字段对任意 UDP 隧道执行分段。在相反方向上，如果 virtio 设备硬件实现收到未知或不支持的 UDP 隧道的流量，它不会将线上的数据包聚合为 GSO 包。
+    请注意，不存在 UDP 隧道类型协商的概念（例如 vxlan、geneve、vxlan-gpe 等），因为 virtio 设备硬件实现可以根据指定的新字段对任意 UDP 隧道执行分段。在相反方向上，如果 virtio 设备硬件实现收到未知或不支持的 UDP 隧道的流量，它不会将线上的报文聚合为 GSO 包。
 
     Signed-off-by: Paolo Abeni \<pabeni@redhat.com\>
 
@@ -2869,9 +2916,9 @@
 
     这补充了前一项更改，另外引入了 UDP 隧道校验和卸载特性。
 
-    与普通校验和卸载特性不同，此特性依赖于 UDP 隧道分段可用，因为非 GSO 数据包的外层校验和计算开销很小，而此类特性的硬件实现很复杂。
+    与普通校验和卸载特性不同，此特性依赖于 UDP 隧道分段可用，因为非 GSO 报文的外层校验和计算开销很小，而此类特性的硬件实现很复杂。
 
-    UDP 隧道校验和卸载不引入额外字段，而是利用 UDP 隧道分段特性引入的外层传输偏移来定位数据包内的外层校验和。
+    UDP 隧道校验和卸载不引入额外字段，而是利用 UDP 隧道分段特性引入的外层传输偏移来定位报文内的外层校验和。
 
     协商 UDP 隧道校验和卸载后：
 
@@ -2951,9 +2998,9 @@
 * - 4c73a709a17a
   - 10 Apr 2025
   - Parav Pandit
-  - conformance: 添加遗漏的 virtqueue 复位符合性引用
+  - conformance: 添加遗漏的 virtqueue 复位一致性引用
 
-    添加对 virtqueue 复位相关符合性要求的遗漏引用。
+    添加对 virtqueue 复位相关一致性要求的遗漏引用。
 
     （从提交 925b42e3f72fdd113a5e4cc219b739c2c74dba23 摘取）
 
@@ -2962,6 +3009,7 @@
     Reviewed-by: Xuan Zhuo \<xuanzhuo@linux.alibaba.com\>
 
     [CH：作为编辑性更改推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 
     Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
@@ -2972,7 +3020,7 @@
   - Parav Pandit
   - packed-ring: 将主机、客户机改为设备、驱动
 
-    紧凑环的其余描述已经使用设备和驱动术语。现将引言行中的主机和客户机也分别改为设备和驱动。
+    紧凑式环一节的其余部分已使用“设备”和“驱动”这两个术语。现将引言中的“主机”和“客户机”也分别改为“设备”和“驱动”。
 
     （从提交 68d5cc4fe4081a49235885005647b095b7965c0b 摘取）
 
@@ -2981,6 +3029,7 @@
     Acked-by: Michael S. Tsirkin \<mst@redhat.com\>
 
     [CH：作为编辑性更新推送]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 
     Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
@@ -2998,6 +3047,7 @@
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
     [CH：作为编辑性更改应用]
+
     Signed-off-by: Cornelia Huck \<cohuck@redhat.com\>
 
     Signed-off-by: Matias Ezequiel Vara Larsen \<mvaralar@redhat.com\>
@@ -3040,7 +3090,7 @@
 
     Reviewed-by: Stefan Hajnoczi \<stefanha@redhat.com\>
 
-    Message-Id: <20240521122119.2004071-1-parav@nvidia.com>
+    Message-Id: `<20240521122119.2004071-1-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -3050,25 +3100,26 @@
 * - a22cd3e8f6f4
   - 10 Apr 2025
   - Parav Pandit
-  - virtio-net: 修正接收缓冲区大小计算的文本
+  - virtio-net: 修正接收缓冲区大小的计算说明
 
-    接收缓冲区大小的计算基于以下协商得到的特性。
+    接收缓冲区的大小取决于协商的特性。
 
-    该文本对 IPv6 的计算有误，并且遗漏了 VIRTIO_NET_F_HASH_REPORT 特性。
+    原文中针对 IPv6 的计算有误，还遗漏了 VIRTIO_NET_F_HASH_REPORT 特性。
 
-    忽略 VIRTIO_NET_F_HASH_REPORT 的问题已在 [1] 中报告，但也必须考虑对 IPv6 有效载荷长度的修正。
+    [\[1\]](https://github.com/oasis-tcs/virtio-spec/issues/170) 已报告遗漏 VIRTIO_NET_F_HASH_REPORT 的问题，但还需要修正 IPv6 有效载荷长度的计算。
 
-    由于这两项修复涉及相同的要求，因此创建了一个新问题 [2]。
+    这两项修正涉及同一条要求，因此又创建了一个新问题 [\[2\]](https://github.com/oasis-tcs/virtio-spec/issues/183)。
 
-    本补丁带来以下修复。
+    本补丁作了以下修正。
 
-    1. 修正将 struct virtio_net_hdr 标注为字段的问题
-    2. 修正客户机 GSO 情形下接收缓冲区的计算，以考虑 IPv6 有效载荷长度
-    3. 对冠词用法做小幅语法修正
-    4. 改写该要求，以考虑取决于已协商特性的 virtio_ndr_hdr，因此先澄清 struct virtio_net_hdr 的大小
+    1. 补上 `struct virtio_net_hdr` 的字段标注。
+    2. 修正客户机使用 GSO 时接收缓冲区大小的计算，将 IPv6 有效载荷长度计入其中。
+    3. 对冠词的用法稍作修正。
+    4. 改写这条要求。由于 `virtio_ndr_hdr`[^tn-changelog-net-hdr] 取决于协商的特性，先说明 `struct virtio_net_hdr` 的大小。
 
-    [1] <https://github.com/oasis-tcs/virtio-spec/issues/170>
-    [2] <https://github.com/oasis-tcs/virtio-spec/issues/183>
+    \[1\] <https://github.com/oasis-tcs/virtio-spec/issues/170>
+
+    \[2\] <https://github.com/oasis-tcs/virtio-spec/issues/183>
 
     （从提交 00806815385340dd411cc67df3f6837935bb5e26 摘取）
 
@@ -3080,7 +3131,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240606102014.2103986-2-parav@nvidia.com>
+    Message-Id: `<20240606102014.2103986-2-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -3092,9 +3143,9 @@
   - Parav Pandit
   - virtio-net: 澄清发送方向 struct virtio_net_hdr 的大小
 
-    VIRTIO_NET_F_HASH_REPORT 特性只适用于接收侧。然而，在引入 VIRTIO_NET_F_HASH_REPORT 特性时，并未说明在协商该特性后，数据包传输方向上 struct virtio_net_hdr 的大小也会使用较大的值。
+    VIRTIO_NET_F_HASH_REPORT 只适用于接收方向。不过，引入该特性时漏掉了一点。协商 VIRTIO_NET_F_HASH_REPORT 后，发送报文时也需要使用较大的 `struct virtio_net_hdr`。
 
-    明确澄清这一点。
+    本补丁对此作了明确说明。
 
     （从提交 bf0fdf8ba828b694a22c44d45cb3fd34cf813e99 摘取）
 
@@ -3104,7 +3155,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240606102014.2103986-3-parav@nvidia.com>
+    Message-Id: `<20240606102014.2103986-3-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -3124,7 +3175,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20240606102014.2103986-4-parav@nvidia.com>
+    Message-Id: `<20240606102014.2103986-4-parav@nvidia.com>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -3146,7 +3197,7 @@
 
     Fixes: <https://github.com/oasis-tcs/virtio-spec/issues/196>
 
-    Message-Id: <DF89BB0F-6BA4-4DAB-AEC3-03AAF858EC8E@eonerc.rwth-aachen.de>
+    Message-Id: `<DF89BB0F-6BA4-4DAB-AEC3-03AAF858EC8E@eonerc.rwth-aachen.de>`
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 
@@ -3180,9 +3231,9 @@
 * - 12289b0cf007
   - 10 Apr 2025
   - Paolo Abeni
-  - virtio-net: 澄清 GSO 数据包中 NEEDS_CSUM 的语义。
+  - virtio-net: 澄清 GSO 报文中 NEEDS_CSUM 的语义。
 
-    当前措辞不够明确，暗示可能存在额外的嵌套头部。对于 GSO 数据包，virtio net（目前）仅支持对单个传输头部的校验和进行卸载；现在驱动和设备两个章节中明确说明这一点。
+    当前措辞不够明确，可能让人以为还存在额外的嵌套头部。对于 GSO 报文，virtio-net 目前仅支持卸载一个传输层头部的校验和计算。本补丁在驱动和设备两节中都明确了这一点。
 
     （从提交 8e443f483843c3d42a4128778f1c7548a02c48bf 摘取）
 
@@ -3256,35 +3307,35 @@
 
     本补丁在 virtio_net_hdr 中引入一个新字段 outer_nh_offset，并新增一个网络设备特性 VIRTIO_NET_F_OUT_NET_HEADER。
 
-    目前，驱动在执行校验和卸载和分段卸载时，缺少一个专用字段来向设备表明网络头部的起始位置。这要求设备在数据路径中读取数据包，会显著影响性能。此外，某些硬件实现需要知道外层 L3 偏移（即 L2 长度），以便进行内联 IPsec 硬件加速。
+    目前，驱动在执行校验和卸载和分段卸载时，缺少一个专用字段来向设备表明网络头部的起始位置。这要求设备在数据路径中读取报文，会显著影响性能。此外，某些硬件实现需要知道外层 L3 偏移（即 L2 长度），以便进行内联 IPsec 硬件加速。
 
     为解决这一限制，我们提议在 virtio_net_hdr 中引入一个新字段，名为 outer_nh_offset。
 
-    outer_nh_offset 表示从数据包起始位置到外层网络头部起始位置的字节偏移。
+    outer_nh_offset 表示从报文起始位置到外层网络头部起始位置的字节偏移。
 
     这个问题此前在邮件列表的另一个讨论串中简要讨论过，见这里：<https://lore.kernel.org/all/DM4PR18MB4269FAAC3CFC7E57E25DFBD2DF8B2@DM4PR18MB4269.namprd18.prod.outlook.com/>
 
-    v4->v5
-     - 向 virtio_net_hdr 添加填充字节，以确保 64b 对齐
-     - 处理了待办的审查意见
-    v4:<https://lore.kernel.org/virtio-comment/20250304075955.208450-1-kshankar@marvell.com/>
+    **[v4](https://lore.kernel.org/virtio-comment/20250304075955.208450-1-kshankar@marvell.com/) → v5**
 
-    v3 -> v4
-     - 移除了新标志与现有标志的联合体，改为在 virtio net 头部中作为独立字段添加
-     - 将 out_nh_offset 重命名为 outer_nh_offset，以与其他字段保持一致
-     - 对提交说明进行了拼写检查
-    v3:<https://lore.kernel.org/all/20250217172509.107212-1-kshankar@marvell.com>
+    - 向 virtio_net_hdr 添加填充字节，以确保 64b 对齐。
+    - 处理了待办的审查意见。
 
-    v2 -> v3:
-     - 变基到 virtio-1.4
-     - 处理了与措辞相关的待办审查意见。
-    v2:<https://lore.kernel.org/all/20250128142152.3662988-1-kshankar@marvell.com/>
+    **[v3](https://lore.kernel.org/all/20250217172509.107212-1-kshankar@marvell.com) → v4**
 
-    v1 -> v2:
-     - 明确说明只有在存在有效的网络头部时才能设置 out_nh_offset。
-     - 更新了 RX 方向上 out_nh_offset 的用法。
-     - 小幅清理了措辞。
-    v1: <https://lore.kernel.org/virtio-comment/20250114171636.3175670-1-kshankar@marvell.com/>
+    - 移除了新标志与现有标志的联合体，改为在 virtio-net 头部中作为独立字段添加。
+    - 将 out_nh_offset 重命名为 outer_nh_offset，以与其他字段保持一致。
+    - 对提交说明进行了拼写检查。
+
+    **[v2](https://lore.kernel.org/all/20250128142152.3662988-1-kshankar@marvell.com/) → v3**
+
+    - 变基到 virtio-1.4。
+    - 处理了与措辞相关的待办审查意见。
+
+    **[v1](https://lore.kernel.org/virtio-comment/20250114171636.3175670-1-kshankar@marvell.com/) → v2**
+
+    - 明确说明只有在存在有效的网络头部时才能设置 out_nh_offset。
+    - 更新了 RX 方向上 out_nh_offset 的用法。
+    - 小幅清理了措辞。
 
     Signed-off-by: Kommula Shiva Shankar \<kshankar@marvell.com\>
 
@@ -3333,7 +3384,7 @@
 
     本次提交引入资源对象，使驱动/设备能够为入站和出站两个方向创建 IPsec 安全关联（SA）。
 
-    IPsec SA 对象包含数据包出站和入站处理所需的基本参数，例如 SPI、隧道头部、IPsec 模式、IPsec 选项以及加密/认证特定的数据。
+    IPsec SA 对象包含报文出站和入站处理所需的基本参数，例如 SPI、隧道头部、IPsec 模式、IPsec 选项以及加密/认证特定的数据。
 
     Signed-off-by: Srujana Challa \<schalla@marvell.com\>
 
@@ -3388,7 +3439,7 @@
     1. VIRTIO_NET_RESOURCE_OBJ_IPSEC_OUTB_SA
     2. VIRTIO_NET_RESOURCE_OBJ_IPSEC_INB_SA
 
-    这些 IPsec SA 资源对象包含数据包加密和解密所需的参数，包括 SPI、隧道头部、IPsec 模式、IPsec 选项，以及加密和认证专用的元数据。
+    这些 IPsec SA 资源对象包含报文加密和解密所需的参数，包括 SPI、隧道头部、IPsec 模式、IPsec 选项，以及加密和认证专用的元数据。
 
     本补丁引用 Virtio-crypto IPsec 服务操作的能力、资源对象数据结构和加密算法定义，以避免重复；不过，管理命令类型值在 Virtio-crypto 与 Virtio-net 之间不同。
 
@@ -3458,9 +3509,9 @@
 * - 340d076eee2a
   - 15 Jul 2025
   - Zhu Lingshan
-  - virtio: 重新排列 device status 位
+  - virtio: 重新排列设备状态位
 
-    本次提交重新排列了 device status 位，使其按升序排列。
+    本次提交将设备状态位按升序排列。
 
     Signed-off-by: Zhu Lingshan \<lingshan.zhu@amd.com\>
 
@@ -3476,7 +3527,7 @@
   - Zhu Lingshan
   - virtio: 记录特性位 42
 
-    本次提交记录了特性位 42 VIRTIO_NET_F_GUEST_RSC6
+    本次提交补充了特性位 42（VIRTIO_NET_F_GUEST_RSC6）的说明。
 
     Signed-off-by: Zhu Lingshan \<lingshan.zhu@amd.com\>
 
@@ -3494,7 +3545,7 @@
   - Zhu Lingshan
   - virtio: 引入 SUSPEND 和 RESUME 特性
 
-    本次提交允许驱动通过新的 device status 位 SUSPEND 挂起设备，并通过在 device status 中重新设置 DRIVER_OK 位恢复设备运行。
+    本次提交允许驱动通过新增的设备状态位 SUSPEND 挂起设备，再通过重新设置设备状态中的 DRIVER_OK 位恢复设备运行。
 
     Signed-off-by: Zhu Lingshan \<lingshan.zhu@amd.com\>
 
@@ -3508,9 +3559,9 @@
 * - 6275e115286b
   - 15 Jul 2025
   - Parav Pandit
-  - virtio-net: 修复 IPsec 损坏的符合性链接
+  - virtio-net: 修复 IPsec 损坏的一致性链接
 
-    修复 ipsec 设备和驱动要求中损坏的符合性链接。
+    修复 ipsec 设备和驱动要求中损坏的一致性链接。
 
     Fixes: a0b809a7ddbd ("virtio-net: Add IPsec operation device and driver requirements")
 
@@ -3624,7 +3675,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20251027174756.56284-2-parav@nvidia.com>
+    Message-Id: `<20251027174756.56284-2-parav@nvidia.com>`
 * - 9f903b20b702
   - 28 Oct 2025
   - Parav Pandit
@@ -3634,7 +3685,7 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20251027174756.56284-3-parav@nvidia.com>
+    Message-Id: `<20251027174756.56284-3-parav@nvidia.com>`
 * - b4899d24cd09
   - 28 Oct 2025
   - Parav Pandit
@@ -3644,20 +3695,23 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 
-    Message-Id: <20251027174756.56284-4-parav@nvidia.com>
+    Message-Id: `<20251027174756.56284-4-parav@nvidia.com>`
 * - 5e4a575fc2d1
   - 28 Oct 2025
   - Michael S. Tsirkin
   - 删除生成的文件
 
-    生成的文件：
-        virtio-v1.3-csd01.aux
-        virtio-v1.3-csd01.log
-        virtio-v1.3-csd01.out
-        virtio-v1.3-csd01.pdf
-        virtio-v1.3-csd01.toc
+    以下文件由工具生成。
 
-    本就不应出现在代码树中。现将其删除。
+    ```text
+    virtio-v1.3-csd01.aux
+    virtio-v1.3-csd01.log
+    virtio-v1.3-csd01.out
+    virtio-v1.3-csd01.pdf
+    virtio-v1.3-csd01.toc
+    ```
+
+    这些文件本就不应出现在代码树中，现予以删除。
 
     Fixes: 63aaa4b ("Merge branch 'virtio-1.4'")
 
@@ -3669,7 +3723,7 @@
   - Michael S. Tsirkin
   - virtio-html: 添加遗漏的 makeatother
 
-    针对 F21 的一个变通方案添加了 \\ makeatletter，却没有添加 \\ makeatother。
+    针对 F21 的一项变通措施添加了 `\makeatletter`，却没有添加 `\makeatother`。
 
     我没有看到这方面有什么具体问题，但理论上它可能会干扰某些宏包。
 
@@ -3683,19 +3737,23 @@
   - Michael S. Tsirkin
   - editorial: 在 diff 中抑制 noitem 错误
 
-    latexdiff 往往会留下空的 itemize/enumerate 列表，而不是删除列表。
+    latexdiff 在删除列表时往往会留下空的 `itemize` 或 `enumerate` 环境。下面是一个例子。
 
-    例如：
-
-    \\ begin{itemize}%DIFAUXCMD
-    %DIFDELCMD <   \\ item rx_usecs: Maximum number of usecs to delay a RX notification.
+    ```text
+    \begin{itemize}%DIFAUXCMD
+    %DIFDELCMD <   \item rx_usecs: Maximum number of usecs to delay a RX notification.
     %DIFDELCMD <
-    %DIFDELCMD <   \\ item rx_max_packets: Maximum number of packets to receive before a RX notification.
-    \\ end{itemize}%DIFAUXCMD
+    %DIFDELCMD <   \item rx_max_packets: Maximum number of packets to receive before a RX notification.
+    \end{itemize}%DIFAUXCMD
+    ```
 
-    这会使 latex 因以下错误而停止：
-        Something's wrong--perhaps a missing \\ item
-    为修复此问题，抑制该错误。
+    这会导致 LaTeX 报错并中止。
+
+    ```text
+    Something's wrong--perhaps a missing \item
+    ```
+
+    为解决这一问题，本补丁抑制了该错误。
 
     Signed-off-by: Michael S. Tsirkin \<mst@redhat.com\>
 * - f9abfd55cb66
@@ -3713,9 +3771,9 @@
 * - b2741ed3bfa9
   - 07 Nov 2025
   - Parav Pandit
-  - virtio-gpu: 修复遗漏的驱动符合性文件
+  - virtio-gpu: 修复遗漏的驱动一致性文件
 
-    Fixes 标签中引用的补丁遗漏了驱动符合性文件。现予以补上。
+    Fixes 标签中引用的补丁遗漏了驱动一致性文件。现予以补上。
 
     Fixes: f52fb20cbe38 ("virtio-gpu: support blob alignment information")
 
@@ -3817,31 +3875,33 @@
   - Parav Pandit
   - editorial: 移除带井号标签的超链接
 
-    新超链接包含井号字符。替换后的新链接会破坏 diff 生成。
+    替换后的超链接包含井号字符，会导致差异生成失败。
 
-    这是因为 diff 操作会在 href 内生成 DIFadd 和 DIFdel 命令。
+    这是因为生成差异时会在 `href` 内插入 `DIFadd` 和 `DIFdel` 命令。
 
-    这会导致深层递归宏展开，进而产生以下错误。现在生成差异时避开这项小改动。
+    这会导致宏展开时递归过深，从而引发下面的错误。为此，生成差异时跳过这项小改动。
 
-    移除 master 分支中如今已经存在的其他补丁。
+    移除其他已合入 master 分支的补丁。
 
+    ```text
     ! TeX capacity exceeded, sorry [input stack size=10000].
 
-    \\ @setfontsize \#1\#2\#3->\\ @nomath \#1 \\ ifx \\ protect
+    \@setfontsize #1#2#3->\@nomath #1 \ifx \protect
 
-    \\ @typeset@protect \\ let \\ @curr... l.577 ...delines/tc-process\#wpComponentsCompLang}.
+    \@typeset@protect \let \@curr... l.577 ...delines/tc-process#wpComponentsCompLang}.
+    ```
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 * - 92a4614ac9f7
   - 16 Nov 2025
   - Parav Pandit
-  - editorial: 避免 logtable 关键字出现在 diff 中
+  - editorial: 避免 `logtable` 关键字出现在差异中
 
-    提交 X 开始使用 longtable。差异生成过程会把 logtable 悄悄插入到 DIFaddbegin 与 DIFaddend 之间。这会让 LaTeX 不高兴，从而破坏差异生成。
+    从提交 X 起，开始使用 `longtable`。生成差异时，`logtable`[^tn-changelog-longtable] 会被悄悄插入 `DIFaddbegin` 与 `DIFaddend` 之间，导致 LaTeX 报错，无法生成差异文件。
 
-    使用 SAFEENV、PICTUREENV，或者追加 texcmd，或追加文本命令，都无助于生成预期结果。它会删除整个表格，并将其作为新表格添加，造成很大的差异，这并非我们想要的结果。
+    使用 `SAFEENV`、`PICTUREENV`，或追加 `texcmd`、文本命令，都无法得到预期的结果。整个表格会被删除后再作为新表格添加，造成大量不必要的差异。
 
-    在 diff 基础设施得到改进之前，先用更简单的 perl 脚本去除这些奇怪的差异，作为变通方案。
+    在差异生成工具得到改进之前，先用一个较简单的 Perl 脚本去掉这些异常的差异。
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 * - 267ced17df4a
@@ -3897,7 +3957,7 @@
   - Parav Pandit
   - 回退“editorial: 准备公开审阅草案”
 
-    本次更改回退了提交 75e806852781ae98035df6f97c7af748eff1e9c1。发现草案中有几个问题，因此回退以重新开始流程。
+    回退提交 `75e806852781ae98035df6f97c7af748eff1e9c1` 所做的更改。发现草案中有几个问题，因此回退以重新开始流程。
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 * - 5833db4fbcf1
@@ -3905,7 +3965,7 @@
   - Parav Pandit
   - 回退“editorial: 将修订版本更新为 csd01”
 
-    本次更改回退了提交 7cdd4521c657e893489b7722fb693d936743cb36。发现草案中有几个问题，因此回退以重新开始流程。
+    回退提交 `7cdd4521c657e893489b7722fb693d936743cb36` 所做的更改。发现草案中有几个问题，因此回退以重新开始流程。
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 * - 2132a93d51b7
@@ -3969,3 +4029,9 @@
 
     Signed-off-by: Parav Pandit \<parav@nvidia.com\>
 ::::
+
+[^tn-changelog-urls]: **译注**　英文版修订历史中，RFC 8174 的网址末尾多了句点，OASIS“计算机语言定义”的网址在 `#` 前多了反斜杠，RSS 上下文讨论邮件的网址末尾多了 `).`。译文的链接已去掉这些字符。
+
+[^tn-changelog-net-hdr]: **译注**　原文的两条提交记录均写作 `virtio_ndr_hdr`，疑为 `virtio_net_hdr` 的笔误。网络设备使用的头部结构见第 {numref}`{number} <sec:device-types-network-device-device-operation>` 节。
+
+[^tn-changelog-longtable]: **译注**　原文未给出“提交 X”的具体提交号。同一条记录先后使用 `logtable` 和 `longtable` 两种拼写，译文照录。
