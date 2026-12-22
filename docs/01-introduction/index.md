@@ -1,11 +1,11 @@
 # 引言
 
-本文档描述了 “virtio” 系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动和发现机制。
+本文档描述了“virtio”系列设备的规范。这些设备出现于虚拟化环境中，但其设计使它们在虚拟机内的客户机眼中呈现为物理设备——本文档亦据此将其作为物理设备对待。正是这种相似性，使得客户机可以使用标准的驱动和发现机制。
 
 virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直接、高效、标准且可扩展的虚拟设备机制，而不是每个环境或每个操作系统各自定制的小众机制。
 
 简单直接：
-: Virtio 设备使用中断与 DMA 等常规总线机制，任何设备驱动开发者都应熟悉这些机制。不存在奇特的页切换或 COW 机制：它就是一个普通设备。[^fn1]
+: Virtio 设备使用中断与 DMA 等常规总线机制，任何设备驱动开发者都应熟悉这些机制。这里没有特殊的页切换或写时复制（COW）机制，virtio 设备就是一个普通设备。[^fn1]
 
 高效：
 : Virtio 设备由分别用于输入和输出的描述符环构成，其布局经过精心设计，以避免驱动与设备写入同一缓存行所带来的缓存副作用。
@@ -20,6 +20,7 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
 ## 规范性引用
 
 ::::{list-table}
+:class: reference-list
 
 * - (intro:rfc2119)=
     **[RFC2119]**
@@ -98,7 +99,7 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
     <http://www.jedec.org/sites/default/files/docs/JESD84-B51.pdf>
 * - (intro:hda)=
     **[HDA]**
-  - 《高保真音频规范》（High Definition Audio Specification），
+  - 《高清晰度音频规范》（High Definition Audio Specification），
 
     <https://www.intel.com/content/dam/www/public/us/en/documents/product-specifications/high-definition-audio-specification.pdf>
 * - (intro:i2c)=
@@ -113,12 +114,12 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
     <https://developer.arm.com/docs/den0056/c>，C 版及任何后续修订版本
 * - (intro:rfc3447)=
     **[RFC3447]**
-  - J. Jonsson.，“公钥密码标准（PKCS）\#1：RSA 加密”（Public-Key Cryptography Standards (PKCS) \#1: RSA Cryptography），2003 年 2 月。
+  - J. Jonsson，“公钥密码标准（PKCS）\#1：RSA 密码学”（Public-Key Cryptography Standards (PKCS) \#1: RSA Cryptography），2003 年 2 月。
 
     <https://www.ietf.org/rfc/rfc3447.txt>
 * - (intro:nist)=
     **[FIPS186-3]**
-  - 美国国家标准与技术研究院（NIST），FIPS 出版物 180-3：《安全散列标准》（Secure Hash Standard），2008 年 10 月。
+  - 美国国家标准与技术研究院（NIST），FIPS 出版物 180-3：《安全散列标准》（Secure Hash Standard），2008 年 10 月。[^tn-fips]
 
     <https://csrc.nist.gov/csrc/media/publications/fips/186/3/archive/2009-06-25/documents/fips_186-3.pdf>
 * - (intro:rfc5915)=
@@ -128,37 +129,37 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
     <https://www.rfc-editor.org/rfc/rfc5915>
 * - (intro:rfc6025)=
     **[RFC6025]**
-  - C.Wallace.，《ASN.1 翻译》（ASN.1 Translation），2010 年 10 月。
+  - C. Wallace，《ASN.1 语法转换》（ASN.1 Translation），2010 年 10 月。
 
     <https://www.ietf.org/rfc/rfc6025.txt>
 * - (intro:rfc3279)=
     **[RFC3279]**
-  - W.Polk.，《互联网 X.509 公钥基础设施证书与证书撤销列表（CRL）配置文件的算法与标识符》（Algorithms and Identifiers for the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile），2002 年 4 月。
+  - W. Polk，《互联网 X.509 公钥基础设施证书与证书撤销列表（CRL）应用规范中的算法与标识符》（Algorithms and Identifiers for the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile），2002 年 4 月。
 
     <https://www.ietf.org/rfc/rfc3279.txt>
 * - (intro:sec1)=
     **[SEC1]**
-  - 高效密码学标准化集团（SECG），“SEC1：椭圆曲线密码学”（SEC1: Elliptic Cureve Cryptography），第 1.0 版，2000 年 9 月。
+  - 高效密码学标准组织（SECG），“SEC1：椭圆曲线密码学”（SEC1: Elliptic Cureve Cryptography），第 1.0 版，2000 年 9 月。[^tn-sec1]
 
     <https://www.secg.org/sec1-v2.pdf>
 * - (intro:rfc2784)=
     **[RFC2784]**
-  - 通用路由封装（Generic Routing Encapsulation）。该协议仅针对 IPv4 规定，用作载荷协议或投递协议。
+  - 通用路由封装（Generic Routing Encapsulation）。该文档仅规定了 IPv4 作为载荷协议或投递协议时的 GRE 封装方式。
 
     <https://datatracker.ietf.org/doc/rfc2784/>
 * - (intro:rfc2890)=
     **[RFC2890]**
-  - {ref}`GRE <intro:rfc2784>` 的密钥与序列号扩展（Key and Sequence Number Extensions to GRE）。该协议描述了一些扩展，借助这些扩展，可以在 {ref}`GRE <intro:rfc2784>` 头部中选择性地携带密钥（Key）和序列号（Sequence Number）两个字段。
+  - {ref}`GRE <intro:rfc2784>` 的键值与序列号扩展（Key and Sequence Number Extensions to GRE）。这些扩展允许在 {ref}`GRE <intro:rfc2784>` 头部中按需携带键值（Key）和序列号（Sequence Number）字段。
 
     <https://www.rfc-editor.org/rfc/rfc2890>
 * - (intro:rfc7676)=
     **[RFC7676]**
-  - 通用路由封装（GRE）的 IPv6 支持（IPv6 Support for Generic Routing Encapsulation）。该协议针对 IPv6 规定，用作载荷协议或投递协议。注意，这并不改变 GRE 头部格式，也不改变 RFC 2784 或 RFC 2890 所规定的任何行为。
+  - 通用路由封装（GRE）的 IPv6 支持（IPv6 Support for Generic Routing Encapsulation）。该文档规定了 IPv6 作为载荷协议或投递协议时的 GRE 封装方式。注意，这并不改变 GRE 头部格式，也不改变 RFC 2784 或 RFC 2890 所规定的任何行为。
 
     <https://datatracker.ietf.org/doc/rfc7676/>
 * - (intro:rfc8086)=
     **[GRE-in-UDP]**
-  - GRE-in-UDP 封装（GRE-in-UDP Encapsulation）。该文档规定了一种将网络协议报文封装于 GRE 与 UDP 头部之内的方法。该协议针对 IPv4 与 IPv6 规定，用作载荷协议或投递协议。
+  - GRE-in-UDP 封装（GRE-in-UDP Encapsulation）。该文档规定了如何使用 GRE 和 UDP 头部封装网络协议报文。IPv4 和 IPv6 均可用作载荷协议或投递协议。
 
     <https://www.rfc-editor.org/rfc/rfc8086>
 * - (intro:vxlan)=
@@ -259,6 +260,7 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
 ## 非规范性引用
 
 ::::{list-table}
+:class: reference-list
 
 * - (intro:virtio-pci-draft)=
     **[Virtio PCI Draft]**
@@ -316,22 +318,22 @@ virtio 及本规范的目的，在于让虚拟环境和客户机拥有一套直�
 (sec:structure-specifications)=
 ## 结构体规范说明
 
-许多设备与驱动的内存结构布局采用 C 语言 struct 语法进行描述。所有结构体均假定不含额外的填充。为强调这一点，对于已知常见 C 编译器会在结构体内插入额外填充的情形，均以 GNU C 的 `__attribute__((packed))` 语法加以标注。
+许多设备与驱动的内存结构布局采用 C 语言的 `struct` 语法进行描述。所有结构体均假定不含额外的填充。为强调这一点，对于已知常见 C 编译器会在结构体内插入额外填充的情形，均以 GNU C 的 `__attribute__((packed))` 语法加以标注。
 
 对于结构体定义中使用的整数数据类型，采用以下约定：
 
-u8, u16, u32, u64
+`u8`, `u16`, `u32`, `u64`
 : 指定位宽（比特数）的无符号整数。
 
-le16, le32, le64
+`le16`, `le32`, `le64`
 : 指定位宽（比特数）的无符号整数，采用小端字节序。
 
-be16, be32, be64
+`be16`, `be32`, `be64`
 : 指定位宽（比特数）的无符号整数，采用大端字节序。
 
-本规范将要定义的某些字段并不起始或结束于字节边界。此类字段称为位域（bit-field）。一组位域始终是一个整型字段的细分。
+本规范定义的某些字段的起始位置或结束位置不在字节边界上。此类字段称为位域（bit-field）。一组位域总是由同一个整型字段细分而成。
 
-整型字段内的位域始终按顺序列出，自最低有效位至最高有效位。这些位域被视为指定位宽的无符号整数，各位之间按有效性高低排列的相邻关系保持不变。
+整型字段内的位域始终按从最低有效位到最高有效位的顺序列出。每个位域都视为指定位宽的无符号整数，位域内各比特之间的相对位权关系保持不变。
 
 例如：
 
@@ -345,11 +347,11 @@ struct S {
 };
 ```
 
-描述了以下内容：值 A 存储于 `x` 的低 15 位，值 B 存储于 `x` 的最高位；16 位整数 `x` 本身按大端字节序存储于结构体 S 的起始处，紧随其后的是一个无符号整数 `y`，按大端字节序存储于距结构体起始 2 字节（16 比特）的偏移处。
+在上例中，`A` 存储在 `x` 的低 15 位，`B` 存储在 `x` 的最高位。16 位整数 `x` 以大端字节序存储在结构体 `S` 的起始处。无符号整数 `y` 紧随其后，同样以大端字节序存储，距结构体起始处的偏移量为 2 字节（16 比特）。
 
 请注意，这种写法与 C 位域语法颇为相似，但不应想当然地将其转换为可移植代码中的位域写法：它与 C 编译器在小端架构上打包位域的方式一致，但与 C 编译器在大端架构上打包位域的方式不一致。
 
-假设 CPU_TO_BE16 将一个 16 位整数从 CPU 原生字节序转换为大端字节序，则以下等价的可移植 C 代码用于生成要存入 `x` 的值：
+假设 `CPU_TO_BE16` 将一个 16 位整数从 CPU 原生字节序转换为大端字节序，则以下等价的可移植 C 代码用于生成要存入 `x` 的值：
 
 ```c
 CPU_TO_BE16(B << 15 | A)
@@ -358,7 +360,7 @@ CPU_TO_BE16(B << 15 | A)
 (sec:constant-specifications)=
 ## 常量规范说明
 
-在许多情况下，设备与驱动间接口中使用的数值采用 C 语言的 \#define 与 /* */ 注释语法进行描述。多个相关取值以一个共同名称作为前缀分组，并使用 _ 作为分隔符。以 _XXX 作为后缀表示该组中的全部取值。例如：
+设备与驱动之间的接口所使用的数值通常用 C 语言的 `#define` 指令和 `/* */` 注释来描述。多个相关取值以共同的名称为前缀，用 `_` 作为分隔符。后缀 `_XXX` 表示该组中的全部取值。以下面的定义为例。
 
 ```c
 /* Field Fld value A description */
@@ -367,10 +369,14 @@ CPU_TO_BE16(B << 15 | A)
 #define VIRTIO_FLD_B        (1 << 1)
 ```
 
-描述了字段 `Fld` 的两个数值：`Fld` 取值为 1 时指 `A`，`Fld` 取值为 2 时指 `B`。注意，`<<` 表示左移运算。
+上述定义给出了字段 `Fld` 的两个取值。取值为 1 时表示 `A`，取值为 2 时表示 `B`。其中，`<<` 表示左移运算。
 
-进一步地，在该例中 VIRTIO_FLD_A 与 VIRTIO_FLD_B 分别指 Fld 的取值 1 与 2。此外，VIRTIO_FLD_XXX 指 VIRTIO_FLD_A 或 VIRTIO_FLD_B 中的任一个。
+在本例中，`VIRTIO_FLD_A` 和 `VIRTIO_FLD_B` 分别表示字段 `Fld` 的取值 1 和 2。`VIRTIO_FLD_XXX` 指 `VIRTIO_FLD_A` 或 `VIRTIO_FLD_B` 中的任一个。
 
 [^fn1]: 这种缺乏页共享的设计意味着，设备的实现方（例如虚拟机监控器（hypervisor）或主机）需要对客户机内存的完全访问权限。与不可信方之间的通信（即客户机之间的通信）需要经由拷贝完成。
 
 [^fn2]: Linux 实现进一步将 virtio 传输层代码与具体的 virtio 驱动分离：这些驱动可在不同的传输方式之间共享。
+
+[^tn-fips]: **译注**　原文的引用标签和链接指向 FIPS 186-3《数字签名标准》，文献描述则对应 FIPS 180-3《安全散列标准》。
+
+[^tn-sec1]: **译注**　原文将英文标题中的“Curve”拼作“Cureve”。原文标注的是 1.0 版（2000 年 9 月），所附链接指向 2.0 版（2009 年 5 月 21 日）。

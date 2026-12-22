@@ -55,6 +55,20 @@ html[data-theme="dark"] {
   gap: 0.75rem;
 }
 
+@media (max-width: 575.98px) {
+  .bd-header .navbar-header-items__start,
+  .bd-header .navbar-brand {
+    flex-shrink: 1;
+  }
+
+  .bd-header .logo__title {
+    font-size: 1rem;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: keep-all;
+  }
+}
+
 section.virtio-normative {
   margin: 1.5rem 0;
   padding: 1rem 1.25rem 0.75rem 1.25rem;
@@ -110,6 +124,16 @@ section.virtio-device-normative > :is(h2, h3, h4, h5, h6)::before {
 .bd-article table th {
   vertical-align: top;
   padding: 0.55rem 0.75rem;
+}
+
+.bd-article .reference-list a.reference.external {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 575.98px) {
+  .bd-article .reference-list td {
+    padding-inline: 0.4rem;
+  }
 }
 
 .bd-article .toctree-wrapper {
