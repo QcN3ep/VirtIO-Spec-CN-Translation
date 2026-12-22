@@ -1,22 +1,21 @@
 (sec:conformance)=
-# 符合性
+# 一致性
 
-本章列出了各个符合性目标及其各自对应的条款；这些条款同时也构成了一份实用的检查清单，请实现的作者对照它检查自己的实现。
+本章列出各一致性目标及其对应的条款。实现者可将这些条款作为检查清单，逐项核对自己的实现。[^tn-numbering]
 
 (sec:conformance-conformance-targets)=
-## 符合性目标
+## 一致性目标
 
-符合性目标：
+本规范的一致性目标是驱动和设备。
 
 驱动
-: 驱动**必须**符合四项符合性条款：
+: 驱动**必须**满足以下四项一致性条款：
 
-  - 条款 {numref}`{number} <sec:conformance-driver-conformance>`。
+  - 条款 1（驱动通用要求），见第 {numref}`{number} <sec:conformance-driver-conformance>` 节。
 
-  - 以下条款之一：{numref}`{number} <sec:conformance-driver-conformance-pci-driver-conformance>`、{numref}`{number} <sec:conformance-driver-conformance-mmio-driver-conformance>` 或 {numref}`{number} <sec:conformance-driver-conformance-channel-i-o-driver-conformance>`。
+  - 条款 2 至 4 中与传输方式对应的一项，见第 {numref}`{number} <sec:conformance-driver-conformance-pci-driver-conformance>`、{numref}`{number} <sec:conformance-driver-conformance-mmio-driver-conformance>` 或 {numref}`{number} <sec:conformance-driver-conformance-channel-i-o-driver-conformance>` 节。
 
-  - 以下条款之一：
-    {numref}`{number} <sec:conformance-driver-conformance-network-driver-conformance>`、
+  - 条款 5 至 27 中与设备类型对应的一项，见第 {numref}`{number} <sec:conformance-driver-conformance-network-driver-conformance>`、
     {numref}`{number} <sec:conformance-driver-conformance-block-driver-conformance>`、
     {numref}`{number} <sec:conformance-driver-conformance-console-driver-conformance>`、
     {numref}`{number} <sec:conformance-driver-conformance-entropy-driver-conformance>`、
@@ -38,19 +37,18 @@
     {numref}`{number} <sec:conformance-driver-conformance-can-driver-conformance>`、
     {numref}`{number} <sec:conformance-driver-conformance-spi-controller-driver-conformance>`、
     {numref}`{number} <sec:conformance-driver-conformance-media-driver-conformance>` 或
-    {numref}`{number} <sec:conformance-driver-conformance-rtc-driver-conformance>`。
+    {numref}`{number} <sec:conformance-driver-conformance-rtc-driver-conformance>` 节。
 
-  - 条款 {numref}`{number} <sec:conformance-legacy-interface-transitional-device-and-transitional-driver-conformance>`。
+  - 条款 55（传统接口），见第 {numref}`{number} <sec:conformance-legacy-interface-transitional-device-and-transitional-driver-conformance>` 节。
 
 设备
-: 设备**必须**符合四项符合性条款：
+: 设备**必须**满足以下四项一致性条款：
 
-  - 条款 {numref}`{number} <sec:conformance-device-conformance>`。
+  - 条款 28（设备通用要求），见第 {numref}`{number} <sec:conformance-device-conformance>` 节。
 
-  - 以下条款之一：{numref}`{number} <sec:conformance-device-conformance-pci-device-conformance>`、{numref}`{number} <sec:conformance-device-conformance-mmio-device-conformance>` 或 {numref}`{number} <sec:conformance-device-conformance-channel-i-o-device-conformance>`。
+  - 条款 29 至 31 中与传输方式对应的一项，见第 {numref}`{number} <sec:conformance-device-conformance-pci-device-conformance>`、{numref}`{number} <sec:conformance-device-conformance-mmio-device-conformance>` 或 {numref}`{number} <sec:conformance-device-conformance-channel-i-o-device-conformance>` 节。
 
-  - 以下条款之一：
-    {numref}`{number} <sec:conformance-device-conformance-network-device-conformance>`、
+  - 条款 32 至 54 中与设备类型对应的一项，见第 {numref}`{number} <sec:conformance-device-conformance-network-device-conformance>`、
     {numref}`{number} <sec:conformance-device-conformance-block-device-conformance>`、
     {numref}`{number} <sec:conformance-device-conformance-console-device-conformance>`、
     {numref}`{number} <sec:conformance-device-conformance-entropy-device-conformance>`、
@@ -72,14 +70,14 @@
     {numref}`{number} <sec:conformance-device-conformance-can-device-conformance>`、
     {numref}`{number} <sec:conformance-device-conformance-spi-controller-device-conformance>`、
     {numref}`{number} <sec:conformance-device-conformance-media-device-conformance>` 或
-    {numref}`{number} <sec:conformance-device-conformance-rtc-device-conformance>`。
+    {numref}`{number} <sec:conformance-device-conformance-rtc-device-conformance>` 节。
 
-  - 条款 {numref}`{number} <sec:conformance-legacy-interface-transitional-device-and-transitional-driver-conformance>`。
+  - 条款 55（传统接口），见第 {numref}`{number} <sec:conformance-legacy-interface-transitional-device-and-transitional-driver-conformance>` 节。
 
 (sec:conformance-driver-conformance)=
-## 条款 1：驱动符合性
+## 条款 1：驱动一致性
 
-驱动**必须**符合以下规范性陈述：
+驱动**必须**满足以下规范性要求：[^tn-common]
 
 - {numref}`{number} {name} <drivernormative:basic-facilities-of-a-virtio-device-device-status-field>`
 
@@ -136,9 +134,9 @@
 - {numref}`{number} {name} <drivernormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-parts>`
 
 (sec:conformance-driver-conformance-pci-driver-conformance)=
-### 条款 2：PCI 驱动符合性
+### 条款 2：PCI 驱动一致性
 
-PCI 驱动**必须**符合以下规范性陈述：
+PCI 驱动**必须**满足以下规范性要求：[^tn-pci]
 
 - {numref}`{number} {name} <drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-discovery>`
 
@@ -157,9 +155,9 @@ PCI 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes>`
 
 (sec:conformance-driver-conformance-mmio-driver-conformance)=
-### 条款 3：MMIO 驱动符合性
+### 条款 3：MMIO 驱动一致性
 
-MMIO 驱动**必须**符合以下规范性陈述：
+MMIO 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout>`
 
@@ -168,9 +166,9 @@ MMIO 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:virtio-transport-options-virtio-over-mmio-mmio-specific-initialization-and-device-operation-notifications-from-the-device>`
 
 (sec:conformance-driver-conformance-channel-i-o-driver-conformance)=
-### 条款 4：Channel I/O 驱动符合性
+### 条款 4：通道 I/O 驱动一致性
 
-Channel I/O 驱动**必须**符合以下规范性陈述：
+通道 I/O 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:virtio-transport-options-virtio-over-channel-i-o-basic-concepts>`
 
@@ -185,9 +183,9 @@ Channel I/O 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-resetting-devices>`
 
 (sec:conformance-driver-conformance-network-driver-conformance)=
-### 条款 5：网络驱动符合性
+### 条款 5：网络驱动一致性
 
-网络驱动**必须**符合以下规范性陈述：
+网络驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-network-device-device-configuration-layout>`
 
@@ -222,34 +220,34 @@ Channel I/O 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-network-device-device-operation-ipsec-operation>`
 
 (sec:conformance-driver-conformance-block-driver-conformance)=
-### 条款 6：块设备驱动符合性
+### 条款 6：块设备驱动一致性
 
-块设备驱动**必须**符合以下规范性陈述：
+块设备驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-block-device-device-initialization>`
 
 - {numref}`{number} {name} <drivernormative:device-types-block-device-device-operation>`
 
 (sec:conformance-driver-conformance-console-driver-conformance)=
-### 条款 7：控制台驱动符合性
+### 条款 7：控制台驱动一致性
 
-控制台驱动**必须**符合以下规范性陈述：
+控制台驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-console-device-device-operation>`
 
 - {numref}`{number} {name} <drivernormative:device-types-console-device-device-operation-multiport-device-operation>`
 
 (sec:conformance-driver-conformance-entropy-driver-conformance)=
-### 条款 8：熵驱动符合性
+### 条款 8：熵驱动一致性
 
-熵驱动**必须**符合以下规范性陈述：
+熵驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-entropy-device-device-operation>`
 
 (sec:conformance-driver-conformance-traditional-memory-balloon-driver-conformance)=
-### 条款 9：传统内存气球驱动符合性
+### 条款 9：传统内存气球驱动一致性
 
-传统内存气球驱动**必须**符合以下规范性陈述：
+传统内存气球驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-memory-balloon-device-feature-bits>`
 
@@ -264,9 +262,9 @@ Channel I/O 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-memory-balloon-device-device-operation-free-page-reporting>`
 
 (sec:conformance-driver-conformance-scsi-host-driver-conformance)=
-### 条款 10：SCSI 主机驱动符合性
+### 条款 10：SCSI 主机驱动一致性
 
-SCSI 主机驱动**必须**符合以下规范性陈述：
+SCSI 主机驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-scsi-host-device-device-configuration-layout>`
 
@@ -275,27 +273,27 @@ SCSI 主机驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-scsi-host-device-device-operation-device-operation-eventq>`
 
 (sec:conformance-driver-conformance-gpu-driver-conformance)=
-### 条款 11：GPU 驱动符合性
+### 条款 11：GPU 驱动一致性
 
-GPU 驱动**必须**符合以下规范性陈述：
+GPU 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-gpu-device-device-operation-device-operation-controlq>`
 
 - {numref}`{number} {name} <drivernormative:device-types-gpu-device-device-operation-device-operation-controlq-3d>`
 
 (sec:conformance-driver-conformance-input-driver-conformance)=
-### 条款 12：输入驱动符合性
+### 条款 12：输入驱动一致性
 
-输入驱动**必须**符合以下规范性陈述：
+输入驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-input-device-device-initialization>`
 
 - {numref}`{number} {name} <drivernormative:device-types-input-device-device-operation>`
 
 (sec:conformance-driver-conformance-crypto-driver-conformance)=
-### 条款 13：加密驱动符合性
+### 条款 13：加密驱动一致性
 
-加密驱动**必须**符合以下规范性陈述：
+加密驱动**必须**满足以下规范性要求：[^tn-akcipher]
 
 - {numref}`{number} {name} <drivernormative:device-types-crypto-device-device-configuration-layout>`
 
@@ -316,9 +314,9 @@ GPU 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-crypto-device-device-operation-ipsec-service-operation>`
 
 (sec:conformance-driver-conformance-socket-driver-conformance)=
-### 条款 14：Socket 驱动符合性
+### 条款 14：Socket 驱动一致性
 
-Socket 驱动**必须**符合以下规范性陈述：
+Socket 驱动**必须**满足以下规范性要求：[^tn-socket-flow]
 
 - {numref}`{number} {name} <drivernormative:device-types-socket-device-feature-bits>`
 
@@ -329,9 +327,9 @@ Socket 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-socket-device-device-operation-device-events>`
 
 (sec:conformance-driver-conformance-file-system-driver-conformance)=
-### 条款 15：文件系统驱动符合性
+### 条款 15：文件系统驱动一致性
 
-文件系统驱动**必须**符合以下规范性陈述：
+文件系统驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-file-system-device-device-configuration-layout>`
 
@@ -342,16 +340,16 @@ Socket 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-file-system-device-device-operation-device-operation-dax-window>`
 
 (sec:conformance-driver-conformance-rpmb-driver-conformance)=
-### 条款 16：RPMB 驱动符合性
+### 条款 16：RPMB 驱动一致性
 
-RPMB 驱动**必须**符合以下规范性陈述：
+RPMB 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-rpmb-device-device-operation>`
 
 (sec:conformance-driver-conformance-iommu-driver-conformance)=
-### 条款 17：IOMMU 驱动符合性
+### 条款 17：IOMMU 驱动一致性
 
-IOMMU 驱动**必须**符合以下规范性陈述：
+IOMMU 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-iommu-device-feature-bits>`
 
@@ -376,9 +374,9 @@ IOMMU 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-iommu-device-device-operations-fault-reporting>`
 
 (sec:conformance-driver-conformance-sound-driver-conformance)=
-### 条款 18：声音驱动符合性
+### 条款 18：声音驱动一致性
 
-声音驱动**必须**符合以下规范性陈述：
+声音驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-sound-device-device-initialization>`
 
@@ -395,9 +393,9 @@ IOMMU 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-sound-device-device-operation-control-element-metadata>`
 
 (sec:conformance-driver-conformance-memory-driver-conformance)=
-### 条款 19：内存驱动符合性
+### 条款 19：内存驱动一致性
 
-内存驱动**必须**符合以下规范性陈述：
+内存驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-memory-device-device-configuration-layout>`
 
@@ -409,60 +407,60 @@ IOMMU 驱动**必须**符合以下规范性陈述：
 
 - {numref}`{number} {name} <drivernormative:device-types-memory-device-device-operation-unplug-request>`
 
-- {numref}`{number} {name} <drivernormative:device-types-memory-device-device-operation-unplug-all-request>`
+- {numref}`{number} {name} <drivernormative:device-types-memory-device-device-operation-unplug-all-request>`[^tn-unplug-all]
 
 - {numref}`{number} {name} <drivernormative:device-types-memory-device-device-operation-state-request>`
 
 (sec:conformance-driver-conformance-i2c-adapter-driver-conformance)=
-### 条款 20：I2C 适配器驱动符合性
+### 条款 20：I2C 适配器驱动一致性
 
-I2C 适配器驱动**必须**符合以下规范性陈述：
+I2C 适配器驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-i2c-adapter-device-device-operation>`
 
 (sec:conformance-driver-conformance-scmi-driver-conformance)=
-### 条款 21：SCMI 驱动符合性
+### 条款 21：SCMI 驱动一致性
 
-SCMI 驱动**必须**符合以下规范性陈述：
+SCMI 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-scmi-device-device-operation-cmdq-operation>`
 
 - {numref}`{number} {name} <drivernormative:device-types-scmi-device-device-operation-setting-up-eventq-buffers>`
 
 (sec:conformance-driver-conformance-gpio-driver-conformance)=
-### 条款 22：GPIO 驱动符合性
+### 条款 22：GPIO 驱动一致性
 
-通用输入/输出（GPIO）驱动**必须**符合以下规范性陈述：
+通用输入/输出（GPIO）驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-gpio-device-requestq-operation>`
 
 - {numref}`{number} {name} <drivernormative:device-types-gpio-device-eventq-operation>`
 
 (sec:conformance-driver-conformance-pmem-driver-conformance)=
-### 条款 23：PMEM 驱动符合性
+### 条款 23：PMEM 驱动一致性
 
-PMEM 驱动**必须**符合以下规范性陈述：
+PMEM 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-pmem-device-device-initialization>`
 
 (sec:conformance-driver-conformance-can-driver-conformance)=
-### 条款 24：CAN 驱动符合性
+### 条款 24：CAN 驱动一致性
 
-CAN 驱动**必须**符合以下规范性陈述：
+CAN 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-can-device-device-operation-initialization>`
 
 (sec:conformance-driver-conformance-spi-controller-driver-conformance)=
-### 条款 25：SPI 控制器驱动符合性
+### 条款 25：SPI 控制器驱动一致性
 
-SPI 控制器驱动**必须**符合以下规范性陈述：
+SPI 控制器驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-spi-controller-device-device-operation>`
 
 (sec:conformance-driver-conformance-media-driver-conformance)=
-### 条款 26：媒体驱动符合性
+### 条款 26：媒体驱动一致性
 
-媒体驱动**必须**符合以下规范性陈述：
+媒体驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-media-device-device-operation-command-virtqueue>`
 
@@ -475,9 +473,9 @@ SPI 控制器驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-media-device-device-operation-dequeue-buffer>`
 
 (sec:conformance-driver-conformance-rtc-driver-conformance)=
-### 条款 27：RTC 驱动符合性
+### 条款 27：RTC 驱动一致性
 
-RTC 驱动**必须**符合以下规范性陈述：
+RTC 驱动**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <drivernormative:device-types-rtc-device-device-operation>`
 
@@ -490,9 +488,9 @@ RTC 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <drivernormative:device-types-rtc-device-device-operation-alarm-operation-alarm-notifications>`
 
 (sec:conformance-device-conformance)=
-## 条款 28：设备符合性
+## 条款 28：设备一致性
 
-设备**必须**符合以下规范性陈述：
+设备**必须**满足以下规范性要求：[^tn-common]
 
 - {numref}`{number} {name} <devicenormative:basic-facilities-of-a-virtio-device-device-status-field>`
 
@@ -533,9 +531,9 @@ RTC 驱动**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-device-parts>`
 
 (sec:conformance-device-conformance-pci-device-conformance)=
-### 条款 29：PCI 设备符合性
+### 条款 29：PCI 设备一致性
 
-PCI 设备**必须**符合以下规范性陈述：
+PCI 设备**必须**满足以下规范性要求：[^tn-pci]
 
 - {numref}`{number} {name} <devicenormative:virtio-transport-options-virtio-over-pci-bus>`
 
@@ -566,16 +564,16 @@ PCI 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-notification-of-device-configuration-changes>`
 
 (sec:conformance-device-conformance-mmio-device-conformance)=
-### 条款 30：MMIO 设备符合性
+### 条款 30：MMIO 设备一致性
 
-MMIO 设备**必须**符合以下规范性陈述：
+MMIO 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:virtio-transport-options-virtio-over-mmio-mmio-device-register-layout>`
 
 (sec:conformance-device-conformance-channel-i-o-device-conformance)=
-### 条款 31：Channel I/O 设备符合性
+### 条款 31：通道 I/O 设备一致性
 
-Channel I/O 设备**必须**符合以下规范性陈述：
+通道 I/O 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:virtio-transport-options-virtio-over-channel-i-o-basic-concepts>`
 
@@ -594,9 +592,9 @@ Channel I/O 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:virtio-transport-options-virtio-over-channel-i-o-device-operation-resetting-devices>`
 
 (sec:conformance-device-conformance-network-device-conformance)=
-### 条款 32：网络设备符合性
+### 条款 32：网络设备一致性
 
-网络设备**必须**符合以下规范性陈述：
+网络设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-network-device-device-configuration-layout>`
 
@@ -631,34 +629,34 @@ Channel I/O 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-network-device-device-operation-ipsec-operation>`
 
 (sec:conformance-device-conformance-block-device-conformance)=
-### 条款 33：块设备符合性
+### 条款 33：块设备一致性
 
-块设备**必须**符合以下规范性陈述：
+块设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-block-device-device-initialization>`
 
 - {numref}`{number} {name} <devicenormative:device-types-block-device-device-operation>`
 
 (sec:conformance-device-conformance-console-device-conformance)=
-### 条款 34：控制台设备符合性
+### 条款 34：控制台设备一致性
 
-控制台设备**必须**符合以下规范性陈述：
+控制台设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-console-device-device-initialization>`
 
 - {numref}`{number} {name} <devicenormative:device-types-console-device-device-operation-multiport-device-operation>`
 
 (sec:conformance-device-conformance-entropy-device-conformance)=
-### 条款 35：熵设备符合性
+### 条款 35：熵设备一致性
 
-熵设备**必须**符合以下规范性陈述：
+熵设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-entropy-device-device-operation>`
 
 (sec:conformance-device-conformance-traditional-memory-balloon-device-conformance)=
-### 条款 36：传统内存气球设备符合性
+### 条款 36：传统内存气球设备一致性
 
-传统内存气球设备**必须**符合以下规范性陈述：
+传统内存气球设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-memory-balloon-device-feature-bits>`
 
@@ -673,40 +671,40 @@ Channel I/O 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-memory-balloon-device-device-operation-free-page-reporting>`
 
 (sec:conformance-device-conformance-scsi-host-device-conformance)=
-### 条款 37：SCSI 主机设备符合性
+### 条款 37：SCSI 主机设备一致性
 
-SCSI 主机设备**必须**符合以下规范性陈述：
+SCSI 主机设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-scsi-host-device-device-configuration-layout>`
 
-- {numref}`{number} {name} <devicenormative:device-types-scsi-host-device-device-initialization>`
+- {numref}`{number} {name} <devicenormative:device-types-scsi-host-device-device-initialization>`[^tn-init-subject]
 
 - {numref}`{number} {name} <devicenormative:device-types-scsi-host-device-device-operation-device-operation-request-queues>`
 
 - {numref}`{number} {name} <devicenormative:device-types-scsi-host-device-device-operation-device-operation-eventq>`
 
 (sec:conformance-device-conformance-gpu-device-conformance)=
-### 条款 38：GPU 设备符合性
+### 条款 38：GPU 设备一致性
 
-GPU 设备**必须**符合以下规范性陈述：
+GPU 设备**必须**满足以下规范性要求：
 
-- {numref}`{number} {name} <devicenormative:device-types-gpu-device-device-initialization>`
+- {numref}`{number} {name} <devicenormative:device-types-gpu-device-device-initialization>`[^tn-init-subject]
 
 - {numref}`{number} {name} <devicenormative:device-types-gpu-device-device-operation-device-operation-command-lifecycle-and-fencing>`
 
 (sec:conformance-device-conformance-input-device-conformance)=
-### 条款 39：输入设备符合性
+### 条款 39：输入设备一致性
 
-输入设备**必须**符合以下规范性陈述：
+输入设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-input-device-device-initialization>`
 
 - {numref}`{number} {name} <devicenormative:device-types-input-device-device-operation>`
 
 (sec:conformance-device-conformance-crypto-device-conformance)=
-### 条款 40：加密设备符合性
+### 条款 40：加密设备一致性
 
-加密设备**必须**符合以下规范性陈述：
+加密设备**必须**满足以下规范性要求：[^tn-akcipher]
 
 - {numref}`{number} {name} <devicenormative:device-types-crypto-device-device-configuration-layout>`
 
@@ -725,9 +723,9 @@ GPU 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-crypto-device-device-operation-ipsec-service-operation>`
 
 (sec:conformance-device-conformance-socket-device-conformance)=
-### 条款 41：Socket 设备符合性
+### 条款 41：Socket 设备一致性
 
-Socket 设备**必须**符合以下规范性陈述：
+Socket 设备**必须**满足以下规范性要求：[^tn-socket-flow]
 
 - {numref}`{number} {name} <devicenormative:device-types-socket-device-feature-bits>`
 
@@ -736,9 +734,9 @@ Socket 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-socket-device-device-operation-receive-and-transmit>`
 
 (sec:conformance-device-conformance-file-system-device-conformance)=
-### 条款 42：文件系统设备符合性
+### 条款 42：文件系统设备一致性
 
-文件系统设备**必须**符合以下规范性陈述：
+文件系统设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-file-system-device-device-configuration-layout>`
 
@@ -747,9 +745,9 @@ Socket 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-file-system-device-device-operation-device-operation-dax-window>`
 
 (sec:conformance-device-conformance-rpmb-device-conformance)=
-### 条款 43：RPMB 设备符合性
+### 条款 43：RPMB 设备一致性
 
-RPMB 设备**必须**符合以下规范性陈述：
+RPMB 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-rpmb-device-device-initialization>`
 
@@ -766,9 +764,9 @@ RPMB 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-rpmb-device-device-operation>`
 
 (sec:conformance-device-conformance-iommu-device-conformance)=
-### 条款 44：IOMMU 设备符合性
+### 条款 44：IOMMU 设备一致性
 
-IOMMU 设备**必须**符合以下规范性陈述：
+IOMMU 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-iommu-device-feature-bits>`
 
@@ -791,9 +789,9 @@ IOMMU 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-iommu-device-device-operations-fault-reporting>`
 
 (sec:conformance-device-conformance-sound-device-conformance)=
-### 条款 45：声音设备符合性
+### 条款 45：声音设备一致性
 
-声音设备**必须**符合以下规范性陈述：
+声音设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-sound-device-device-operation-jack-information>`
 
@@ -816,9 +814,9 @@ IOMMU 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-sound-device-device-operation-control-element-notifications>`
 
 (sec:conformance-device-conformance-memory-device-conformance)=
-### 条款 46：内存设备符合性
+### 条款 46：内存设备一致性
 
-内存设备**必须**符合以下规范性陈述：
+内存设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-memory-device-device-configuration-layout>`
 
@@ -830,21 +828,21 @@ IOMMU 设备**必须**符合以下规范性陈述：
 
 - {numref}`{number} {name} <devicenormative:device-types-memory-device-device-operation-unplug-request>`
 
-- {numref}`{number} {name} <devicenormative:device-types-memory-device-device-operation-unplug-all-request>`
+- {numref}`{number} {name} <devicenormative:device-types-memory-device-device-operation-unplug-all-request>`[^tn-unplug-all]
 
 - {numref}`{number} {name} <devicenormative:device-types-memory-device-device-operation-state-request>`
 
 (sec:conformance-device-conformance-i2c-adapter-device-conformance)=
-### 条款 47：I2C 适配器设备符合性
+### 条款 47：I2C 适配器设备一致性
 
-I2C 适配器设备**必须**符合以下规范性陈述：
+I2C 适配器设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-i2c-adapter-device-device-operation>`
 
 (sec:conformance-device-conformance-scmi-device-conformance)=
-### 条款 48：SCMI 设备符合性
+### 条款 48：SCMI 设备一致性
 
-SCMI 设备**必须**符合以下规范性陈述：
+SCMI 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-scmi-device-feature-bits>`
 
@@ -855,18 +853,18 @@ SCMI 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-scmi-device-device-operation-shared-memory-operation>`
 
 (sec:conformance-device-conformance-gpio-device-conformance)=
-### 条款 49：GPIO 设备符合性
+### 条款 49：GPIO 设备一致性
 
-通用输入/输出（GPIO）设备**必须**符合以下规范性陈述：
+通用输入/输出（GPIO）设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-gpio-device-requestq-operation>`
 
 - {numref}`{number} {name} <devicenormative:device-types-gpio-device-eventq-operation>`
 
 (sec:conformance-device-conformance-pmem-device-conformance)=
-### 条款 50：PMEM 设备符合性
+### 条款 50：PMEM 设备一致性
 
-PMEM 设备**必须**符合以下规范性陈述：
+PMEM 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-pmem-device-device-initialization>`
 
@@ -875,23 +873,23 @@ PMEM 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-pmem-device-device-operation-virtqueue-return>`
 
 (sec:conformance-device-conformance-can-device-conformance)=
-### 条款 51：CAN 设备符合性
+### 条款 51：CAN 设备一致性
 
-CAN 设备**必须**符合以下规范性陈述：
+CAN 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-can-device-device-operation-can-message-transmission>`
 
 (sec:conformance-device-conformance-spi-controller-device-conformance)=
-### 条款 52：SPI 控制器设备符合性
+### 条款 52：SPI 控制器设备一致性
 
-SPI 控制器设备**必须**符合以下规范性陈述：
+SPI 控制器设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-spi-controller-device-device-operation>`
 
 (sec:conformance-device-conformance-media-device-conformance)=
-### 条款 53：媒体设备符合性
+### 条款 53：媒体设备一致性
 
-媒体设备**必须**符合以下规范性陈述：
+媒体设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-media-device-device-operation-open-device>`
 
@@ -912,9 +910,9 @@ SPI 控制器设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-media-device-device-operation-device-side-error>`
 
 (sec:conformance-device-conformance-rtc-device-conformance)=
-### 条款 54：RTC 设备符合性
+### 条款 54：RTC 设备一致性
 
-RTC 设备**必须**符合以下规范性陈述：
+RTC 设备**必须**满足以下规范性要求：
 
 - {numref}`{number} {name} <devicenormative:device-types-rtc-device-feature-bits>`
 
@@ -931,13 +929,13 @@ RTC 设备**必须**符合以下规范性陈述：
 - {numref}`{number} {name} <devicenormative:device-types-rtc-device-device-operation-alarm-operation-alarm-notifications>`
 
 (sec:conformance-legacy-interface-transitional-device-and-transitional-driver-conformance)=
-## 条款 55：传统接口：过渡设备与过渡驱动符合性
+## 条款 55：过渡设备与过渡驱动的一致性（传统接口）
 
-符合规范的实现**必须**是过渡实现或非过渡实现，参见 {numref}`{number} <intro:legacy-interface-terminology>`。
+符合本规范的实现**必须**是过渡实现或非过渡实现，见第 {numref}`{number} <intro:legacy-interface-terminology>` 节。
 
-实现**可以**选择为传统接口提供**可选**支持（包括支持传统驱动或设备），方法是满足传统接口中针对过渡设备和过渡驱动的全部 MUST 或 REQUIRED（即**必须**）级别要求。
+实现**可以**支持传统接口，包括与传统驱动或传统设备互操作。要提供这项**可选**功能，过渡设备和过渡驱动需满足传统接口的全部 MUST 或 REQUIRED（即**必须**）级别要求。
 
-过渡实现在传统接口方面的要求位于下列名为“传统接口”的各节中：
+过渡实现使用传统接口时的要求见下列各节。各节标题均含“传统接口”字样。[^tn-legacy]
 
 - 第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-feature-bits-legacy-interface-a-note-on-feature-bits>` 节
 
@@ -951,9 +949,9 @@ RTC 设备**必须**符合以下规范性陈述：
 
 - 第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-message-framing-legacy-interface-message-framing>` 节
 
-- 第 {numref}`{number} {name} <devicenormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface>` 节
+- 第 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface>` 节
 
-- 第 {numref}`{number} {name} <drivernormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface>` 节
+- 第 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands-legacy-interface>` 节
 
 - 第 {numref}`{number} <sec:general-initialization-and-device-operation-device-initialization-legacy-interface-device-initialization>` 节
 
@@ -1018,3 +1016,29 @@ RTC 设备**必须**符合以下规范性陈述：
 - 第 {numref}`{number} <sec:device-types-scsi-host-device-device-operation-device-operation-eventq-legacy-interface-device-operation-eventq>` 节
 
 - 第 {numref}`{number} <sec:reserved-feature-bits-legacy-interface-reserved-feature-bits>` 节
+
+[^tn-numbering]: **译注**　英文版第 {numref}`{number} <sec:conformance-conformance-targets>` 节按节号引用条款，如“Clause 7.2”指第 {numref}`{number} <sec:conformance-driver-conformance>` 节的条款 1。译本同时标出条款号和节号。英文版中，PCI、传统内存气球和 SCSI 主机的部分标题跳过了中间层级，因而相应的节号与译本不同。例如，英文版第 5.6.6.1.2 节对应译本第 {numref}`{number} <drivernormative:device-types-scsi-host-device-device-operation-device-operation-request-queues>` 节。
+
+[^tn-common]: **译注**　原文的条款 1 和 28 未列出以下各节，其中均有强制性要求。
+
+    - 重新启用 virtqueue（驱动见第 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset-virtqueue-re-enable>` 节，设备见第 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-virtqueues-virtqueue-reset-virtqueue-re-enable>` 节）
+    - 组管理命令的通用要求（驱动见第 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands>` 节，设备见第 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-device-groups-group-administration-commands>` 节）
+    - 管理 virtqueue（驱动见第 {numref}`{number} <drivernormative:basic-facilities-of-a-virtio-device-administration-virtqueues>` 节，设备见第 {numref}`{number} <devicenormative:basic-facilities-of-a-virtio-device-administration-virtqueues>` 节）
+    - 设备挂起（驱动见第 {numref}`{number} <drivernormative:general-initialization-and-device-operation-device-suspend>` 节，设备见第 {numref}`{number} <devicenormative:general-initialization-and-device-operation-device-suspend>` 节）
+
+[^tn-pci]: **译注**　关于 PCI 厂商数据能力，原文的条款 2 未列出第 {numref}`{number} <drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-vendor-data-capability>` 节的驱动要求，条款 29 也未列出第 {numref}`{number} <devicenormative:virtio-transport-options-virtio-over-pci-bus-pci-device-layout-vendor-data-capability>` 节的设备要求。条款 2 还未列出第 {numref}`{number} <drivernormative:virtio-transport-options-virtio-over-pci-bus-pci-specific-initialization-and-device-operation-available-buffer-notifications>` 节对驱动发送可用缓冲区通知的要求。
+
+[^tn-akcipher]: **译注**　原文的条款 13 和 40 未列出 AKCIPHER 服务操作的要求。驱动要求见第 {numref}`{number} <drivernormative:device-types-crypto-device-device-operation-akcipher-service-operation>` 节，设备要求见第 {numref}`{number} <devicenormative:device-types-crypto-device-device-operation-akcipher-service-operation>` 节。
+
+[^tn-socket-flow]: **译注**　原文的条款 14 和 41 未列出 Socket 设备的 virtqueue 流控要求。驱动要求见第 {numref}`{number} <drivernormative:device-types-socket-device-device-operation-virtqueue-flow-control>` 节，设备要求见第 {numref}`{number} <devicenormative:device-types-socket-device-device-operation-virtqueue-flow-control>` 节。
+
+[^tn-unplug-all]: **译注**　条款 19 和 46 中各有两项标为“UNPLUG 请求”，后一项均对应第 {numref}`{number} <sec:device-types-memory-device-device-operation-unplug-all-request>` 节的 `UNPLUG ALL` 请求。原文在该节的驱动要求和设备要求标题中都写作“UNPLUG request”，漏了“ALL”。
+
+[^tn-init-subject]: **译注**　原文将 SCSI 主机和 GPU 的初始化要求分别列入设备条款 37 和 38。第 {numref}`{number} <devicenormative:device-types-scsi-host-device-device-initialization>` 节的三项要求均以驱动为主语，第 {numref}`{number} <devicenormative:device-types-gpu-device-device-initialization>` 节中查询显示信息和共享内存区域的要求也以驱动为主语。
+
+[^tn-legacy]: **译注**　原文的条款 55 未列出以下六节，其中均有针对过渡驱动或过渡设备的强制性要求。
+
+    - 未协商 `VIRTIO_F_ANY_LAYOUT` 时的分帧要求，分别见网络设备（第 {numref}`{number} <sec:device-types-network-device-legacy-interface-framing-requirements>` 节）、块设备（第 {numref}`{number} <sec:device-types-block-device-legacy-interface-framing-requirements>` 节）、控制台设备（第 {numref}`{number} <sec:device-types-console-device-legacy-interface-framing-requirements>` 节）和 SCSI 主机设备（第 {numref}`{number} <sec:device-types-scsi-host-device-legacy-interface-framing-requirements>` 节）。
+    - 传统内存气球设备的字节序要求，分别见设备配置布局（第 {numref}`{number} <sec:device-types-memory-balloon-device-device-configuration-layout-legacy-interface-device-configuration-layout>` 节）和空闲页提示（第 {numref}`{number} <sec:device-types-memory-balloon-device-device-operation-free-page-hinting-legacy-interface-free-page-hinting>` 节）。
+
+    原文也未列出第 {numref}`{number} <sec:basic-facilities-of-a-virtio-device-virtqueues-the-virtqueue-used-ring-legacy-interface-the-virtqueue-used-ring>` 节。该节说明了使用传统接口时如何处理已用环表项中的 `len`，未提出强制性要求。
